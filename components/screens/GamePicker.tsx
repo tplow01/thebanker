@@ -41,8 +41,6 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
       .catch(() => { setFetchError(true); setLoading(false) })
   }, [])
 
-  const hasToday = games.some(g => getDayLabel(g) === 'Today')
-
   const filtered = games.filter(g => {
     if (activeDay === 'Today' && getDayLabel(g) !== 'Today') return false
     if (!search) return true
@@ -116,58 +114,53 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
             )}
           </div>
 
-          {/* Pick a game header + day pills */}
+          {/* Pick a game header + filter buttons */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
             <Label style={{ flexShrink: 0 }}>PICK A GAME</Label>
             <div style={{ flex: 1, height: 1, background: C.border }} />
-            {!loading && !fetchError && (
-              <div style={{ display: 'flex', gap: 5 }}>
-                {(['All', hasToday ? 'Today' : null] as const).filter(Boolean).map(day => {
-                  const active = activeDay === day
-                  return (
-                    <button
-                      key={day as string}
-                      onClick={() => setActiveDay(day as DayFilter)}
-                      style={{
-                        padding: '4px 10px',
-                        borderRadius: 20,
-                        border: `1px solid ${active ? C.lime : C.border}`,
-                        background: active ? C.limeDarker : 'transparent',
-                        cursor: 'pointer',
-                        fontFamily: SF,
-                        fontWeight: 700,
-                        fontSize: 10,
-                        letterSpacing: '0.5px',
-                        color: active ? C.lime : C.mutedAlt,
-                        flexShrink: 0,
-                      }}
-                    >
-                      {(day as string).toUpperCase()}
-                    </button>
-                  )
-                })}
-                <button
-                  style={{
-                    padding: '4px 10px',
-                    borderRadius: 20,
-                    border: `1px solid ${C.border}`,
-                    background: 'transparent',
-                    cursor: 'pointer',
-                    fontFamily: SF,
-                    fontWeight: 700,
-                    fontSize: 10,
-                    letterSpacing: '0.5px',
-                    color: C.mutedAlt,
-                    flexShrink: 0,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 4,
-                  }}
-                >
-                  <span style={{ fontSize: 11 }}>⊞</span> FILTERS
-                </button>
-              </div>
-            )}
+            <div style={{ display: 'flex', gap: 5 }}>
+              {(['All', 'Today'] as const).map(day => {
+                const active = activeDay === day
+                return (
+                  <button
+                    key={day}
+                    onClick={() => setActiveDay(day)}
+                    style={{
+                      padding: '4px 10px',
+                      borderRadius: 20,
+                      border: `1px solid ${active ? C.lime : C.border}`,
+                      background: active ? C.limeDarker : 'transparent',
+                      cursor: 'pointer',
+                      fontFamily: SF,
+                      fontWeight: 700,
+                      fontSize: 10,
+                      letterSpacing: '0.5px',
+                      color: active ? C.lime : C.mutedAlt,
+                      flexShrink: 0,
+                    }}
+                  >
+                    {day.toUpperCase()}
+                  </button>
+                )
+              })}
+              <button
+                style={{
+                  padding: '4px 10px',
+                  borderRadius: 20,
+                  border: `1px solid ${C.border}`,
+                  background: 'transparent',
+                  cursor: 'pointer',
+                  fontFamily: SF,
+                  fontWeight: 700,
+                  fontSize: 10,
+                  letterSpacing: '0.5px',
+                  color: C.mutedAlt,
+                  flexShrink: 0,
+                }}
+              >
+                FILTERS
+              </button>
+            </div>
           </div>
 
           {/* Search */}
