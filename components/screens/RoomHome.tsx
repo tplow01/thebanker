@@ -1,0 +1,336 @@
+'use client'
+
+import { useState } from 'react'
+import { C, SF } from '@/lib/tokens'
+import Label from '@/components/ui/Label'
+import BottomNav from '@/components/ui/BottomNav'
+import LiveGameCard from '@/components/ui/LiveGameCard'
+import MatchStatsSheet from '@/components/ui/MatchStatsSheet'
+import { calcMultiplier, calcStatus } from '@/lib/helpers'
+import type { Room, Member, Slip, Leg } from '@/types'
+
+interface LeaderboardEntry {
+  member: Member
+  slip: Slip
+  mult: number
+  status: 'active' | 'won' | 'busted'
+  potential: number
+  rank: number | null
+  isMe: boolean
+}
+
+interface RoomHomeProps {
+  room: Room
+  members: Member[]
+  slips: Slip[]
+  myUserId: string
+  onNav: (dest: 'home' | 'upload') => void
+  onSettle: () => Promise<void>
+  onLegToggle: (slipId: string, legIndex: number) => Promise<void>
+  settling: boolean
+}
+
+function LegRow({ leg }: { leg: Leg }) {
+  const colors = { hit: C.lime, miss: C.red, pending: C.mutedAlt }
+  const icons = { hit: '✓', miss: '✗', pending: '○' }
+  const trackingValue = leg.tracking
+    ? `${leg.tracking.overUnder === 'under' ? 'Under' : 'Over'} ${leg.tracking.target} ${leg.tracking.market.replace(/_/g, ' ')} · ${leg.tracking.current ?? 0} current`
+    : null
+
+  return (
+    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+      <span style={{ color: colors[leg.status], fontSize: 12, width: 14, flexShrink: 0 }}>
+        {icons[leg.status]}
+      </span>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div
+          style={{
+            fontFamily: SF,
+            fontSize: 14,
+            color: leg.status === 'miss' ? C.red : leg.status === 'pending' ? C.mutedAlt : C.white,
+          }}
+        >
+          {leg.text}
+        </div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 3 }}>
+          <Label style={{ color: C.mutedAlt }}>{leg.odds}</Label>
+          <Label style={{ color: C.mutedAlt }}>{leg.pickType ?? (leg.tracking ? 'player' : 'team')}</Label>
+          {leg.teamCode && <Label style={{ color: C.mutedAlt }}>{leg.teamCode}</Label>}
+          {leg.locked && <Label style={{ color: C.lime }}>LOCKED</Label>}
+          {trackingValue && <Label style={{ color: C.mutedAlt }}>{trackingValue}</Label>}
+        </div>
+      </div>
+      {leg.status === 'pending' && <Label style={{ color: C.mutedAlt }}>PENDING</Label>}
+    </div>
+  )
+}
+
+export default function RoomHome({
+  room,
+  members,
+  slips,
+  myUserId,
+  onNav,
+  onSettle,
+  onLegToggle,
+  settling,
+}: RoomHomeProps) {
+  const { match } = room
+  const [statsOpen, setStatsOpen] = useState(false)
+  const isHost = room.host_user_id === myUserId
+
+  const leaderboard: LeaderboardEntry[] = members
+    .reduce<Omit<LeaderboardEntry, 'rank'>[]>((acc, m) => {
+      const slip = slips.find(s => s.member_id === m.id)
+      if (!slip) return acc
+      const mult = calcMultiplier(slip.legs)
+      const status = calcStatus(slip.legs)
+      acc.push({ member: m, slip, mult, status, potential: slip.wager * mult, isMe: m.user_id === myUserId })
+      return acc
+    }, [])
+    .sort((a, b) =>
+      a.status === 'busted' && b.status !== 'busted'
+        ? 1
+        : b.status === 'busted' && a.status !== 'busted'
+        ? -1
+        : b.mult - a.mult
+    )
+    .map((e, i) => ({ ...e, rank: e.status === 'busted' ? null : i + 1 }))
+
+  const squadPot = slips.reduce((s, slip) => s + slip.wager, 0)
+  const activeRunners = slips.filter(s => calcStatus(s.legs) !== 'busted').length
+
+  return (
+    <div style={{ minHeight: '100vh', background: C.bg, paddingBottom: 96 }}>
+      {/* Header */}
+      <div
+        style={{
+          height: 56,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: '0 24px',
+          borderBottom: `1px solid ${C.border}`,
+        }}
+      >
+        <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.white }}>{room.name}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div style={{ width: 6, height: 6, borderRadius: '50%', background: C.lime }} />
+          <span style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt }}>LIVE</span>
+        </div>
+      </div>
+
+      <LiveGameCard match={match} onOpenStats={() => setStatsOpen(true)} />
+
+      {/* Squad pot */}
+      <div
+        style={{
+          margin: '8px 24px 0',
+          background: C.lime,
+          borderRadius: 4,
+          padding: 17,
+          display: 'flex',
+          justifyContent: 'space-between',
+        }}
+      >
+        <div>
+          <Label style={{ color: C.limeDark, display: 'block', marginBottom: 4 }}>SQUAD POT</Label>
+          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.limeDark }}>
+            ${squadPot.toFixed(2)}
+          </span>
+        </div>
+        <div style={{ textAlign: 'right' }}>
+          <Label style={{ color: C.limeDark, display: 'block', marginBottom: 4 }}>ACTIVE RUNNERS</Label>
+          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: C.limeDark }}>
+            {activeRunners} / {members.length}
+          </span>
+        </div>
+      </div>
+
+      {/* Leaderboard */}
+      <div
+        style={{
+          margin: '24px 24px 8px',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+        }}
+      >
+        <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.white, textTransform: 'uppercase' }}>
+          LIVE STANDINGS
+        </span>
+        {isHost && (
+          <button
+            onClick={onSettle}
+            disabled={settling}
+            style={{ background: 'none', border: 'none', cursor: 'pointer', opacity: settling ? 0.5 : 1 }}
+          >
+            <Label style={{ color: C.lime }}>{settling ? 'SETTLING...' : 'SETTLE →'}</Label>
+          </button>
+        )}
+      </div>
+
+      <div style={{ margin: '0 24px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {leaderboard.length === 0 && (
+          <div
+            style={{
+              background: C.surface,
+              border: `1px dashed ${C.border}`,
+              borderRadius: 4,
+              padding: 24,
+              textAlign: 'center',
+            }}
+          >
+            <span style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt }}>No slips yet — add yours!</span>
+          </div>
+        )}
+
+        {leaderboard.map((entry, idx) => (
+          <div
+            key={entry.member.id}
+            style={{
+              position: 'relative',
+              background: C.surface2,
+              border: `1px solid ${C.borderAccent}`,
+              borderRadius: 4,
+              padding: 17,
+              opacity: entry.status === 'busted' ? 0.6 : 1,
+              boxShadow: entry.isMe ? '0 0 15px rgba(195,244,0,0.15)' : 'none',
+              overflow: 'hidden',
+            }}
+          >
+            <div
+              style={{
+                position: 'absolute',
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: 4,
+                background: entry.status === 'busted' ? C.red : entry.isMe ? C.lime : 'transparent',
+              }}
+            />
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div
+                  style={{
+                    width: 40,
+                    height: 40,
+                    background: C.card,
+                    border: `1px solid ${entry.isMe ? C.lime : C.borderAccent}`,
+                    borderRadius: 2,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: entry.isMe ? C.lime : C.white }}>
+                    {entry.rank ?? '–'}
+                  </span>
+                </div>
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
+                    <span
+                      style={{
+                        fontFamily: SF,
+                        fontWeight: 700,
+                        fontSize: 24,
+                        color: entry.status === 'busted' ? C.mutedAlt : C.white,
+                        textDecoration: entry.status === 'busted' ? 'line-through' : 'none',
+                      }}
+                    >
+                      {entry.member.name}
+                    </span>
+                    {idx === 0 && entry.status !== 'busted' && (
+                      <div style={{ background: C.lime, borderRadius: 2, padding: '2px 8px' }}>
+                        <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.limeDarker, letterSpacing: '0.96px' }}>
+                          LEADER
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                  {entry.status === 'busted' ? (
+                    <span style={{ fontFamily: SF, fontSize: 14, color: C.red }}>Busted</span>
+                  ) : (
+                    <span style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt }}>
+                      Potential: ${entry.potential.toFixed(2)}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div style={{ textAlign: 'right' }}>
+                <div
+                  style={{
+                    fontFamily: SF,
+                    fontWeight: 700,
+                    fontSize: 32,
+                    color: entry.status === 'busted' ? C.mutedAlt : entry.isMe ? C.lime : C.white,
+                  }}
+                >
+                  x{entry.mult.toFixed(1)}
+                </div>
+                <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end', marginTop: 4 }}>
+                  {entry.slip.legs.map((l, i) => (
+                    <div
+                      key={i}
+                      style={{
+                        width: 24,
+                        height: 8,
+                        background: l.status === 'hit' ? C.lime : l.status === 'miss' ? C.red : C.card,
+                        border: l.status === 'pending' ? `1px solid ${C.borderAccent}` : 'none',
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Legs — tappable if it's your slip */}
+            <div
+              style={{
+                background: C.card,
+                border: `1px solid ${C.borderAccent}`,
+                padding: 9,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 4,
+              }}
+            >
+              {entry.slip.legs.map((leg, i) =>
+                entry.isMe ? (
+                  <button
+                    key={i}
+                    onClick={() => onLegToggle(entry.slip.id, i)}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      padding: 0,
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                      width: '100%',
+                    }}
+                  >
+                    <LegRow leg={leg} />
+                  </button>
+                ) : (
+                  <LegRow key={i} leg={leg} />
+                )
+              )}
+            </div>
+
+            {entry.slip.sportsbook && entry.slip.sportsbook !== 'Unknown' && (
+              <div style={{ marginTop: 8, display: 'flex', justifyContent: 'flex-end' }}>
+                <Label style={{ color: '#444' }}>{entry.slip.sportsbook}</Label>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      <BottomNav onNav={onNav} />
+      <MatchStatsSheet match={match} open={statsOpen} onClose={() => setStatsOpen(false)} />
+    </div>
+  )
+}

@@ -1,0 +1,241 @@
+'use client'
+
+import { useEffect, useState, useCallback } from 'react'
+import { useRouter } from 'next/navigation'
+import { createClient } from '@/lib/supabase/client'
+import Pregame from '@/components/screens/Pregame'
+import RoomHome from '@/components/screens/RoomHome'
+import RoomSettle from '@/components/screens/RoomSettle'
+import UploadBet from '@/components/screens/UploadBet'
+import { C, SF } from '@/lib/tokens'
+import type { Room, Member, Slip, Leg } from '@/types'
+
+interface RoomClientProps {
+  initialRoom: Room
+  initialMembers: Member[]
+  initialSlips: Slip[]
+}
+
+function hasValidMatch(room: Room): boolean {
+  const match = (room as Partial<Room>).match
+  return Boolean(
+    match &&
+    typeof match.time === 'number' &&
+    typeof match.homeName === 'string' &&
+    typeof match.awayName === 'string' &&
+    Array.isArray(match.stats)
+  )
+}
+
+function MissingMatchScreen({ onGoHome }: { onGoHome: () => void }) {
+  return (
+    <div
+      style={{
+        minHeight: '100vh',
+        background: C.bg,
+        padding: 24,
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+        gap: 16,
+      }}
+    >
+      <h1 style={{ fontFamily: SF, fontSize: 28, color: C.white, margin: 0 }}>
+        Match data missing
+      </h1>
+      <p style={{ fontFamily: SF, fontSize: 14, lineHeight: 1.5, color: C.mutedAlt, margin: 0 }}>
+        This room was created before the current match format was saved correctly. Create a new room from the game picker
+        so player rosters and bet tracking can attach to the selected match.
+      </p>
+      <button
+        type="button"
+        onClick={onGoHome}
+        style={{
+          padding: '14px 16px',
+          background: C.lime,
+          border: 'none',
+          borderRadius: 4,
+          cursor: 'pointer',
+          fontFamily: SF,
+          fontWeight: 700,
+          color: C.limeDark,
+          textTransform: 'uppercase',
+          letterSpacing: '0.96px',
+        }}
+      >
+        Create new room
+      </button>
+    </div>
+  )
+}
+
+export default function RoomClient({ initialRoom, initialMembers, initialSlips }: RoomClientProps) {
+  const router = useRouter()
+  const [room, setRoom] = useState<Room>(initialRoom)
+  const [members, setMembers] = useState<Member[]>(initialMembers)
+  const [slips, setSlips] = useState<Slip[]>(initialSlips)
+  const [view, setView] = useState<'room' | 'upload'>('room')
+  const [myUserId, setMyUserId] = useState('')
+  const [starting, setStarting] = useState(false)
+  const [settling, setSettling] = useState(false)
+
+  useEffect(() => {
+    const supabase = createClient()
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user) setMyUserId(data.user.id)
+    })
+  }, [])
+
+  // Realtime subscriptions
+  useEffect(() => {
+    const supabase = createClient()
+
+    const channel = supabase
+      .channel(`room:${room.id}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'rooms', filter: `id=eq.${room.id}` },
+        payload => {
+          if (payload.eventType === 'UPDATE') {
+            setRoom(prev => {
+              const next = payload.new as Partial<Room>
+              return {
+                ...prev,
+                ...next,
+                match: next.match ?? prev.match,
+              }
+            })
+          }
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'members', filter: `room_id=eq.${room.id}` },
+        payload => {
+          setMembers(prev => {
+            if (prev.find(m => m.id === (payload.new as Member).id)) return prev
+            return [...prev, payload.new as Member]
+          })
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'slips', filter: `room_id=eq.${room.id}` },
+        payload => {
+          if (payload.eventType === 'INSERT') {
+            setSlips(prev => {
+              if (prev.find(s => s.id === (payload.new as Slip).id)) return prev
+              return [...prev, payload.new as Slip]
+            })
+          } else if (payload.eventType === 'UPDATE') {
+            setSlips(prev => prev.map(s => s.id === (payload.new as Slip).id ? payload.new as Slip : s))
+          }
+        }
+      )
+      .subscribe()
+
+    return () => { supabase.removeChannel(channel) }
+  }, [room.id])
+
+  const handleStartSession = useCallback(async () => {
+    setStarting(true)
+    const supabase = createClient()
+    await supabase.from('rooms').update({ status: 'live' }).eq('id', room.id)
+    setStarting(false)
+  }, [room.id])
+
+  const handleSettle = useCallback(async () => {
+    setSettling(true)
+    const supabase = createClient()
+    await supabase.from('rooms').update({ status: 'settled' }).eq('id', room.id)
+    setSettling(false)
+  }, [room.id])
+
+  const handleSlipSubmit = useCallback(async (slip: { legs: Leg[]; wager: number; notes: string; sportsbook?: string }) => {
+    const supabase = createClient()
+    const myMember = members.find(m => m.user_id === myUserId)
+    if (!myMember) return
+
+    const existing = slips.find(s => s.member_id === myMember.id)
+    if (existing) {
+      await supabase
+        .from('slips')
+        .update({ legs: slip.legs, wager: slip.wager, notes: slip.notes, sportsbook: slip.sportsbook ?? null, updated_at: new Date().toISOString() })
+        .eq('id', existing.id)
+    } else {
+      await supabase.from('slips').insert({
+        room_id: room.id,
+        member_id: myMember.id,
+        legs: slip.legs,
+        wager: slip.wager,
+        notes: slip.notes,
+        sportsbook: slip.sportsbook ?? null,
+      })
+    }
+    setView('room')
+  }, [members, myUserId, slips, room.id])
+
+  const handleLegToggle = useCallback(async (slipId: string, legIndex: number) => {
+    const slip = slips.find(s => s.id === slipId)
+    if (!slip) return
+    const cycle: Record<string, string> = { pending: 'hit', hit: 'miss', miss: 'pending' }
+    const newLegs = slip.legs.map((l, i) =>
+      i === legIndex ? { ...l, status: cycle[l.status] as Leg['status'] } : l
+    )
+    const supabase = createClient()
+    await supabase
+      .from('slips')
+      .update({ legs: newLegs, updated_at: new Date().toISOString() })
+      .eq('id', slipId)
+  }, [slips])
+
+  const handleNav = useCallback((dest: 'home' | 'upload') => {
+    setView(dest === 'upload' ? 'upload' : 'room')
+  }, [])
+
+  if (!hasValidMatch(room)) {
+    return <MissingMatchScreen onGoHome={() => router.push('/')} />
+  }
+
+  // Upload view always renders on top regardless of room status
+  if (view === 'upload') {
+    return <UploadBet match={room.match} onSubmit={handleSlipSubmit} onBack={() => setView('room')} />
+  }
+
+  if (room.status === 'pregame') {
+    return (
+      <Pregame
+        room={room}
+        members={members}
+        myUserId={myUserId}
+        onStartSession={handleStartSession}
+        starting={starting}
+      />
+    )
+  }
+
+  if (room.status === 'live') {
+    return (
+      <RoomHome
+        room={room}
+        members={members}
+        slips={slips}
+        myUserId={myUserId}
+        onNav={handleNav}
+        onSettle={handleSettle}
+        onLegToggle={handleLegToggle}
+        settling={settling}
+      />
+    )
+  }
+
+  return (
+    <RoomSettle
+      room={room}
+      members={members}
+      slips={slips}
+      myUserId={myUserId}
+      onGoHome={() => router.push('/')}
+    />
+  )
+}

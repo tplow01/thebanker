@@ -1,0 +1,128 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import type { Match } from '@/types'
+import { analyzeOcrTextQuality, parseSlipFromOcrText } from './parser'
+
+const match: Match = {
+  competition: 'Premier League',
+  time: 0,
+  homeName: 'Arsenal',
+  homeCode: 'ARS',
+  homeScore: 0,
+  awayName: 'Chelsea',
+  awayCode: 'CHE',
+  awayScore: 0,
+  stats: [],
+  fixtureId: 12345,
+  rosterStatus: 'ready',
+  players: [
+    { id: 'ars-saka', name: 'Bukayo Saka', teamSide: 'home', teamName: 'Arsenal', teamCode: 'ARS', position: 'FW' },
+    { id: 'ars-odegaard', name: 'Martin Odegaard', teamSide: 'home', teamName: 'Arsenal', teamCode: 'ARS', position: 'MF' },
+    { id: 'che-palmer', name: 'Cole Palmer', teamSide: 'away', teamName: 'Chelsea', teamCode: 'CHE', position: 'FW' },
+    { id: 'che-jackson', name: 'Nicolas Jackson', teamSide: 'away', teamName: 'Chelsea', teamCode: 'CHE', position: 'FW' },
+  ],
+}
+
+const fixtureLines = [
+  'DraftKings Same Game Parlay',
+  'Bukayo Saka Over 1.5 Shots +120',
+  'Cole Palmer Over 0.5 Shots on Target +105',
+  'Martin Odegaard Under 0.5 Assists +140',
+  'Nicolas Jackson Over 1.5 Fouls Committed +100',
+  'Total Goals Over 2.5 -110',
+  'Both Teams to Score Yes -125',
+  'Total Corners Over 9.5 -115',
+  'Total Cards Over 4.5 -120',
+  'Arsenal Moneyline -105',
+  'Chelsea Team Total Goals Over 0.5 -135',
+  'Arsenal Draw No Bet -170',
+  'Arsenal to Win Either Half -160',
+  'Cole Palmer Over 1.5 Shots +115',
+  'Bukayo Saka To Score Anytime +190',
+  'Martin Odegaard Over 0.5 Fouls Received +125',
+  'Nicolas Jackson Over 0.5 Cards +300',
+  'Arsenal Team Total Goals Over 1.5 +110',
+  'Stake $20.00',
+  'Potential Payout $142.00',
+  'Total Odds +610',
+  'Open Bets',
+]
+
+test('quality guard accepts typical sportsbook OCR text', () => {
+  const quality = analyzeOcrTextQuality(fixtureLines.join('\n'))
+  assert.equal(quality.ok, true)
+})
+
+test('quality guard rejects text without odds', () => {
+  const quality = analyzeOcrTextQuality('DraftKings\nArsenal vs Chelsea\nStake $20')
+  assert.equal(quality.ok, false)
+  assert.match(quality.reason, /(No odds tokens|recognizable betting markets)/i)
+})
+
+test('deterministic parser returns many structured legs', () => {
+  const parsed = parseSlipFromOcrText(fixtureLines.join('\n'), match)
+  assert.ok(parsed.legs.length >= 14)
+  assert.equal(parsed.sportsbook, 'DraftKings')
+  assert.equal(parsed.betType, 'parlay')
+})
+
+test('parser maps player props to tracking payload', () => {
+  const parsed = parseSlipFromOcrText('Bukayo Saka Over 1.5 Shots +120', match)
+  assert.equal(parsed.legs.length, 1)
+  const leg = parsed.legs[0]
+  assert.equal(leg.pickType, 'player')
+  assert.equal(leg.tracking?.playerName, 'Bukayo Saka')
+  assert.equal(leg.tracking?.market, 'shots')
+})
+
+test('parser marks unknown line as unmatched diagnostic', () => {
+  const parsed = parseSlipFromOcrText('Some random unrelated text', match)
+  assert.equal(parsed.legs.length, 0)
+  assert.ok(parsed.diagnostics.unmatchedLines.length >= 1)
+})
+
+test('parses PaddyPower fractional and "or more" player phrases', () => {
+  const text = [
+    'PP.',
+    'Bet Builder (3 legs) 1.56/1',
+    'Chelsea v Leeds',
+    'Yes',
+    'Both teams to Score?',
+    'Dominic Calvert-Lewin',
+    'Player Shots on Target 1 or More',
+    'Over 7.5 Corners',
+    'Stake £0.20',
+  ].join('\n')
+
+  const parsed = parseSlipFromOcrText(text, match)
+  assert.equal(parsed.sportsbook, 'PaddyPower')
+  assert.ok(parsed.legs.length >= 2)
+  const playerLeg = parsed.legs.find(leg => leg.pickType === 'player')
+  assert.ok(playerLeg)
+  assert.equal(playerLeg?.tracking?.market, 'shots_on_goal')
+  assert.equal(playerLeg?.overUnder, 'over')
+  assert.equal(playerLeg?.target, 0.5)
+  assert.ok(Boolean(playerLeg?.odds))
+})
+
+test('parses PrizePicks "More" props without odds', () => {
+  const text = [
+    'PRIZEPICKS',
+    'Current Lineup',
+    'Andrey Santos',
+    '1.5 Fouls',
+    'More',
+    'Ao Tanaka',
+    '0.5 Shots',
+    'More',
+    'Cole Palmer',
+    '0.5 Goals',
+    'More',
+  ].join('\n')
+  const quality = analyzeOcrTextQuality(text)
+  assert.equal(quality.ok, true)
+  const parsed = parseSlipFromOcrText(text, match)
+  assert.equal(parsed.sportsbook, 'PrizePicks')
+  assert.ok(parsed.legs.length >= 1)
+  assert.ok(parsed.legs.every(leg => leg.odds === 'N/A' || leg.pickType !== 'player'))
+})

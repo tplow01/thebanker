@@ -1,0 +1,158 @@
+export type LegStatus = 'pending' | 'hit' | 'miss'
+export type LegSource = 'ocr' | 'manual'
+export type LegPickType = 'team' | 'player' | 'game'
+export type MatchTeamSide = 'home' | 'away'
+export type LegOverUnder = 'over' | 'under'
+export type ParseConfidence = 'high' | 'medium' | 'low'
+
+export type TrackableMarket =
+  | 'shots'
+  | 'shots_on_goal'
+  | 'goals'
+  | 'assists'
+  | 'cards'
+  | 'fouls_committed'
+  | 'fouls_drawn'
+  | 'custom'
+
+export interface LegTracking {
+  playerId?: string | number | null
+  playerName: string
+  market: TrackableMarket
+  customMarket?: string
+  overUnder?: LegOverUnder
+  target: number
+  teamSide?: MatchTeamSide
+  teamName?: string
+  teamCode?: string
+  current?: number | null
+  fixtureId?: number | null
+  hit?: boolean
+}
+
+export type RosterStatus = 'ready' | 'pending' | 'unavailable'
+export type MatchProvider = 'api-football'
+
+export interface MatchPlayer {
+  id: string | number
+  name: string
+  teamSide: MatchTeamSide
+  teamName: string
+  teamCode: string
+  aliases?: string[]
+  position?: string | null
+  shirtNumber?: number | null
+}
+
+export interface Leg {
+  text: string
+  odds: string
+  status: LegStatus
+  pickType?: LegPickType
+  teamSide?: MatchTeamSide
+  teamName?: string
+  teamCode?: string
+  source?: LegSource
+  locked?: boolean
+  lockedAt?: string
+  needsReview?: boolean
+  reviewReason?: string | null
+  action?: string
+  overUnder?: LegOverUnder
+  target?: number
+  outcome?: string
+  customMarket?: string
+  parseConfidence?: ParseConfidence
+  tracking?: LegTracking | null
+}
+
+export interface ParseLegDiagnostic {
+  line: string
+  reason: string
+  confidence: ParseConfidence
+  parsed?: boolean
+}
+
+export interface ParseDiagnostics {
+  reason: string
+  confidence: ParseConfidence
+  ocrPreview?: string
+  unmatchedLines: string[]
+  legDiagnostics: ParseLegDiagnostic[]
+  parsedLineCount: number
+}
+
+export interface Slip {
+  id: string
+  room_id: string
+  member_id: string
+  wager: number
+  notes: string
+  sportsbook: string | null
+  legs: Leg[]
+  created_at: string
+  updated_at: string
+}
+
+export interface Member {
+  id: string
+  room_id: string
+  name: string
+  is_host: boolean
+  user_id: string
+  created_at: string
+}
+
+export interface Match {
+  competition: string
+  provider?: MatchProvider
+  fixtureId?: number | null
+  homeProviderId?: number | null
+  awayProviderId?: number | null
+  startDate?: string
+  time: number
+  homeName: string
+  homeCode: string
+  homeScore: number
+  awayName: string
+  awayCode: string
+  awayScore: number
+  stats: [string, string][]
+  players?: MatchPlayer[]
+  rosterStatus?: RosterStatus
+  rosterError?: string | null
+}
+
+export type RoomStatus = 'pregame' | 'live' | 'settled'
+
+export interface Room {
+  id: string
+  code: string
+  name: string
+  match: Match
+  status: RoomStatus
+  host_user_id: string
+  created_at: string
+}
+
+export interface Game {
+  id: string
+  competition: string
+  provider?: MatchProvider
+  fixtureId?: number | null
+  homeProviderId?: number | null
+  awayProviderId?: number | null
+  startDate?: string
+  homeCode: string
+  homeName: string
+  awayCode: string
+  awayName: string
+  time: string
+  live: boolean
+  homeScore: number
+  awayScore: number
+  stats: [string, string][]
+  players?: MatchPlayer[]
+  rosterStatus?: RosterStatus
+  rosterError?: string | null
+}

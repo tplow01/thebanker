@@ -1,0 +1,300 @@
+import type { Game } from '@/types'
+import { resolveFixtureForMatch } from '@/lib/apiFootball'
+import { fetchParlayOdds, getSportKeyForCompetition, type ParlayMarket, type ParlayOddsEvent } from '@/lib/parlay'
+
+const LEAGUES = [
+  { sport: 'soccer', league: 'eng.1', competition: 'Premier League' },
+  { sport: 'soccer', league: 'eng.fa', competition: 'FA Cup' },
+  { sport: 'soccer', league: 'uefa.champions', competition: 'Champions League' },
+  { sport: 'soccer', league: 'esp.1', competition: 'LaLiga' },
+  { sport: 'soccer', league: 'ita.1', competition: 'Serie A' },
+  { sport: 'soccer', league: 'ger.1', competition: 'Bundesliga' },
+  { sport: 'soccer', league: 'fra.1', competition: 'Ligue 1' },
+  { sport: 'soccer', league: 'ned.1', competition: 'Eredivisie' },
+  { sport: 'soccer', league: 'por.1', competition: 'Primeira Liga' },
+  { sport: 'soccer', league: 'uefa.europa', competition: 'Europa League' },
+  { sport: 'soccer', league: 'uefa.europa.conf', competition: 'Conference League' },
+]
+
+type ESPNStatus = { type: { name: string; state?: string }; displayClock: string; period: number }
+type ESPNCompetitor = {
+  homeAway: 'home' | 'away'
+  team: { abbreviation: string; displayName: string }
+  score: string
+  records?: { summary: string }[]
+}
+type ESPNComp = {
+  competitors: ESPNCompetitor[]
+  venue?: { fullName: string }
+  status: ESPNStatus
+  odds?: { details: string; overUnder: number }[]
+}
+type ESPNEvent = { id: string; date: string; competitions: ESPNComp[] }
+type League = (typeof LEAGUES)[number]
+
+function getScoreboardDates(): string[] {
+  const dates: string[] = []
+  const now = new Date()
+
+  for (let offset = 0; offset <= 7; offset += 1) {
+    const date = new Date(now)
+    date.setDate(now.getDate() + offset)
+    dates.push(date.toISOString().slice(0, 10).replace(/-/g, ''))
+  }
+
+  return dates
+}
+
+function formatTime(dateStr: string): string {
+  const date = new Date(dateStr)
+  const now = new Date()
+  const tomorrow = new Date(now)
+  tomorrow.setDate(tomorrow.getDate() + 1)
+  const t = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' })
+  if (date.toDateString() === now.toDateString()) return `Today ${t} ET`
+  if (date.toDateString() === tomorrow.toDateString()) return `Tomorrow ${t} ET`
+  return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/New_York' }) + ` ${t} ET`
+}
+
+function liveLabel(status: ESPNStatus): string {
+  return `LIVE ${status.displayClock}'`
+}
+
+function isVisibleStatus(status?: ESPNStatus): boolean {
+  const state = status?.type.state
+  if (state === 'pre' || state === 'in') return true
+
+  return [
+    'STATUS_SCHEDULED',
+    'STATUS_FIRST_HALF',
+    'STATUS_HALFTIME',
+    'STATUS_SECOND_HALF',
+    'STATUS_IN_PROGRESS',
+  ].includes(status?.type.name ?? '')
+}
+
+function isLiveStatus(status: ESPNStatus): boolean {
+  if (status.type.state === 'in') return true
+
+  return [
+    'STATUS_FIRST_HALF',
+    'STATUS_HALFTIME',
+    'STATUS_SECOND_HALF',
+    'STATUS_IN_PROGRESS',
+  ].includes(status.type.name)
+}
+
+function getStats(comp: ESPNComp): [string, string][] {
+  const venue = (comp.venue?.fullName ?? '').slice(0, 14)
+  const odds = comp.odds?.[0]
+  if (odds?.details) {
+    return [
+      ['SPREAD', odds.details],
+      ['O/U', odds.overUnder != null ? String(odds.overUnder) : '—'],
+      ['VENUE', venue],
+    ]
+  }
+  const home = comp.competitors.find(c => c.homeAway === 'home')
+  const away = comp.competitors.find(c => c.homeAway === 'away')
+  return [
+    ['VENUE', venue],
+    [home?.team.abbreviation ?? 'HOME', home?.records?.[0]?.summary ?? ''],
+    [away?.team.abbreviation ?? 'AWAY', away?.records?.[0]?.summary ?? ''],
+  ]
+}
+
+function getTeamCode(team: ESPNCompetitor['team']): string {
+  if (team.displayName === 'Bayern Munich') return 'FCB'
+  return team.abbreviation
+}
+
+function normalizeTeamName(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/\b(fc|cf|sc|afc|united fc)\b/g, '')
+    .replace(/[^a-z0-9]/g, '')
+}
+
+function price(price?: number): string {
+  if (price == null) return ''
+  return price > 0 ? `+${price}` : String(price)
+}
+
+function pickBookmaker(event: ParlayOddsEvent) {
+  return (
+    event.bookmakers.find((book) => book.key === 'pinnacle') ??
+    event.bookmakers.find((book) => book.key === 'draftkings') ??
+    event.bookmakers[0]
+  )
+}
+
+function getMarket(markets: ParlayMarket[], key: string): ParlayMarket | undefined {
+  return markets.find((market) => market.key === key)
+}
+
+function findParlayEvent(game: Game, odds: ParlayOddsEvent[]): ParlayOddsEvent | undefined {
+  const home = normalizeTeamName(game.homeName)
+  const away = normalizeTeamName(game.awayName)
+
+  return odds.find((event) => {
+    const eventHome = normalizeTeamName(event.home_team)
+    const eventAway = normalizeTeamName(event.away_team)
+
+    return (
+      (eventHome.includes(home) || home.includes(eventHome)) &&
+      (eventAway.includes(away) || away.includes(eventAway))
+    )
+  })
+}
+
+function getParlayStats(game: Game, odds: ParlayOddsEvent[]): [string, string][] | null {
+  const event = findParlayEvent(game, odds)
+  const bookmaker = event ? pickBookmaker(event) : null
+  if (!event || !bookmaker) return null
+
+  const h2h = getMarket(bookmaker.markets, 'h2h')
+  const spread = getMarket(bookmaker.markets, 'spreads')
+  const total = getMarket(bookmaker.markets, 'totals')
+  const homeMoneyline = h2h?.outcomes.find((outcome) => normalizeTeamName(outcome.name) === normalizeTeamName(event.home_team))
+  const awayMoneyline = h2h?.outcomes.find((outcome) => normalizeTeamName(outcome.name) === normalizeTeamName(event.away_team))
+  const homeSpread = spread?.outcomes.find((outcome) => normalizeTeamName(outcome.name) === normalizeTeamName(event.home_team))
+  const totalLine = total?.outcomes[0]?.point
+
+  return [
+    ['ML', `${game.homeCode} ${price(homeMoneyline?.price)} / ${game.awayCode} ${price(awayMoneyline?.price)}`],
+    [
+      'SPREAD',
+      homeSpread?.point != null
+        ? `${game.homeCode} ${homeSpread.point} (${price(homeSpread.price)})`
+        : '—',
+    ],
+    ['O/U', totalLine != null ? String(totalLine) : '—'],
+  ]
+}
+
+async function fetchLeagueOdds(competition: string): Promise<ParlayOddsEvent[]> {
+  const sportKey = getSportKeyForCompetition(competition)
+  if (!sportKey) return []
+
+  try {
+    return await fetchParlayOdds(sportKey)
+  } catch (err) {
+    console.error(`parlay odds error for ${competition}:`, err)
+    return []
+  }
+}
+
+async function fetchLeagueDate(sport: string, league: string, competition: string, date: string): Promise<Game[]> {
+  try {
+    const res = await fetch(
+      `https://site.api.espn.com/apis/site/v2/sports/${sport}/${league}/scoreboard?dates=${date}`,
+      { next: { revalidate: 60 } }
+    )
+    if (!res.ok) return []
+    const data = await res.json()
+    const events: ESPNEvent[] = data.events ?? []
+
+    return events
+      .filter(e => isVisibleStatus(e.competitions?.[0]?.status))
+      .map<Game>(e => {
+        const comp = e.competitions[0]
+        const home = comp.competitors.find(c => c.homeAway === 'home')!
+        const away = comp.competitors.find(c => c.homeAway === 'away')!
+        const isLive = isLiveStatus(comp.status)
+        return {
+          id: e.id,
+          competition,
+          provider: 'api-football',
+          fixtureId: null,
+          homeProviderId: null,
+          awayProviderId: null,
+          startDate: e.date,
+          homeCode: getTeamCode(home.team),
+          homeName: home.team.displayName,
+          awayCode: getTeamCode(away.team),
+          awayName: away.team.displayName,
+          time: isLive ? liveLabel(comp.status) : formatTime(e.date),
+          live: isLive,
+          homeScore: parseInt(home.score) || 0,
+          awayScore: parseInt(away.score) || 0,
+          stats: getStats(comp),
+          rosterStatus: 'pending',
+          rosterError: null,
+        }
+      })
+  } catch {
+    return []
+  }
+}
+
+async function fetchLeague(sport: string, league: string, competition: string): Promise<Game[]> {
+  const results = await Promise.all(
+    getScoreboardDates().map((date) => fetchLeagueDate(sport, league, competition, date))
+  )
+  const gamesById = new Map<string, Game>()
+
+  for (const game of results.flat()) {
+    gamesById.set(`${league}:${game.id}`, game)
+  }
+
+  return Array.from(gamesById.values())
+}
+
+async function enrichGameFixture(game: Game): Promise<Game> {
+  try {
+    const fixture = await resolveFixtureForMatch({
+      competition: game.competition,
+      startDate: game.startDate,
+      live: game.live,
+      homeName: game.homeName,
+      awayName: game.awayName,
+    })
+
+    if (!fixture) {
+      return {
+        ...game,
+        rosterStatus: 'unavailable',
+        rosterError: 'No provider fixture matched this game.',
+      }
+    }
+
+    return {
+      ...game,
+      fixtureId: fixture.fixtureId,
+      homeProviderId: fixture.homeProviderId,
+      awayProviderId: fixture.awayProviderId,
+      rosterStatus: 'pending',
+      rosterError: null,
+    }
+  } catch (err) {
+    return {
+      ...game,
+      rosterStatus: 'unavailable',
+      rosterError: err instanceof Error ? err.message : 'Roster provider unavailable',
+    }
+  }
+}
+
+export async function GET() {
+  const results = await Promise.all(
+    LEAGUES.map(({ sport, league, competition }) => fetchLeague(sport, league, competition))
+  )
+
+  const oddsResults = await Promise.all(
+    LEAGUES.map(({ competition }: League) => fetchLeagueOdds(competition))
+  )
+  const oddsByCompetition = new Map(
+    LEAGUES.map(({ competition }: League, index) => [competition, oddsResults[index]])
+  )
+
+  const gamesWithOdds = results
+    .flat()
+    .map((game) => ({
+      ...game,
+      stats: getParlayStats(game, oddsByCompetition.get(game.competition) ?? []) ?? game.stats,
+    }))
+    .sort((a, b) => (a.live === b.live ? 0 : a.live ? -1 : 1))
+  const games = await Promise.all(gamesWithOdds.map(enrichGameFixture))
+
+  return Response.json(games)
+}
