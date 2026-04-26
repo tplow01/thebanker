@@ -147,7 +147,7 @@ function findParlayEvent(game: Game, odds: ParlayOddsEvent[]): ParlayOddsEvent |
   })
 }
 
-function getParlayStats(game: Game, odds: ParlayOddsEvent[]): [string, string][] | null {
+function getParlayData(game: Game, odds: ParlayOddsEvent[]): { stats: [string, string][]; odds: Game['odds'] } | null {
   const event = findParlayEvent(game, odds)
   const bookmaker = event ? pickBookmaker(event) : null
   if (!event || !bookmaker) return null
@@ -155,21 +155,24 @@ function getParlayStats(game: Game, odds: ParlayOddsEvent[]): [string, string][]
   const h2h = getMarket(bookmaker.markets, 'h2h')
   const spread = getMarket(bookmaker.markets, 'spreads')
   const total = getMarket(bookmaker.markets, 'totals')
-  const homeMoneyline = h2h?.outcomes.find((outcome) => normalizeTeamName(outcome.name) === normalizeTeamName(event.home_team))
-  const awayMoneyline = h2h?.outcomes.find((outcome) => normalizeTeamName(outcome.name) === normalizeTeamName(event.away_team))
-  const homeSpread = spread?.outcomes.find((outcome) => normalizeTeamName(outcome.name) === normalizeTeamName(event.home_team))
+  const homeMoneyline = h2h?.outcomes.find((o) => normalizeTeamName(o.name) === normalizeTeamName(event.home_team))
+  const awayMoneyline = h2h?.outcomes.find((o) => normalizeTeamName(o.name) === normalizeTeamName(event.away_team))
+  const drawMoneyline = h2h?.outcomes.find((o) => o.name.toLowerCase() === 'draw')
+  const homeSpread = spread?.outcomes.find((o) => normalizeTeamName(o.name) === normalizeTeamName(event.home_team))
   const totalLine = total?.outcomes[0]?.point
 
-  return [
-    ['ML', `${game.homeCode} ${price(homeMoneyline?.price)} / ${game.awayCode} ${price(awayMoneyline?.price)}`],
-    [
-      'SPREAD',
-      homeSpread?.point != null
-        ? `${game.homeCode} ${homeSpread.point} (${price(homeSpread.price)})`
-        : '—',
+  return {
+    stats: [
+      ['ML', `${game.homeCode} ${price(homeMoneyline?.price)} / ${game.awayCode} ${price(awayMoneyline?.price)}`],
+      ['SPREAD', homeSpread?.point != null ? `${game.homeCode} ${homeSpread.point} (${price(homeSpread.price)})` : '—'],
+      ['O/U', totalLine != null ? String(totalLine) : '—'],
     ],
-    ['O/U', totalLine != null ? String(totalLine) : '—'],
-  ]
+    odds: (homeMoneyline || drawMoneyline || awayMoneyline) ? {
+      home: homeMoneyline ? price(homeMoneyline.price) : '',
+      draw: drawMoneyline ? price(drawMoneyline.price) : '',
+      away: awayMoneyline ? price(awayMoneyline.price) : '',
+    } : undefined,
+  }
 }
 
 async function fetchLeagueOdds(competition: string): Promise<ParlayOddsEvent[]> {
@@ -289,10 +292,10 @@ export async function GET() {
 
   const gamesWithOdds = results
     .flat()
-    .map((game) => ({
-      ...game,
-      stats: getParlayStats(game, oddsByCompetition.get(game.competition) ?? []) ?? game.stats,
-    }))
+    .map((game) => {
+      const parlayData = getParlayData(game, oddsByCompetition.get(game.competition) ?? [])
+      return { ...game, stats: parlayData?.stats ?? game.stats, odds: parlayData?.odds }
+    })
     .sort((a, b) => (a.live === b.live ? 0 : a.live ? -1 : 1))
   const games = await Promise.all(gamesWithOdds.map(enrichGameFixture))
 

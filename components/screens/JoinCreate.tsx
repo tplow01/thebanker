@@ -178,7 +178,7 @@ export default function JoinCreate({ defaultName, onJoin, onCreate }: JoinCreate
             textTransform: 'uppercase',
           }}
         >
-          + CREATE NEW SESSION
+          BEGIN NEW SESSION →
         </button>
       </div>
     </div>

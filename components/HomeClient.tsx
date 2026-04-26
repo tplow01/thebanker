@@ -75,7 +75,7 @@ export default function HomeClient() {
     router.push(`/room/${payload.room.code}`)
   }, [authedFetch, router])
 
-  const handleGameSelect = useCallback(async (game: Game) => {
+  const handleGameSelect = useCallback(async (game: Game, roomName: string) => {
     try {
       const response = await authedFetch('/api/rooms/create', {
         method: 'POST',
@@ -83,7 +83,7 @@ export default function HomeClient() {
         body: JSON.stringify({
           game,
           name: creatingName,
-          roomName: 'Squad Bets',
+          roomName,
         }),
       })
 

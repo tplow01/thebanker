@@ -152,6 +152,7 @@ export interface Game {
   homeScore: number
   awayScore: number
   stats: [string, string][]
+  odds?: { home: string; draw: string; away: string }
   players?: MatchPlayer[]
   rosterStatus?: RosterStatus
   rosterError?: string | null

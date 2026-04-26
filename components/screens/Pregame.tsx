@@ -9,268 +9,300 @@ interface PregameProps {
   members: Member[]
   myUserId: string
   onStartSession: () => Promise<void>
+  onCancel: () => void
+  onAddSlip: () => void
   starting: boolean
 }
 
-export default function Pregame({ room, members, myUserId, onStartSession, starting }: PregameProps) {
+function formatKickoff(startDate?: string): string {
+  if (!startDate) return ''
+  const date = new Date(startDate)
+  const now = new Date()
+  const tomorrow = new Date(now)
+  tomorrow.setDate(now.getDate() + 1)
+  const t = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' })
+  if (date.toDateString() === now.toDateString()) return `Today · ${t} ET`
+  if (date.toDateString() === tomorrow.toDateString()) return `Tomorrow · ${t} ET`
+  return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/New_York' }) + ` · ${t} ET`
+}
+
+export default function Pregame({ room, members, myUserId, onStartSession, onCancel, onAddSlip, starting }: PregameProps) {
   const canStart = members.length >= 2
   const isHost = room.host_user_id === myUserId
+  const match = room.match
 
   const handleShare = () => {
     if (navigator.share) {
       navigator.share({ title: 'Join my Banker room', text: `Use code ${room.code} to join!` })
     } else {
       navigator.clipboard?.writeText(room.code)
-      alert('Code copied!')
     }
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: C.bg, paddingBottom: 96 }}>
-      <div style={{ height: 56, borderBottom: `1px solid ${C.border}` }} />
+    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: C.bg, overflow: 'hidden' }}>
 
-      {/* Code card */}
-      <div
-        style={{
-          margin: '16px 24px 0',
+      {/* Header */}
+      <div style={{
+        flexShrink: 0,
+        height: 56,
+        display: 'flex',
+        alignItems: 'center',
+        padding: '0 16px',
+        borderBottom: `1px solid ${C.border}`,
+      }}>
+        <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white }}>
+          {room.name}
+        </span>
+      </div>
+
+      {/* Scrollable content */}
+      <div style={{ flex: 1, overflowY: 'auto', padding: '16px 16px 0', display: 'flex', flexDirection: 'column', gap: 12 }}>
+
+        {/* Fixture card */}
+        <div style={{
           background: C.surface,
           border: `1px solid ${C.border}`,
           borderRadius: 4,
-          padding: 25,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 16,
-        }}
-      >
-        <div>
-          <Label style={{ display: 'block', textAlign: 'center', marginBottom: 8 }}>SESSION CODE</Label>
-          <div
-            style={{
-              background: C.card,
-              border: `1px solid ${C.border}`,
-              borderRadius: 4,
-              padding: '12px 13px 13.8px',
-              textAlign: 'center',
-            }}
-          >
-            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 48, color: C.lime, letterSpacing: '9.6px' }}>
+          padding: '14px 16px',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+            <Label style={{ fontSize: 10 }}>{match.competition}</Label>
+            {match.startDate && (
+              <span style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt }}>{formatKickoff(match.startDate)}</span>
+            )}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'flex-start' }}>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: C.white, lineHeight: 1.1 }}>{match.homeCode}</div>
+              <div style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, marginTop: 3 }}>{match.homeName}</div>
+            </div>
+            <div style={{ padding: '3px 12px', flexShrink: 0 }}>
+              <span style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>vs</span>
+            </div>
+            <div style={{ flex: 1, textAlign: 'right' }}>
+              <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: C.white, lineHeight: 1.1 }}>{match.awayCode}</div>
+              <div style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, marginTop: 3 }}>{match.awayName}</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Session code */}
+        <div style={{
+          background: C.surface,
+          border: `1px solid ${C.border}`,
+          borderRadius: 4,
+          padding: '14px 16px',
+        }}>
+          <Label style={{ display: 'block', textAlign: 'center', marginBottom: 10 }}>SESSION CODE</Label>
+          <div style={{
+            background: C.card,
+            border: `1px solid ${C.border}`,
+            borderRadius: 4,
+            padding: '10px 13px',
+            textAlign: 'center',
+            marginBottom: 12,
+          }}>
+            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 44, color: C.lime, letterSpacing: '8px' }}>
               {room.code}
             </span>
           </div>
-        </div>
-        <button
-          onClick={handleShare}
-          style={{
-            width: '100%',
-            padding: '16px 24px',
-            background: C.lime,
-            border: 'none',
-            borderRadius: 4,
-            cursor: 'pointer',
-            fontFamily: SF,
-            fontWeight: 700,
-            fontSize: 12,
-            letterSpacing: '0.96px',
-            color: C.limeDark,
-            textTransform: 'uppercase',
-          }}
-        >
-          SHARE CODE
-        </button>
-      </div>
-
-      {/* Squad list */}
-      <div
-        style={{
-          margin: '24px 24px 0',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-        }}
-      >
-        <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: C.white }}>
-          SQUAD ({members.length}/12)
-        </span>
-        <Label style={{ color: canStart ? C.lime : C.mutedAlt }}>{canStart ? 'READY' : 'WAITING'}</Label>
-      </div>
-
-      <div style={{ height: 1, background: C.border, margin: '12px 24px' }} />
-
-      <div style={{ margin: '0 24px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {members.map((m) => (
-          <div
-            key={m.id}
+          <button
+            onClick={handleShare}
             style={{
-              position: 'relative',
-              background: C.surface,
-              border: `1px solid ${C.border}`,
+              width: '100%',
+              padding: '13px 24px',
+              background: C.lime,
+              border: 'none',
               borderRadius: 4,
-              height: 74,
-              display: 'flex',
-              alignItems: 'center',
-              padding: '0 16px 0 24px',
-              overflow: 'hidden',
+              cursor: 'pointer',
+              fontFamily: SF,
+              fontWeight: 700,
+              fontSize: 12,
+              letterSpacing: '0.96px',
+              color: C.limeDark,
+              textTransform: 'uppercase',
             }}
           >
-            <div
-              style={{
-                position: 'absolute',
-                left: 0,
-                top: 0,
-                bottom: 0,
-                width: 4,
-                background: m.is_host ? C.lime : C.mutedAlt,
-              }}
-            />
-            <div
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 12,
-                background: C.surface2,
-                marginRight: 16,
-                flexShrink: 0,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 16, color: C.mutedAlt }}>
-                {m.name[0].toUpperCase()}
-              </span>
-            </div>
-            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: C.white, flex: 1 }}>
-              {m.name}
-              {m.user_id === myUserId ? ' (YOU)' : ''}
+            SHARE CODE →
+          </button>
+        </div>
+
+        {/* Members */}
+        <div style={{ paddingBottom: 8 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 16, color: C.white }}>
+              LOBBY ({members.length}/12)
             </span>
-            <div
-              style={{
-                background: m.is_host ? C.lime : C.surface2,
-                border: m.is_host ? 'none' : `1px solid ${C.borderAccent}`,
-                borderRadius: 4,
-                padding: '5px 8px',
-              }}
-            >
-              <span
+            <Label style={{ color: canStart ? C.lime : C.mutedAlt }}>
+              {canStart ? 'READY' : 'WAITING'}
+            </Label>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {members.map(m => (
+              <div
+                key={m.id}
                 style={{
-                  fontFamily: SF,
-                  fontWeight: 700,
-                  fontSize: 11,
-                  color: m.is_host ? C.limeDark : C.mutedAlt,
-                  letterSpacing: '1.2px',
+                  position: 'relative',
+                  background: C.surface,
+                  border: `1px solid ${C.border}`,
+                  borderRadius: 4,
+                  height: 64,
+                  display: 'flex',
+                  alignItems: 'center',
+                  padding: '0 14px 0 20px',
+                  overflow: 'hidden',
                 }}
               >
-                {m.is_host ? 'HOST' : 'PLAYER'}
-              </span>
-            </div>
-          </div>
-        ))}
+                <div style={{
+                  position: 'absolute',
+                  left: 0, top: 0, bottom: 0,
+                  width: 3,
+                  background: m.is_host ? C.lime : C.border,
+                }} />
+                <div style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 10,
+                  background: C.surface2,
+                  marginRight: 12,
+                  flexShrink: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}>
+                  <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 15, color: C.mutedAlt }}>
+                    {m.name[0].toUpperCase()}
+                  </span>
+                </div>
+                <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: C.white, flex: 1 }}>
+                  {m.name}{m.user_id === myUserId ? ' (YOU)' : ''}
+                </span>
+                <div style={{
+                  background: m.is_host ? C.lime : C.surface2,
+                  border: m.is_host ? 'none' : `1px solid ${C.borderAccent}`,
+                  borderRadius: 3,
+                  padding: '4px 8px',
+                }}>
+                  <span style={{
+                    fontFamily: SF,
+                    fontWeight: 700,
+                    fontSize: 10,
+                    color: m.is_host ? C.limeDark : C.mutedAlt,
+                    letterSpacing: '1px',
+                  }}>
+                    {m.is_host ? 'HOST' : 'PLAYER'}
+                  </span>
+                </div>
+              </div>
+            ))}
 
-        {Array.from({ length: Math.max(0, 3 - members.length) }).map((_, i) => (
-          <div
-            key={i}
-            style={{
-              background: '#0e0e0e',
-              border: `1px dashed ${C.border}`,
-              borderRadius: 2,
-              height: 74,
-              opacity: 0.7,
-              display: 'flex',
-              alignItems: 'center',
-              padding: '0 16px',
-            }}
-          >
-            <div style={{ width: 40, height: 40, borderRadius: 12, background: '#1c1b1b', marginRight: 16, flexShrink: 0 }} />
-            <span style={{ fontFamily: SF, fontSize: 14, color: '#656464' }}>Waiting for member...</span>
+            {Array.from({ length: Math.max(0, 3 - members.length) }).map((_, i) => (
+              <div
+                key={i}
+                style={{
+                  background: C.card,
+                  border: `1px dashed ${C.border}`,
+                  borderRadius: 4,
+                  height: 64,
+                  display: 'flex',
+                  alignItems: 'center',
+                  padding: '0 14px',
+                  opacity: 0.6,
+                }}
+              >
+                <div style={{ width: 36, height: 36, borderRadius: 10, background: C.surface, marginRight: 12, flexShrink: 0 }} />
+                <span style={{ fontFamily: SF, fontSize: 13, color: C.border }}>Waiting for member...</span>
+              </div>
+            ))}
           </div>
-        ))}
+        </div>
+
       </div>
 
-      {/* Start session (host only) */}
-      {isHost && (
-        <div style={{ margin: '16px 24px 0' }}>
+      {/* Sticky bottom actions */}
+      <div style={{
+        flexShrink: 0,
+        background: C.bg,
+        borderTop: `1px solid ${C.border}`,
+        padding: '12px 16px',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 8,
+      }}>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button
+            onClick={onCancel}
+            style={{
+              flex: 1,
+              padding: '13px 0',
+              background: 'transparent',
+              border: `1px solid ${C.border}`,
+              borderRadius: 4,
+              cursor: 'pointer',
+              fontFamily: SF,
+              fontWeight: 700,
+              fontSize: 12,
+              letterSpacing: '0.8px',
+              color: C.mutedAlt,
+              textTransform: 'uppercase',
+            }}
+          >
+            CANCEL
+          </button>
+          <button
+            onClick={onAddSlip}
+            style={{
+              flex: 1,
+              padding: '13px 0',
+              background: C.lime,
+              border: 'none',
+              borderRadius: 4,
+              cursor: 'pointer',
+              fontFamily: SF,
+              fontWeight: 700,
+              fontSize: 12,
+              letterSpacing: '0.8px',
+              color: C.limeDark,
+              textTransform: 'uppercase',
+            }}
+          >
+            + ADD SLIP
+          </button>
+        </div>
+
+        {isHost ? (
           <button
             onClick={canStart ? onStartSession : undefined}
             disabled={!canStart || starting}
             style={{
               width: '100%',
-              padding: '17px 25px',
-              background: 'transparent',
-              border: `1px solid ${canStart ? C.lime : '#8e9379'}`,
+              padding: '15px 24px',
+              background: canStart ? C.lime : 'transparent',
+              border: `1px solid ${canStart ? C.lime : C.border}`,
               borderRadius: 4,
-              cursor: canStart ? 'pointer' : 'default',
+              cursor: canStart && !starting ? 'pointer' : 'default',
               fontFamily: SF,
               fontWeight: 700,
               fontSize: 12,
               letterSpacing: '0.96px',
-              color: canStart ? C.lime : C.white,
+              color: canStart ? C.limeDark : C.mutedAlt,
               textTransform: 'uppercase',
               opacity: starting ? 0.6 : 1,
             }}
           >
-            {starting
-              ? 'STARTING...'
-              : canStart
-              ? 'START SESSION →'
-              : `NEED ${2 - members.length} MORE TO START`}
+            {starting ? 'STARTING...' : canStart ? 'START SESSION →' : `NEED ${2 - members.length} MORE TO START`}
           </button>
-        </div>
-      )}
-
-      {!isHost && (
-        <div style={{ margin: '16px 24px 0', textAlign: 'center' }}>
-          <span style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>
-            Waiting for the host to start the session...
-          </span>
-        </div>
-      )}
-
-      <div
-        style={{
-          position: 'fixed',
-          bottom: 0,
-          left: 0,
-          right: 0,
-          background: C.bg,
-          borderTop: `1px solid ${C.border}`,
-          padding: '16px 24px',
-        }}
-      >
-        <div style={{ display: 'flex', gap: 8 }}>
-          <div
-            style={{
-              flex: 1,
-              height: 48,
-              background: C.surface2,
-              border: `1px solid ${C.borderAccent}`,
-              borderRadius: 4,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.96px', color: C.mutedAlt }}>
-              LOBBY
+        ) : (
+          <div style={{ textAlign: 'center', padding: '8px 0' }}>
+            <span style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>
+              Waiting for the host to start...
             </span>
           </div>
-          <div
-            style={{
-              flex: 1,
-              height: 48,
-              background: C.surface2,
-              border: `1px solid ${C.borderAccent}`,
-              borderRadius: 4,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.96px', color: C.mutedAlt }}>
-              {room.name}
-            </span>
-          </div>
-        </div>
+        )}
       </div>
+
     </div>
   )
 }

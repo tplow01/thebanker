@@ -137,6 +137,65 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
     return () => { supabase.removeChannel(channel) }
   }, [room.id])
 
+  useEffect(() => {
+    if (room.status !== 'live') return
+    if (!room.match.fixtureId) return
+
+    let cancelled = false
+    const pollLiveFixture = async () => {
+      const params = new URLSearchParams({
+        homeName: room.match.homeName,
+        homeCode: room.match.homeCode,
+        awayName: room.match.awayName,
+        awayCode: room.match.awayCode,
+      })
+      if (room.match.homeProviderId != null) params.set('homeProviderId', String(room.match.homeProviderId))
+      if (room.match.awayProviderId != null) params.set('awayProviderId', String(room.match.awayProviderId))
+
+      try {
+        const res = await fetch(`/api/live-stats/fixture/${room.match.fixtureId}?${params.toString()}`)
+        if (!res.ok) return
+        const payload = (await res.json()) as {
+          matchPatch?: Partial<Room['match']> | null
+          roster?: { players?: Room['match']['players']; rosterStatus?: Room['match']['rosterStatus']; rosterError?: string | null } | null
+        }
+
+        if (cancelled || !payload.matchPatch) return
+        setRoom(prev => ({
+          ...prev,
+          match: {
+            ...prev.match,
+            ...payload.matchPatch,
+            players: payload.roster?.players ?? prev.match.players,
+            rosterStatus: payload.roster?.rosterStatus ?? prev.match.rosterStatus,
+            rosterError: payload.roster?.rosterError ?? prev.match.rosterError,
+          },
+        }))
+      } catch {
+        // Keep the previous match state if polling fails.
+      }
+    }
+
+    void pollLiveFixture()
+    const timer = window.setInterval(() => {
+      void pollLiveFixture()
+    }, 20000)
+
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [
+    room.status,
+    room.match.fixtureId,
+    room.match.homeName,
+    room.match.homeCode,
+    room.match.awayName,
+    room.match.awayCode,
+    room.match.homeProviderId,
+    room.match.awayProviderId,
+  ])
+
   const handleStartSession = useCallback(async () => {
     setStarting(true)
     const supabase = createClient()
@@ -209,6 +268,8 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
         members={members}
         myUserId={myUserId}
         onStartSession={handleStartSession}
+        onCancel={() => router.push('/')}
+        onAddSlip={() => setView('upload')}
         starting={starting}
       />
     )
