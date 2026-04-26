@@ -17,13 +17,20 @@ export default function HomeClient() {
   const [defaultName] = useState(() => getStoredName())
   const [token, setToken] = useState<string | null>(null)
   const [authReady, setAuthReady] = useState(false)
+  const [authError, setAuthError] = useState<string | null>(null)
   const [creatingName, setCreatingName] = useState('You')
 
   useEffect(() => {
     const supabase = createClient()
     supabase.auth.getSession().then(async ({ data }) => {
-      const session = data.session ?? (await supabase.auth.signInAnonymously()).data.session
-      setToken(session?.access_token ?? null)
+      const { data: anonData, error: anonError } = data.session
+        ? { data: { session: data.session }, error: null }
+        : await supabase.auth.signInAnonymously()
+      if (anonError) setAuthError(anonError.message)
+      setToken(anonData.session?.access_token ?? null)
+      setAuthReady(true)
+    }).catch(err => {
+      setAuthError(err instanceof Error ? err.message : 'Auth failed')
       setAuthReady(true)
     })
   }, [])
@@ -69,24 +76,28 @@ export default function HomeClient() {
   }, [authedFetch, router])
 
   const handleGameSelect = useCallback(async (game: Game) => {
-    const response = await authedFetch('/api/rooms/create', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        game,
-        name: creatingName,
-        roomName: 'Squad Bets',
-      }),
-    })
+    try {
+      const response = await authedFetch('/api/rooms/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          game,
+          name: creatingName,
+          roomName: 'Squad Bets',
+        }),
+      })
 
-    if (!response.ok) {
-      const data = await response.json().catch(() => ({}))
-      alert(`Could not create room: ${data.error ?? response.status}`)
-      return
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}))
+        alert(`Could not create room: ${data.error ?? response.status}`)
+        return
+      }
+
+      const payload = await response.json()
+      router.push(`/room/${payload.room.code}`)
+    } catch (err) {
+      alert(`Error: ${err instanceof Error ? err.message : 'Unknown error'}`)
     }
-
-    const payload = await response.json()
-    router.push(`/room/${payload.room.code}`)
   }, [authedFetch, creatingName, router])
 
   if (!authReady) {
@@ -103,6 +114,26 @@ export default function HomeClient() {
         }}
       >
         Connecting...
+      </div>
+    )
+  }
+
+  if (authError) {
+    return (
+      <div
+        style={{
+          minHeight: '100vh',
+          background: C.bg,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: 24,
+        }}
+      >
+        <div style={{ fontFamily: SF, color: '#ff4444', fontSize: 14, textAlign: 'center' }}>
+          <div style={{ fontWeight: 700, marginBottom: 8 }}>Auth Error</div>
+          <div>{authError}</div>
+        </div>
       </div>
     )
   }
