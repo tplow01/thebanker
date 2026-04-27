@@ -158,6 +158,11 @@ export async function fetchFixturePlayers(fixtureId: number): Promise<ApiFootbal
   return fetchApiFootball<ApiFootballPlayerStatistics[]>(`/fixtures/players?fixture=${fixtureId}`)
 }
 
+export async function fetchFixtureById(fixtureId: number): Promise<ApiFootballFixture | null> {
+  const fixtures = await fetchApiFootball<ApiFootballFixture[]>(`/fixtures?id=${fixtureId}`)
+  return fixtures[0] ?? null
+}
+
 export async function fetchTeamSquad(teamId: number): Promise<ApiFootballSquad | null> {
   const squads = await fetchApiFootball<ApiFootballSquad[]>(`/players/squads?team=${teamId}`)
   return squads[0] ?? null

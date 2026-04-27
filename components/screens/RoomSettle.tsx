@@ -43,7 +43,7 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
   const mvp = results[0]
 
   const handleShare = () => {
-    const text = `The Banker — ${room.name}\n🏆 ${mvp?.member.name ?? 'No MVP'} (x${mvp?.mult.toFixed(1)})\nSquad return: +$${totalReturn.toFixed(2)} (${roi}% ROI)`
+    const text = `The Banker — ${room.name}\n🏆 ${mvp?.member.name ?? 'No MVP'} (x${mvp?.mult.toFixed(2)})\nSquad return: +$${totalReturn.toFixed(2)} (${roi}% ROI)`
     if (navigator.share) navigator.share({ title: 'The Banker results', text })
     else navigator.clipboard?.writeText(text)
   }
@@ -123,7 +123,7 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
             </div>
             <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: C.text }}>{mvp.member.name}</div>
             <div style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt }}>
-              x{mvp.mult.toFixed(1)} · {mvp.slip.legs.length}-leg parlay
+              x{mvp.mult.toFixed(2)} · {mvp.slip.legs.length}-leg parlay
             </div>
           </div>
           <div style={{ textAlign: 'right', flexShrink: 0, position: 'relative' }}>
@@ -200,7 +200,7 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
                   >
                     {r.payout >= 0 ? '+' : ''}${r.payout.toFixed(2)}
                   </div>
-                  <Label style={{ color: C.mutedAlt }}>x{r.mult.toFixed(1)}</Label>
+                  <Label style={{ color: C.mutedAlt }}>x{r.mult.toFixed(2)}</Label>
                 </div>
               </div>
             </div>

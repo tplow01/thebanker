@@ -160,7 +160,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
 
   const mult = calcMultiplier(legs)
   const needsReviewCount = legs.filter(leg => leg.needsReview).length
-  const canSubmit = legs.length > 0 && needsReviewCount === 0
+  const canSubmit = legs.length > 0
   const rosterPlayers = match.players ?? []
   const teamPlayers = rosterPlayers
     .filter(player => player.teamSide === newLeg.teamSide)
@@ -522,7 +522,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
           }}
         >
           <span style={{ fontFamily: SF, fontSize: 12, color: '#f4d17a' }}>
-            {needsReviewCount} parsed leg{needsReviewCount === 1 ? '' : 's'} need review. Remove or fix them before submitting.
+            {needsReviewCount} parsed leg{needsReviewCount === 1 ? '' : 's'} need review. You can still submit, but double-check these picks.
           </span>
         </div>
       )}

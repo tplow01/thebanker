@@ -99,22 +99,51 @@ export default function RoomHome({
 
   const squadPot = slips.reduce((s, slip) => s + slip.wager, 0)
   const activeRunners = slips.filter(s => calcStatus(s.legs) !== 'busted').length
+  const handleCopyCode = async () => {
+    if (!navigator?.clipboard) return
+    await navigator.clipboard.writeText(room.code)
+  }
 
   return (
     <div style={{ minHeight: '100vh', background: C.bg, paddingBottom: 96 }}>
       {/* Header */}
       <div
         style={{
-          height: 56,
+          minHeight: 56,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '0 24px',
+          padding: '8px 24px',
           borderBottom: `1px solid ${C.border}`,
+          gap: 12,
         }}
       >
-        <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.white }}>{room.name}</span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <div>
+          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.white }}>{room.name}</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 2 }}>
+            <Label style={{ color: C.mutedAlt }}>Code: {room.code}</Label>
+            <button
+              type="button"
+              onClick={handleCopyCode}
+              style={{
+                background: C.surface2,
+                border: `1px solid ${C.border}`,
+                borderRadius: 4,
+                padding: '2px 8px',
+                cursor: 'pointer',
+                fontFamily: SF,
+                fontSize: 10,
+                fontWeight: 700,
+                color: C.mutedAlt,
+                letterSpacing: '0.6px',
+                textTransform: 'uppercase',
+              }}
+            >
+              Copy
+            </button>
+          </div>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
           <div style={{ width: 6, height: 6, borderRadius: '50%', background: C.lime }} />
           <span style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt }}>LIVE</span>
         </div>
@@ -269,7 +298,7 @@ export default function RoomHome({
                     color: entry.status === 'busted' ? C.mutedAlt : entry.isMe ? C.lime : C.white,
                   }}
                 >
-                  x{entry.mult.toFixed(1)}
+                  x{entry.mult.toFixed(2)}
                 </div>
                 <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end', marginTop: 4 }}>
                   {entry.slip.legs.map((l, i) => (

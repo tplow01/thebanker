@@ -10,32 +10,29 @@ interface LiveGameCardProps {
 }
 
 function getLiveText(match: Match): string {
+  if (match.time < 0) return 'FINAL'
   if (match.time <= 0) return 'UPCOMING'
   return match.time > 1 ? `LIVE ${match.time}'` : 'LIVE'
 }
 
-function StatCell({ label, value, index }: { label: string; value: string; index: number }) {
+function StatCell({ label, value }: { label: string; value: string }) {
   return (
     <div
       style={{
-        flex: 1,
         minWidth: 0,
         textAlign: 'center',
-        borderLeft: index > 0 ? `1px solid ${C.borderAccent}` : 'none',
-        padding: '0 8px',
       }}
     >
-      <Label style={{ display: 'block', marginBottom: 4, fontSize: 10 }}>{label}</Label>
+      <Label style={{ display: 'block', marginBottom: 4, fontSize: 12, letterSpacing: '0.96px' }}>{label}</Label>
       <span
         style={{
           display: 'block',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
           fontFamily: SF,
-          fontWeight: 700,
-          fontSize: 13,
+          fontWeight: 500,
+          fontSize: 14,
           color: C.white,
+          letterSpacing: '0.56px',
+          lineHeight: '16.8px',
         }}
       >
         {value}
@@ -47,7 +44,15 @@ function StatCell({ label, value, index }: { label: string; value: string; index
 export default function LiveGameCard({ match, onOpenStats }: LiveGameCardProps) {
   const isLive = match.time > 0
   const liveText = getLiveText(match)
-  const stats = match.stats.slice(0, 3)
+  const statsMap = new Map(
+    match.stats.map(([label, value]) => [label.toLowerCase().replace(/[^a-z0-9]/g, ''), value])
+  )
+  const stats = [
+    ['POSS', statsMap.get('poss') ?? statsMap.get('possession') ?? '—'],
+    ['SOT', statsMap.get('sot') ?? statsMap.get('shotsontarget') ?? '—'],
+    ['SHOTS', statsMap.get('shots') ?? statsMap.get('totalshots') ?? '—'],
+    ['CORNERS', statsMap.get('corners') ?? statsMap.get('cornerkicks') ?? '—'],
+  ] as const
 
   return (
     <>
@@ -72,19 +77,18 @@ export default function LiveGameCard({ match, onOpenStats }: LiveGameCardProps) 
         aria-label={`View match stats for ${match.homeName} versus ${match.awayName}`}
         style={{
           width: 'calc(100% - 48px)',
-          margin: '16px 24px 0',
+          margin: '8px 24px 0',
           boxSizing: 'border-box',
           background: C.surface2,
           border: `1px solid ${C.borderAccent}`,
-          borderRadius: 12,
+          borderRadius: 4,
           padding: 16,
           cursor: 'pointer',
           textAlign: 'left',
           display: 'flex',
           flexDirection: 'column',
-          gap: 16,
+          gap: 12,
           transition: 'transform 120ms ease, background 120ms ease, border-color 120ms ease',
-          boxShadow: '0 12px 35px rgba(0,0,0,0.22)',
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
@@ -92,15 +96,17 @@ export default function LiveGameCard({ match, onOpenStats }: LiveGameCardProps) 
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: 8,
-              width: 96,
+              gap: 4,
+              background: C.card,
+              border: `1px solid ${C.borderAccent}`,
+              padding: '5px 9px',
               fontVariantNumeric: 'tabular-nums',
             }}
           >
             <div
               style={{
-                width: 8,
-                height: 8,
+                width: 7,
+                height: 7,
                 borderRadius: '50%',
                 background: isLive ? C.red : C.mutedAlt,
                 animation: isLive ? 'live-game-card-pulse 1.25s ease-in-out infinite' : 'none',
@@ -112,16 +118,17 @@ export default function LiveGameCard({ match, onOpenStats }: LiveGameCardProps) 
                 fontFamily: SF,
                 fontWeight: 700,
                 fontSize: 12,
-                letterSpacing: '0.48px',
-                color: isLive ? C.white : C.mutedAlt,
+                letterSpacing: '0.96px',
+                color: C.text,
                 whiteSpace: 'nowrap',
                 fontVariantNumeric: 'tabular-nums',
+                lineHeight: '12px',
               }}
             >
               {liveText}
             </span>
           </div>
-          <Label style={{ color: C.mutedAlt, textAlign: 'right', fontSize: 11, letterSpacing: '1.2px' }}>
+          <Label style={{ color: C.mutedAlt, textAlign: 'right', fontSize: 12, letterSpacing: '0.96px' }}>
             {match.competition}
           </Label>
         </div>
@@ -135,18 +142,20 @@ export default function LiveGameCard({ match, onOpenStats }: LiveGameCardProps) 
           }}
         >
           <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 32, color: C.white, lineHeight: 1 }}>
+            <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 32, color: C.white, lineHeight: 1.2 }}>
               {match.homeCode}
             </div>
             <div
               style={{
-                marginTop: 6,
+                marginTop: 0,
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 whiteSpace: 'nowrap',
                 fontFamily: SF,
-                fontSize: 13,
+                fontSize: 14,
                 color: C.mutedAlt,
+                lineHeight: '16.8px',
+                letterSpacing: '0.56px',
               }}
             >
               {match.homeName}
@@ -157,37 +166,39 @@ export default function LiveGameCard({ match, onOpenStats }: LiveGameCardProps) 
             style={{
               background: C.card,
               border: `1px solid ${C.borderAccent}`,
-              borderRadius: 8,
-              padding: '8px 18px',
+              borderRadius: 4,
+              padding: '5px 25px',
               display: 'flex',
               alignItems: 'center',
-              gap: 10,
-              minWidth: 112,
+              gap: 8,
+              minWidth: 149,
               justifyContent: 'center',
             }}
           >
-            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 40, lineHeight: 1, color: C.white }}>
+            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 48, lineHeight: '52.8px', color: C.white, letterSpacing: '-0.96px' }}>
               {match.homeScore}
             </span>
-            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: C.mutedAlt }}>-</span>
-            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 40, lineHeight: 1, color: C.white }}>
+            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.mutedAlt, lineHeight: '28.8px' }}>-</span>
+            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 48, lineHeight: '52.8px', color: C.white, letterSpacing: '-0.96px' }}>
               {match.awayScore}
             </span>
           </div>
 
           <div style={{ minWidth: 0, flex: 1, textAlign: 'right' }}>
-            <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 32, color: C.white, lineHeight: 1 }}>
+            <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 32, color: C.white, lineHeight: 1.2 }}>
               {match.awayCode}
             </div>
             <div
               style={{
-                marginTop: 6,
+                marginTop: 0,
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 whiteSpace: 'nowrap',
                 fontFamily: SF,
-                fontSize: 13,
+                fontSize: 14,
                 color: C.mutedAlt,
+                lineHeight: '16.8px',
+                letterSpacing: '0.56px',
               }}
             >
               {match.awayName}
@@ -196,17 +207,38 @@ export default function LiveGameCard({ match, onOpenStats }: LiveGameCardProps) 
         </div>
 
         {stats.length > 0 && (
-          <div
-            style={{
-              borderTop: `1px solid ${C.borderAccent}`,
-              paddingTop: 14,
-              display: 'flex',
-            }}
-          >
-            {stats.map(([label, value], index) => (
-              <StatCell key={`${label}-${index}`} label={label} value={value} index={index} />
-            ))}
-          </div>
+          <>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontFamily: SF, fontSize: 14, color: C.lime, letterSpacing: '0.56px', fontWeight: 500 }}>
+                GAME STATS
+              </span>
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onOpenStats()
+                }}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  padding: 0,
+                  cursor: 'pointer',
+                  fontFamily: SF,
+                  fontSize: 14,
+                  color: C.lime,
+                  letterSpacing: '0.56px',
+                  fontWeight: 500,
+                }}
+              >
+                SEE MORE&gt;
+              </button>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12, alignItems: 'center', width: '100%' }}>
+              {stats.map(([label, value], index) => (
+                <StatCell key={`${label}-${index}`} label={label} value={value} />
+              ))}
+            </div>
+          </>
         )}
       </button>
     </>
