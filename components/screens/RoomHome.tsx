@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { C, SF } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
-import BottomNav from '@/components/ui/BottomNav'
 import LiveGameCard from '@/components/ui/LiveGameCard'
 import MatchStatsSheet from '@/components/ui/MatchStatsSheet'
 import { calcMultiplier, calcStatus } from '@/lib/helpers'
@@ -24,7 +23,7 @@ interface RoomHomeProps {
   members: Member[]
   slips: Slip[]
   myUserId: string
-  onNav: (dest: 'home' | 'upload') => void
+  onAddSlip: () => void
   onSettle: () => Promise<void>
   onLegToggle: (slipId: string, legIndex: number) => Promise<void>
   settling: boolean
@@ -70,7 +69,7 @@ export default function RoomHome({
   members,
   slips,
   myUserId,
-  onNav,
+  onAddSlip,
   onSettle,
   onLegToggle,
   settling,
@@ -109,44 +108,66 @@ export default function RoomHome({
       {/* Header */}
       <div
         style={{
-          minHeight: 56,
-          display: 'flex',
+          minHeight: 72,
+          display: 'grid',
+          gridTemplateColumns: '1fr auto 1fr',
           alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '8px 24px',
+          padding: '10px 24px',
           borderBottom: `1px solid ${C.border}`,
           gap: 12,
         }}
       >
-        <div>
-          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.white }}>{room.name}</span>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 2 }}>
-            <Label style={{ color: C.mutedAlt }}>Code: {room.code}</Label>
-            <button
-              type="button"
-              onClick={handleCopyCode}
-              style={{
-                background: C.surface2,
-                border: `1px solid ${C.border}`,
-                borderRadius: 4,
-                padding: '2px 8px',
-                cursor: 'pointer',
-                fontFamily: SF,
-                fontSize: 10,
-                fontWeight: 700,
-                color: C.mutedAlt,
-                letterSpacing: '0.6px',
-                textTransform: 'uppercase',
-              }}
-            >
-              Copy
-            </button>
-          </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <Label style={{ color: C.mutedAlt }}>ROOM CODE</Label>
+          <span
+            style={{
+              fontFamily: SF,
+              fontWeight: 700,
+              fontSize: 12,
+              color: C.white,
+              letterSpacing: '0.8px',
+            }}
+          >
+            {room.code}
+          </span>
+          <button
+            type="button"
+            onClick={handleCopyCode}
+            style={{
+              background: C.surface2,
+              border: `1px solid ${C.border}`,
+              borderRadius: 4,
+              padding: '2px 8px',
+              cursor: 'pointer',
+              fontFamily: SF,
+              fontSize: 10,
+              fontWeight: 700,
+              color: C.mutedAlt,
+              letterSpacing: '0.6px',
+              textTransform: 'uppercase',
+            }}
+          >
+            Copy
+          </button>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-          <div style={{ width: 6, height: 6, borderRadius: '50%', background: C.lime }} />
-          <span style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt }}>LIVE</span>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0 }}>
+          <span
+            style={{
+              fontFamily: SF,
+              fontWeight: 700,
+              fontSize: 24,
+              color: C.white,
+              textAlign: 'center',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              maxWidth: '100%',
+            }}
+          >
+            {room.name}
+          </span>
         </div>
+        <div />
       </div>
 
       <LiveGameCard match={match} onOpenStats={() => setStatsOpen(true)} />
@@ -358,7 +379,42 @@ export default function RoomHome({
         ))}
       </div>
 
-      <BottomNav onNav={onNav} />
+      <div
+        style={{
+          position: 'fixed',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          background: C.bg,
+          borderTop: `1px solid ${C.border}`,
+          padding: '16px 24px',
+          zIndex: 100,
+        }}
+      >
+        <div style={{ maxWidth: 430, margin: '0 auto' }}>
+          <button
+            type="button"
+            onClick={onAddSlip}
+            style={{
+              width: '100%',
+              height: 48,
+              background: C.lime,
+              border: 'none',
+              borderRadius: 4,
+              cursor: 'pointer',
+              fontFamily: SF,
+              fontWeight: 700,
+              fontSize: 12,
+              letterSpacing: '0.96px',
+              color: C.limeDark,
+              textTransform: 'uppercase',
+            }}
+          >
+            Add Slip
+          </button>
+        </div>
+      </div>
+
       <MatchStatsSheet match={match} open={statsOpen} onClose={() => setStatsOpen(false)} />
     </div>
   )

@@ -248,10 +248,6 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
       .eq('id', slipId)
   }, [slips])
 
-  const handleNav = useCallback((dest: 'home' | 'upload') => {
-    setView(dest === 'upload' ? 'upload' : 'room')
-  }, [])
-
   if (!hasValidMatch(room)) {
     return <MissingMatchScreen onGoHome={() => router.push('/')} />
   }
@@ -282,7 +278,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
         members={members}
         slips={slips}
         myUserId={myUserId}
-        onNav={handleNav}
+        onAddSlip={() => setView('upload')}
         onSettle={handleSettle}
         onLegToggle={handleLegToggle}
         settling={settling}

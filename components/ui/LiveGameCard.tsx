@@ -206,7 +206,7 @@ export default function LiveGameCard({ match, onOpenStats }: LiveGameCardProps) 
           </div>
         </div>
 
-        {stats.length > 0 && (
+        {isLive && stats.length > 0 && (
           <>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontFamily: SF, fontSize: 14, color: C.lime, letterSpacing: '0.56px', fontWeight: 500 }}>
