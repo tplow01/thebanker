@@ -13,6 +13,9 @@ function getApiKey(): string {
 export interface SportradarPlayerStats {
   assists?: number
   corner_kicks?: number
+  fouls_committed?: number
+  fouls_drawn?: number
+  saves?: number
   goals_scored?: number
   offsides?: number
   own_goals?: number
@@ -28,16 +31,23 @@ export interface SportradarPlayerStats {
 
 export interface SportradarTeamStats {
   ball_possession?: number
+  big_chances?: number
+  big_chances_created?: number
   cards_given?: number
   corner_kicks?: number
+  expected_goals?: number
   fouls?: number
   free_kicks?: number
+  goalkeeper_saves?: number
   offsides?: number
+  passes?: number
   red_cards?: number
   shots_blocked?: number
   shots_off_target?: number
   shots_on_target?: number
   shots_total?: number
+  tackles?: number
+  xg?: number
   yellow_cards?: number
 }
 
@@ -109,6 +119,9 @@ export interface PlayerMatchStats {
   assists: number
   shotsOnTarget: number
   shotsTotal: number
+  saves: number
+  foulsCommitted: number
+  foulsDrawn: number
   yellowCards: number
   redCards: number
 }
@@ -135,6 +148,20 @@ function isSameTeam(a: string, b: string): boolean {
   const na = normalizeName(a)
   const nb = normalizeName(b)
   return na.includes(nb) || nb.includes(na)
+}
+
+function readNumericStat(source: unknown, keys: string[]): number {
+  if (!source || typeof source !== 'object') return 0
+  const record = source as Record<string, unknown>
+  for (const key of keys) {
+    const raw = record[key]
+    if (typeof raw === 'number' && Number.isFinite(raw)) return raw
+    if (typeof raw === 'string' && raw.trim() !== '') {
+      const parsed = Number(raw)
+      if (Number.isFinite(parsed)) return parsed
+    }
+  }
+  return 0
 }
 
 // ─── API fetchers ─────────────────────────────────────────────────────────────
@@ -234,6 +261,9 @@ export function getPlayerMatchStats(
         shotsOnTarget: s.shots_on_target ?? 0,
         shotsTotal:
           (s.shots_on_target ?? 0) + (s.shots_off_target ?? 0) + (s.shots_blocked ?? 0),
+        saves: readNumericStat(s, ['saves', 'goalkeeper_saves', 'save', 'gk_saves']),
+        foulsCommitted: readNumericStat(s, ['fouls_committed', 'fouls', 'fouls_given', 'committed_fouls']),
+        foulsDrawn: readNumericStat(s, ['fouls_drawn', 'fouls_suffered', 'fouls_received', 'was_fouled']),
         yellowCards: s.yellow_cards ?? 0,
         redCards: s.red_cards ?? 0,
       })
@@ -266,10 +296,14 @@ export function getStatValue(player: PlayerMatchStats, market: TrackableMarket):
       return player.shotsOnTarget
     case 'shots':
       return player.shotsTotal
+    case 'saves':
+      return player.saves
     case 'cards':
       return player.yellowCards + player.redCards
     case 'fouls_committed':
+      return player.foulsCommitted
     case 'fouls_drawn':
+      return player.foulsDrawn
     case 'custom':
       return null
   }
@@ -281,16 +315,43 @@ export function getMatchStats(summary: SportradarSummary): [string, string][] {
   const competitors = summary.statistics?.totals?.competitors ?? []
   const home = competitors.find((c) => c.qualifier === 'home')?.statistics ?? {}
   const away = competitors.find((c) => c.qualifier === 'away')?.statistics ?? {}
+  const homeAny = home as Record<string, unknown>
+  const awayAny = away as Record<string, unknown>
+  const pickTeamStat = (record: Record<string, unknown>, keys: string[]): number | undefined => {
+    const value = readNumericStat(record, keys)
+    return Number.isFinite(value) ? value : undefined
+  }
 
   const pair = (h: number | undefined, a: number | undefined): string =>
     h != null || a != null ? `${h ?? '—'} - ${a ?? '—'}` : '—'
 
   return [
+    ['Expected goals (xG)', pair(
+      pickTeamStat(homeAny, ['expected_goals', 'xg', 'expectedgoals']),
+      pickTeamStat(awayAny, ['expected_goals', 'xg', 'expectedgoals'])
+    )],
+    ['Big chances', pair(
+      pickTeamStat(homeAny, ['big_chances', 'big_chances_created', 'bigchances']),
+      pickTeamStat(awayAny, ['big_chances', 'big_chances_created', 'bigchances'])
+    )],
     ['POSS', pair(home.ball_possession, away.ball_possession)],
     ['SOT', pair(home.shots_on_target, away.shots_on_target)],
     ['SHOTS', pair(home.shots_total, away.shots_total)],
+    ['Goalkeeper saves', pair(
+      pickTeamStat(homeAny, ['goalkeeper_saves', 'saves', 'goalkeepersaves']),
+      pickTeamStat(awayAny, ['goalkeeper_saves', 'saves', 'goalkeepersaves'])
+    )],
     ['CORNERS', pair(home.corner_kicks, away.corner_kicks)],
     ['Fouls', pair(home.fouls, away.fouls)],
+    ['Passes', pair(
+      pickTeamStat(homeAny, ['passes', 'total_passes']),
+      pickTeamStat(awayAny, ['passes', 'total_passes'])
+    )],
+    ['Tackles', pair(
+      pickTeamStat(homeAny, ['tackles', 'tackles_won']),
+      pickTeamStat(awayAny, ['tackles', 'tackles_won'])
+    )],
+    ['Free kicks', pair(home.free_kicks, away.free_kicks)],
     ['Yellow cards', pair(home.yellow_cards, away.yellow_cards)],
   ]
 }

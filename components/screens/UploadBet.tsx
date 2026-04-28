@@ -35,6 +35,7 @@ interface UploadBetProps {
 const MARKET_OPTIONS: { value: TrackableMarket; label: string; helper: string }[] = [
   { value: 'shots', label: 'Shots', helper: 'Total shots' },
   { value: 'shots_on_goal', label: 'Shots on Goal', helper: 'Shots on target' },
+  { value: 'saves', label: 'Saves', helper: 'Goalkeeper saves' },
   { value: 'goals', label: 'Goals', helper: 'Goals scored' },
   { value: 'assists', label: 'Assists', helper: 'Assists' },
   { value: 'cards', label: 'Cards', helper: 'Yellow + red cards' },
@@ -115,6 +116,88 @@ function getGameTargetLines(gameAction: string): number[] {
   return GAME_TOTAL_GOAL_LINES
 }
 
+function normalizeOddsInput(raw: string): string {
+  const value = raw.trim()
+  if (!value || /^n\/a$/i.test(value)) return 'N/A'
+
+  const fractional = value.match(/^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/)
+  if (fractional) {
+    const num = Number.parseFloat(fractional[1])
+    const den = Number.parseFloat(fractional[2])
+    if (Number.isFinite(num) && Number.isFinite(den) && den > 0) {
+      const decimal = num / den + 1
+      const american = decimal >= 2 ? (decimal - 1) * 100 : -100 / (decimal - 1)
+      return `${american >= 0 ? '+' : ''}${Math.round(american)}`
+    }
+  }
+
+  const american = value.match(/^([+-])?(\d{2,6})$/)
+  if (american) {
+    const n = Number.parseInt(american[2], 10)
+    if (Number.isFinite(n) && n > 0) {
+      const signed = american[1] === '-' ? -n : n
+      return `${signed >= 0 ? '+' : ''}${signed}`
+    }
+  }
+
+  const decimal = Number.parseFloat(value)
+  if (Number.isFinite(decimal) && decimal >= 1.01) {
+    const americanValue = decimal >= 2 ? (decimal - 1) * 100 : -100 / (decimal - 1)
+    return `${americanValue >= 0 ? '+' : ''}${Math.round(americanValue)}`
+  }
+
+  return value
+}
+
+function oddsToMultiplier(raw: string): number | null {
+  const normalized = raw.trim()
+  if (!normalized || /^n\/a$/i.test(normalized)) return 1
+
+  const fractionalMatch = normalized.match(/^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/)
+  if (fractionalMatch) {
+    const num = Number.parseFloat(fractionalMatch[1])
+    const den = Number.parseFloat(fractionalMatch[2])
+    if (Number.isFinite(num) && Number.isFinite(den) && den > 0) return num / den + 1
+  }
+
+  const americanSigned = normalized.match(/^([+-])(\d{2,6})$/)
+  if (americanSigned) {
+    const n = Number.parseInt(normalized, 10)
+    if (Number.isFinite(n) && n !== 0) {
+      return n > 0 ? n / 100 + 1 : 100 / Math.abs(n) + 1
+    }
+  }
+
+  if (/^\d{3,6}$/.test(normalized)) {
+    const n = Number.parseInt(normalized, 10)
+    if (n >= 100) return n / 100 + 1
+  }
+
+  const decimal = Number.parseFloat(normalized)
+  if (Number.isFinite(decimal) && decimal >= 1.01) return decimal
+
+  return null
+}
+
+function formatLegPreviewDetail(leg: Leg): string | null {
+  if (leg.tracking) {
+    const label = leg.tracking.market.replace(/_/g, ' ')
+    const ou = leg.tracking.overUnder ? `${getOverUnderLabel(leg.tracking.overUnder)} ` : ''
+    return `${ou}${leg.tracking.target} ${label} · ${leg.tracking.current ?? 0} current`
+  }
+  if (leg.action) {
+    const action = leg.action.replace(/_/g, ' ')
+    const target = leg.target != null
+      ? leg.overUnder
+        ? `${getOverUnderLabel(leg.overUnder)} ${leg.target}`
+        : String(leg.target)
+      : ''
+    const outcome = leg.outcome ?? ''
+    return [action, target, outcome].filter(Boolean).join(' · ')
+  }
+  return null
+}
+
 function ParseSpinner() {
   return (
     <div
@@ -138,6 +221,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
   const [legs, setLegs] = useState<Leg[]>([])
   const [wager, setWager] = useState('')
   const [notes, setNotes] = useState('')
+  const [finalOdds, setFinalOdds] = useState('')
   const [addingLeg, setAddingLeg] = useState(false)
   const [newLeg, setNewLeg] = useState({
     pickType: 'game' as LegPickType,
@@ -155,10 +239,14 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
     outcome: '',
   })
   const [errorMsg, setErrorMsg] = useState('')
+  const [manualError, setManualError] = useState('')
+  const [submitError, setSubmitError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const mult = calcMultiplier(legs)
+  const normalizedFinalOdds = finalOdds.trim() ? normalizeOddsInput(finalOdds) : ''
+  const finalOddsMultiplier = normalizedFinalOdds ? oddsToMultiplier(normalizedFinalOdds) : null
+  const mult = finalOddsMultiplier ?? calcMultiplier(legs)
   const needsReviewCount = legs.filter(leg => leg.needsReview).length
   const canSubmit = legs.length > 0
   const rosterPlayers = match.players ?? []
@@ -220,6 +308,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
   }
 
   const handleAddLeg = () => {
+    setManualError('')
     const target = parseFloat(newLeg.target)
     const isPlayerPick = newLeg.pickType === 'player'
     const isTeamPick = newLeg.pickType === 'team'
@@ -263,15 +352,35 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
               needsOutcome ? newLeg.outcome : '',
             ].filter(Boolean).join(' '))
 
-    if (isPlayerPick && (!playerRosterReady || !hasTracking)) return
-    if (!isPlayerPick && (!hasAction || (needsTarget && !hasTarget) || (needsOutcome && !newLeg.outcome))) return
-    if (!text || !newLeg.odds) return
-
+    if (isPlayerPick && !playerRosterReady) {
+      setManualError(playerRosterMessage)
+      return
+    }
+    if (isPlayerPick && !selectedPlayer) {
+      setManualError('Select a player before adding this leg.')
+      return
+    }
+    if (!hasAction) {
+      setManualError('Choose an action for this leg.')
+      return
+    }
+    if (needsTarget && !hasTarget) {
+      setManualError(targetKind === 'handicap' ? 'Select a handicap value.' : 'Select an over/under target.')
+      return
+    }
+    if (needsOutcome && !newLeg.outcome) {
+      setManualError('Select an outcome to continue.')
+      return
+    }
+    if (!text) {
+      setManualError('Enter leg text or select enough details to auto-build it.')
+      return
+    }
     setLegs(prev => [
       ...prev,
       {
         text,
-        odds: newLeg.odds.trim(),
+        odds: normalizeOddsInput(newLeg.odds),
         status: 'pending',
         pickType: newLeg.pickType,
         teamSide: selectedTeam.side,
@@ -314,9 +423,25 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
   const handleSubmit = async () => {
     if (!canSubmit || submitting) return
     const wagerAmount = wager.trim() ? parseFloat(wager) : 0
+    setSubmitError('')
+    if (finalOdds.trim() && finalOddsMultiplier === null) {
+      setSubmitError('Final parlay odds format is invalid. Use +/-, fractional, or decimal.')
+      return
+    }
+
+    const legsForSubmit = finalOdds.trim()
+      ? legs.map((leg, index) => ({
+          ...leg,
+          odds: index === 0 ? normalizedFinalOdds : 'N/A',
+        }))
+      : legs
+
     setSubmitting(true)
     try {
-      await onSubmit({ legs, wager: Number.isFinite(wagerAmount) ? wagerAmount : 0, notes, sportsbook: parsed?.sportsbook })
+      await onSubmit({ legs: legsForSubmit, wager: Number.isFinite(wagerAmount) ? wagerAmount : 0, notes, sportsbook: parsed?.sportsbook })
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to submit slip. Please try again.'
+      setSubmitError(message)
     } finally {
       setSubmitting(false)
     }
@@ -1063,7 +1188,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
             <input
               value={newLeg.odds}
               onChange={e => setNewLeg(p => ({ ...p, odds: e.target.value }))}
-              placeholder="Odds (e.g. +150)"
+              placeholder="Odds optional now (e.g. +150, 5/2, 2.50)"
               style={{
                 flex: 1,
                 background: C.card,
@@ -1096,6 +1221,21 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
               ADD
             </button>
           </div>
+          {manualError && (
+            <div
+              style={{
+                background: '#2a1515',
+                border: `1px solid ${C.red}`,
+                borderRadius: 4,
+                padding: '8px 10px',
+              }}
+            >
+              <span style={{ fontFamily: SF, fontSize: 12, color: C.red }}>{manualError}</span>
+            </div>
+          )}
+          <span style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt }}>
+            Add the leg first, then edit odds below anytime.
+          </span>
         </div>
       )}
 
@@ -1134,20 +1274,20 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
             <div style={{ flex: 1 }}>
               <div style={{ fontFamily: SF, fontSize: 14, color: C.white, marginBottom: 2 }}>{leg.text}</div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                <Label style={{ color: C.mutedAlt }}>{leg.odds}</Label>
+                <Label style={{ color: C.mutedAlt }}>{leg.odds || 'N/A'}</Label>
                 <Label style={{ color: C.mutedAlt }}>{leg.pickType ?? (leg.tracking ? 'player' : 'team')}</Label>
                 {leg.teamCode && <Label style={{ color: C.mutedAlt }}>{leg.teamCode}</Label>}
                 {leg.needsReview && <Label style={{ color: C.red }}>REVIEW</Label>}
                 {leg.locked && <Label style={{ color: C.lime }}>LOCKED</Label>}
-                {leg.tracking && (
-                  <Label style={{ color: C.mutedAlt }}>
-                    {leg.tracking.overUnder ? `${getOverUnderLabel(leg.tracking.overUnder)} ` : ''}
-                    {leg.tracking.target} {leg.tracking.market.replace(/_/g, ' ')}
-                    {' · '}
-                    {leg.tracking.current ?? 0} current
-                  </Label>
-                )}
               </div>
+              {(() => {
+                const detail = formatLegPreviewDetail(leg)
+                return detail ? (
+                  <div style={{ marginTop: 6 }}>
+                    <Label style={{ color: C.mutedAlt }}>{detail}</Label>
+                  </div>
+                ) : null
+              })()}
             </div>
             <button
               onClick={() =>
@@ -1173,6 +1313,29 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
             >
               {leg.status.toUpperCase()}
             </button>
+            <input
+              value={leg.odds}
+              onChange={(event) => {
+                const next = event.target.value
+                setLegs(prev => prev.map((entry, idx) => (idx === i ? { ...entry, odds: next } : entry)))
+              }}
+              onBlur={() => {
+                setLegs(prev => prev.map((entry, idx) => (idx === i ? { ...entry, odds: normalizeOddsInput(entry.odds) } : entry)))
+              }}
+              placeholder="Odds"
+              style={{
+                width: 88,
+                background: C.card,
+                border: `1px solid ${C.border}`,
+                borderRadius: 4,
+                padding: '6px 8px',
+                fontFamily: SF,
+                fontSize: 12,
+                color: C.white,
+                outline: 'none',
+                boxSizing: 'border-box',
+              }}
+            />
             <button
               onClick={() => setLegs(prev => prev.filter((_, idx) => idx !== i))}
               style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.red, fontSize: 14 }}
@@ -1238,6 +1401,43 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
         )}
       </div>
 
+      {/* Final odds override */}
+      <div style={{ margin: '16px 24px 0' }}>
+        <Label style={{ display: 'block', marginBottom: 8 }}>FINAL PARLAY ODDS (OPTIONAL)</Label>
+        <div
+          style={{
+            background: C.card,
+            border: `1px solid ${finalOdds ? C.borderAccent : C.border}`,
+            borderRadius: 4,
+            padding: '11px 16px',
+          }}
+        >
+          <input
+            value={finalOdds}
+            onChange={e => setFinalOdds(e.target.value)}
+            onBlur={() => {
+              if (!finalOdds.trim()) return
+              setFinalOdds(normalizeOddsInput(finalOdds))
+            }}
+            placeholder="e.g. +450, 7/2, 5.50"
+            style={{
+              width: '100%',
+              background: 'transparent',
+              border: 'none',
+              outline: 'none',
+              fontFamily: SF,
+              fontWeight: 700,
+              fontSize: 18,
+              color: C.white,
+              boxSizing: 'border-box',
+            }}
+          />
+        </div>
+        <p style={{ fontFamily: SF, fontSize: 12, color: C.mutedAlt, marginTop: 6 }}>
+          If set, this overrides leg odds for total multiplier calculations.
+        </p>
+      </div>
+
       {/* Notes */}
       <div style={{ margin: '16px 24px 0' }}>
         <Label style={{ display: 'block', marginBottom: 8 }}>ROOM NOTES (OPTIONAL)</Label>
@@ -1282,6 +1482,19 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
         }}
       >
         <div style={{ maxWidth: 430, margin: '0 auto' }}>
+        {submitError && (
+          <div
+            style={{
+              marginBottom: 10,
+              background: '#2a1515',
+              border: `1px solid ${C.red}`,
+              borderRadius: 4,
+              padding: '8px 10px',
+            }}
+          >
+            <span style={{ fontFamily: SF, fontSize: 12, color: C.red }}>{submitError}</span>
+          </div>
+        )}
         <button
           onClick={handleSubmit}
           disabled={!canSubmit || submitting}

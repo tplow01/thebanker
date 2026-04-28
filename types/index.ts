@@ -8,6 +8,7 @@ export type ParseConfidence = 'high' | 'medium' | 'low'
 export type TrackableMarket =
   | 'shots'
   | 'shots_on_goal'
+  | 'saves'
   | 'goals'
   | 'assists'
   | 'cards'
@@ -114,9 +115,12 @@ export interface Match {
   homeName: string
   homeCode: string
   homeScore: number
+  halfTimeHomeScore?: number | null
   awayName: string
   awayCode: string
   awayScore: number
+  halfTimeAwayScore?: number | null
+  firstScoringSide?: MatchTeamSide | null
   stats: [string, string][]
   players?: MatchPlayer[]
   rosterStatus?: RosterStatus

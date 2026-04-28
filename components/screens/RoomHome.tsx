@@ -75,6 +75,26 @@ function TrackingProgress({ leg }: { leg: Leg }) {
   )
 }
 
+function formatLegDetail(leg: Leg): string | null {
+  if (leg.tracking) {
+    const label = leg.tracking.market.replace(/_/g, ' ')
+    const ou = leg.tracking.overUnder ? `${leg.tracking.overUnder} ` : ''
+    return `${ou}${leg.tracking.target} ${label} · ${leg.tracking.current ?? 0} current`
+  }
+  if (leg.action) {
+    const action = leg.action.replace(/_/g, ' ')
+    const team = leg.teamCode ? `${leg.teamCode} ` : ''
+    const target = leg.target != null
+      ? leg.overUnder
+        ? `${leg.overUnder} ${leg.target}`
+        : String(leg.target)
+      : ''
+    const outcome = leg.outcome ?? ''
+    return [team + action, target, outcome].filter(Boolean).join(' · ')
+  }
+  return null
+}
+
 function LegRow({ leg }: { leg: Leg }) {
   const colors = { hit: C.lime, miss: C.red, pending: C.mutedAlt }
   const icons = { hit: '✓', miss: '✗', pending: '○' }
@@ -100,6 +120,14 @@ function LegRow({ leg }: { leg: Leg }) {
           {leg.teamCode && <Label style={{ color: C.mutedAlt }}>{leg.teamCode}</Label>}
           {leg.locked && <Label style={{ color: C.lime }}>LOCKED</Label>}
         </div>
+        {(() => {
+          const detail = formatLegDetail(leg)
+          return detail ? (
+            <div style={{ marginTop: 6, fontFamily: SF, fontSize: 10, color: C.mutedAlt, letterSpacing: '0.4px', textTransform: 'uppercase' }}>
+              {detail}
+            </div>
+          ) : null
+        })()}
         {leg.tracking && <TrackingProgress leg={leg} />}
       </div>
     </div>

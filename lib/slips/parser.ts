@@ -20,6 +20,7 @@ type Action =
   | 'team_total_goals'
   | 'shots'
   | 'shots_on_goal'
+  | 'saves'
   | 'goals'
   | 'assists'
   | 'cards'
@@ -75,6 +76,8 @@ function toTrackableMarket(action: Action): TrackableMarket | null {
       return 'shots'
     case 'shots_on_goal':
       return 'shots_on_goal'
+    case 'saves':
+      return 'saves'
     case 'goals':
       return 'goals'
     case 'assists':
@@ -203,6 +206,7 @@ function detectAction(text: string, options?: SlipParserOptions): Action {
   if (contains('match_result')) return 'match_result'
   if (contains('shots_on_goal')) return 'shots_on_goal'
   if (contains('shots')) return 'shots'
+  if (contains('saves')) return 'saves'
   if (contains('goals')) return 'goals'
   if (contains('assists')) return 'assists'
   if (contains('cards')) return 'cards'
@@ -249,7 +253,7 @@ function buildContextualLegLines(lines: string[], match?: Match): string[] {
   const contextual: string[] = []
   let previousPlayerName: string | null = null
   const looksLikeNameLine = (value: string) => {
-    if (/\b(player|over|under|more|less|corners?|goals?|cards?|fouls?|odds|score)\b/i.test(value)) return false
+    if (/\b(player|over|under|more|less|corners?|goals?|cards?|fouls?|saves?|odds|score)\b/i.test(value)) return false
     return /^[A-Z][A-Za-z'.-]+(?:\s+[A-Z][A-Za-z'.-]+){1,3}$/.test(value.trim())
   }
 
@@ -268,7 +272,7 @@ function buildContextualLegLines(lines: string[], match?: Match): string[] {
       continue
     }
 
-    if (previousPlayerName && /\b(shots?|goals?|assists?|fouls?|cards?|shots on target|on target)\b/i.test(line)) {
+    if (previousPlayerName && /\b(shots?|goals?|assists?|fouls?|cards?|saves?|shots on target|on target)\b/i.test(line)) {
       contextual.push(`${previousPlayerName} ${line}`)
       previousPlayerName = null
       continue

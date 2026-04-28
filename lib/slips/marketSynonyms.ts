@@ -1,6 +1,7 @@
 export const MARKET_SYNONYMS: Record<string, string[]> = {
   shots: ['shots', 'total shots', 'attempts'],
   shots_on_goal: ['shots on target', 'shots on goal', 'sot', 'on target', 'player shots on target', 'to have shots on target'],
+  saves: ['saves', 'goalkeeper saves', 'keeper saves', 'gk saves', 'to make saves'],
   goals: ['goals', 'goal scorer', 'to score', 'anytime scorer'],
   assists: ['assists', 'assist'],
   cards: ['cards', 'bookings', 'yellow cards', 'red cards', 'to be carded'],

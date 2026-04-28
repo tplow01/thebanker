@@ -1,4 +1,4 @@
-import type { Leg } from '@/types'
+import type { Leg, Match } from '@/types'
 import { findPlayerMatchStats, getStatValue, type PlayerMatchStats } from '@/lib/sportradar'
 
 function legsEqual(a: Leg[], b: Leg[]): boolean {
@@ -15,9 +15,152 @@ function legsEqual(a: Leg[], b: Leg[]): boolean {
 export function resolveTrackedLegs(
   legs: Leg[],
   players: PlayerMatchStats[],
-  isFinal: boolean
+  isFinal: boolean,
+  match?: Pick<Match, 'homeScore' | 'awayScore' | 'stats' | 'halfTimeHomeScore' | 'halfTimeAwayScore' | 'firstScoringSide'>
 ): { legs: Leg[]; changed: boolean } {
+  const statsMap = new Map(
+    (match?.stats ?? []).map(([label, value]) => [label.toLowerCase().replace(/[^a-z0-9]/g, ''), value])
+  )
+  const parsePairTotal = (value?: string): number | null => {
+    if (!value) return null
+    const m = value.match(/(\d+)\s*-\s*(\d+)/)
+    if (!m) return null
+    return Number(m[1]) + Number(m[2])
+  }
+  const totalGoals = (match?.homeScore ?? 0) + (match?.awayScore ?? 0)
+  const totalCorners = parsePairTotal(statsMap.get('corners') ?? statsMap.get('cornerkicks'))
+  const totalCards = parsePairTotal(statsMap.get('yellowcards'))
+  const parseTeamSide = (value: string): 'home' | 'away' | 'draw' | null => {
+    const normalized = value.toLowerCase()
+    if (normalized.includes('draw') || normalized === 'x') return 'draw'
+    if (normalized.includes('home')) return 'home'
+    if (normalized.includes('away')) return 'away'
+    return null
+  }
+
   const resolved = legs.map((leg) => {
+    if (leg.action === 'both_teams_to_score') {
+      const yes = (match?.homeScore ?? 0) > 0 && (match?.awayScore ?? 0) > 0
+      const outcome = (leg.outcome ?? '').toLowerCase()
+      const status = outcome === 'no' ? (yes ? 'miss' : isFinal ? 'hit' : leg.status) : (yes ? 'hit' : isFinal ? 'miss' : leg.status)
+      return status === leg.status ? leg : { ...leg, status }
+    }
+
+    if (leg.action === 'match_result') {
+      const home = match?.homeScore ?? 0
+      const away = match?.awayScore ?? 0
+      const outcome = (leg.outcome ?? '').toLowerCase()
+      const pick = outcome.includes('draw')
+        ? 'draw'
+        : outcome.includes('home') || leg.teamSide === 'home'
+          ? 'home'
+          : outcome.includes('away') || leg.teamSide === 'away'
+            ? 'away'
+            : null
+      if (!pick || !isFinal) return leg
+      const winner = home === away ? 'draw' : home > away ? 'home' : 'away'
+      const status = winner === pick ? 'hit' : 'miss'
+      return status === leg.status ? leg : { ...leg, status }
+    }
+
+    if (leg.action === 'draw_no_bet') {
+      if (!isFinal) return leg
+      const home = match?.homeScore ?? 0
+      const away = match?.awayScore ?? 0
+      const pick = leg.teamSide === 'home' ? 'home' : leg.teamSide === 'away' ? 'away' : null
+      if (!pick) return leg
+      if (home === away) return { ...leg, status: 'hit' } // Treat push as non-losing in current model.
+      const winner = home > away ? 'home' : 'away'
+      const status = winner === pick ? 'hit' : 'miss'
+      return status === leg.status ? leg : { ...leg, status }
+    }
+
+    if (leg.action === 'asian_handicap' && typeof leg.target === 'number') {
+      if (!isFinal) return leg
+      const home = match?.homeScore ?? 0
+      const away = match?.awayScore ?? 0
+      const pick = leg.teamSide === 'home' ? 'home' : leg.teamSide === 'away' ? 'away' : null
+      if (!pick) return leg
+      const adjusted = pick === 'home' ? home + leg.target : away + leg.target
+      const opponent = pick === 'home' ? away : home
+      const status = adjusted >= opponent ? 'hit' : 'miss' // equal treated as push/non-losing
+      return status === leg.status ? leg : { ...leg, status }
+    }
+
+    if (leg.action === 'team_to_score_first') {
+      const pick = leg.teamSide === 'home' ? 'home' : leg.teamSide === 'away' ? 'away' : null
+      if (!pick) return leg
+      if (match?.firstScoringSide) {
+        const status = match.firstScoringSide === pick ? 'hit' : 'miss'
+        return status === leg.status ? leg : { ...leg, status }
+      }
+      if (isFinal && (match?.homeScore ?? 0) + (match?.awayScore ?? 0) === 0) {
+        return { ...leg, status: 'miss' }
+      }
+      return leg
+    }
+
+    if (leg.action === 'win_either_half') {
+      if (!isFinal) return leg
+      const pick = leg.teamSide === 'home' ? 'home' : leg.teamSide === 'away' ? 'away' : null
+      if (!pick) return leg
+      const htHome = match?.halfTimeHomeScore
+      const htAway = match?.halfTimeAwayScore
+      if (htHome == null || htAway == null) return leg
+      const shHome = (match?.homeScore ?? 0) - htHome
+      const shAway = (match?.awayScore ?? 0) - htAway
+      const wonFirstHalf = pick === 'home' ? htHome > htAway : htAway > htHome
+      const wonSecondHalf = pick === 'home' ? shHome > shAway : shAway > shHome
+      const status = wonFirstHalf || wonSecondHalf ? 'hit' : 'miss'
+      return status === leg.status ? leg : { ...leg, status }
+    }
+
+    if (leg.action === 'half_time_full_time') {
+      if (!isFinal || !leg.outcome) return leg
+      const [halfToken, fullToken] = leg.outcome.split('/').map((part) => part.trim())
+      const pickHalf = parseTeamSide(halfToken)
+      const pickFull = parseTeamSide(fullToken)
+      if (!pickHalf || !pickFull) return leg
+      const htHome = match?.halfTimeHomeScore
+      const htAway = match?.halfTimeAwayScore
+      if (htHome == null || htAway == null) return leg
+      const fullHome = match?.homeScore ?? 0
+      const fullAway = match?.awayScore ?? 0
+      const halfResult: 'home' | 'away' | 'draw' = htHome === htAway ? 'draw' : htHome > htAway ? 'home' : 'away'
+      const fullResult: 'home' | 'away' | 'draw' = fullHome === fullAway ? 'draw' : fullHome > fullAway ? 'home' : 'away'
+      const status = pickHalf === halfResult && pickFull === fullResult ? 'hit' : 'miss'
+      return status === leg.status ? leg : { ...leg, status }
+    }
+
+    if (leg.overUnder && typeof leg.target === 'number') {
+      const current =
+        leg.action === 'total_goals'
+          ? totalGoals
+          : leg.action === 'team_total_goals'
+            ? leg.teamSide === 'home'
+              ? (match?.homeScore ?? 0)
+              : leg.teamSide === 'away'
+                ? (match?.awayScore ?? 0)
+                : null
+            : leg.action === 'total_corners'
+              ? totalCorners
+              : leg.action === 'total_cards'
+                ? totalCards
+                : null
+
+      if (current !== null) {
+        let status = leg.status
+        if (leg.overUnder === 'under') {
+          if (current > leg.target) status = 'miss'
+          else if (isFinal) status = 'hit'
+        } else {
+          if (current >= leg.target) status = 'hit'
+          else if (isFinal) status = 'miss'
+        }
+        return status === leg.status ? leg : { ...leg, status }
+      }
+    }
+
     if (!leg.tracking?.playerName || !leg.tracking.fixtureId) return leg
 
     const player = findPlayerMatchStats(players, leg.tracking.playerName)

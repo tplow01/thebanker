@@ -187,23 +187,29 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
         }
 
         // Auto-resolve tracked legs for the current user's slip
-        const livePlayers = payload.players
-        if (livePlayers && livePlayers.length > 0) {
-          const isFinal = payload.matchPatch?.time === -1
-          const currentMembers = membersRef.current
-          const currentSlips = slipsRef.current
-          const myMember = currentMembers.find(m => m.user_id === myUserIdRef.current)
-          if (myMember) {
-            const mySlip = currentSlips.find(s => s.member_id === myMember.id)
-            if (mySlip) {
-              const { legs: resolvedLegs, changed } = resolveTrackedLegs(mySlip.legs, livePlayers, isFinal ?? false)
-              if (changed) {
-                const supabase = createClient()
-                await supabase
-                  .from('slips')
-                  .update({ legs: resolvedLegs, updated_at: new Date().toISOString() })
-                  .eq('id', mySlip.id)
-              }
+        const livePlayers = payload.players ?? []
+        const isFinal = payload.matchPatch?.time === -1
+        const currentMembers = membersRef.current
+        const currentSlips = slipsRef.current
+        const myMember = currentMembers.find(m => m.user_id === myUserIdRef.current)
+        if (myMember) {
+          const mySlip = currentSlips.find(s => s.member_id === myMember.id)
+          if (mySlip) {
+            const liveMatch = {
+              homeScore: payload.matchPatch?.homeScore ?? room.match.homeScore,
+              awayScore: payload.matchPatch?.awayScore ?? room.match.awayScore,
+              halfTimeHomeScore: payload.matchPatch?.halfTimeHomeScore ?? room.match.halfTimeHomeScore,
+              halfTimeAwayScore: payload.matchPatch?.halfTimeAwayScore ?? room.match.halfTimeAwayScore,
+              firstScoringSide: payload.matchPatch?.firstScoringSide ?? room.match.firstScoringSide,
+              stats: payload.matchPatch?.stats ?? room.match.stats,
+            }
+            const { legs: resolvedLegs, changed } = resolveTrackedLegs(mySlip.legs, livePlayers, isFinal ?? false, liveMatch)
+            if (changed) {
+              const supabase = createClient()
+              await supabase
+                .from('slips')
+                .update({ legs: resolvedLegs, updated_at: new Date().toISOString() })
+                .eq('id', mySlip.id)
             }
           }
         }
@@ -249,16 +255,17 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
   const handleSlipSubmit = useCallback(async (slip: { legs: Leg[]; wager: number; notes: string; sportsbook?: string }) => {
     const supabase = createClient()
     const myMember = membersRef.current.find(m => m.user_id === myUserIdRef.current)
-    if (!myMember) return
+    if (!myMember) throw new Error('You must be in the room before submitting a slip.')
 
     const existing = slipsRef.current.find(s => s.member_id === myMember.id)
     if (existing) {
-      await supabase
+      const { error } = await supabase
         .from('slips')
         .update({ legs: slip.legs, wager: slip.wager, notes: slip.notes, sportsbook: slip.sportsbook ?? null, updated_at: new Date().toISOString() })
         .eq('id', existing.id)
+      if (error) throw new Error(`Failed to update slip: ${error.message}`)
     } else {
-      await supabase.from('slips').insert({
+      const { error } = await supabase.from('slips').insert({
         room_id: room.id,
         member_id: myMember.id,
         legs: slip.legs,
@@ -266,6 +273,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
         notes: slip.notes,
         sportsbook: slip.sportsbook ?? null,
       })
+      if (error) throw new Error(`Failed to save slip: ${error.message}`)
     }
     setView('room')
   }, [room.id])
