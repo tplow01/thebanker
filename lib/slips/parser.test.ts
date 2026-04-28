@@ -13,7 +13,7 @@ const match: Match = {
   awayCode: 'CHE',
   awayScore: 0,
   stats: [],
-  fixtureId: 12345,
+  fixtureId: '12345',
   rosterStatus: 'ready',
   players: [
     { id: 'ars-saka', name: 'Bukayo Saka', teamSide: 'home', teamName: 'Arsenal', teamCode: 'ARS', position: 'FW' },

@@ -9,7 +9,7 @@ import RoomSettle from '@/components/screens/RoomSettle'
 import UploadBet from '@/components/screens/UploadBet'
 import { C, SF } from '@/lib/tokens'
 import type { Room, Member, Slip, Leg } from '@/types'
-import type { ApiFootballPlayerStatistics } from '@/lib/apiFootball'
+import type { PlayerMatchStats } from '@/lib/sportradar'
 import { resolveTrackedLegs } from '@/lib/legTracking'
 
 interface RoomClientProps {
@@ -163,12 +163,12 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
       if (room.match.awayProviderId != null) params.set('awayProviderId', String(room.match.awayProviderId))
 
       try {
-        const res = await fetch(`/api/live-stats/fixture/${room.match.fixtureId}?${params.toString()}`)
+        const res = await fetch(`/api/live-stats/fixture/${encodeURIComponent(room.match.fixtureId ?? '')}?${params.toString()}`)
         if (!res.ok) return
         const payload = (await res.json()) as {
           matchPatch?: Partial<Room['match']> | null
           roster?: { players?: Room['match']['players']; rosterStatus?: Room['match']['rosterStatus']; rosterError?: string | null } | null
-          players?: ApiFootballPlayerStatistics[]
+          players?: PlayerMatchStats[]
         }
 
         if (cancelled) return
@@ -248,10 +248,10 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
 
   const handleSlipSubmit = useCallback(async (slip: { legs: Leg[]; wager: number; notes: string; sportsbook?: string }) => {
     const supabase = createClient()
-    const myMember = members.find(m => m.user_id === myUserId)
+    const myMember = membersRef.current.find(m => m.user_id === myUserIdRef.current)
     if (!myMember) return
 
-    const existing = slips.find(s => s.member_id === myMember.id)
+    const existing = slipsRef.current.find(s => s.member_id === myMember.id)
     if (existing) {
       await supabase
         .from('slips')
@@ -268,7 +268,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
       })
     }
     setView('room')
-  }, [members, myUserId, slips, room.id])
+  }, [room.id])
 
   const handleLegToggle = useCallback(async (slipId: string, legIndex: number) => {
     const slip = slips.find(s => s.id === slipId)

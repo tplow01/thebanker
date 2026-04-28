@@ -36,21 +36,17 @@ export async function POST(request: Request) {
         user_id: user.id,
       })
 
-    if (memberError) {
+    const isDuplicate = memberError?.code === '23505'
+
+    if (memberError && !isDuplicate) {
       console.error('join member insert error:', JSON.stringify(memberError))
-      const isDuplicateUser = memberError?.code === '23505'
       return Response.json(
-        {
-          error: isDuplicateUser
-            ? 'Database still has the old one-player-per-user constraint. Run the latest Supabase schema migration, then try again.'
-            : `Failed to join room: ${memberError?.message ?? 'Unknown database error'}`,
-        },
+        { error: `Failed to join room: ${memberError?.message ?? 'Unknown database error'}` },
         { status: 500 }
       )
     }
 
-    // Fetch after the insert commits: member SELECT RLS depends on the caller
-    // already being a room member.
+    // Fetch the member record — works whether we just inserted or already existed.
     const { data: joinedMember, error: memberFetchError } = await supabase
       .from('members')
       .select('*')

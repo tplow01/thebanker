@@ -10,6 +10,8 @@ interface GamePickerProps {
   onBack: () => void
 }
 
+type DayFilter = 'All' | 'Today' | 'Tomorrow'
+
 function getDayLabel(game: Game): 'Today' | 'Tomorrow' | 'Later' {
   if (game.live) return 'Today'
   if (!game.startDate) return 'Later'
@@ -22,7 +24,17 @@ function getDayLabel(game: Game): 'Today' | 'Tomorrow' | 'Later' {
   return 'Later'
 }
 
-type DayFilter = 'All' | 'Today' | 'Tomorrow'
+// Format using the browser's local timezone
+function formatLocalTime(game: Game): string {
+  if (game.live) return game.time
+  if (!game.startDate) return game.time
+  const d = new Date(game.startDate)
+  const dayLabel = getDayLabel(game)
+  const timeStr = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+  if (dayLabel === 'Today') return `Today ${timeStr}`
+  if (dayLabel === 'Tomorrow') return `Tomorrow ${timeStr}`
+  return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) + ` ${timeStr}`
+}
 
 export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
   const [roomName, setRoomName] = useState('')
@@ -33,6 +45,8 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
   const [fetchError, setFetchError] = useState(false)
   const [selectedGame, setSelectedGame] = useState<Game | null>(null)
   const [activeDay, setActiveDay] = useState<DayFilter>('All')
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const [activeCompetitions, setActiveCompetitions] = useState<Set<string>>(new Set())
 
   useEffect(() => {
     fetch('/api/games')
@@ -41,8 +55,28 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
       .catch(() => { setFetchError(true); setLoading(false) })
   }, [])
 
+  const competitions = Array.from(new Set(games.map(g => g.competition))).sort()
+
+  const toggleCompetition = (comp: string) => {
+    setActiveCompetitions(prev => {
+      const next = new Set(prev)
+      if (next.has(comp)) next.delete(comp)
+      else next.add(comp)
+      return next
+    })
+  }
+
+  const clearFilters = () => {
+    setActiveCompetitions(new Set())
+    setActiveDay('All')
+  }
+
+  const filterCount = activeCompetitions.size + (activeDay !== 'All' ? 1 : 0)
+
   const filtered = games.filter(g => {
     if (activeDay === 'Today' && getDayLabel(g) !== 'Today') return false
+    if (activeDay === 'Tomorrow' && getDayLabel(g) !== 'Tomorrow') return false
+    if (activeCompetitions.size > 0 && !activeCompetitions.has(g.competition)) return false
     if (!search) return true
     return [g.competition, g.homeName, g.awayName, g.homeCode, g.awayCode].some(s =>
       s.toLowerCase().includes(search.toLowerCase())
@@ -50,10 +84,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
   })
 
   const handleCreate = () => {
-    if (!roomName.trim()) {
-      setNameError(true)
-      return
-    }
+    if (!roomName.trim()) { setNameError(true); return }
     if (!selectedGame) return
     onSelect(selectedGame, roomName.trim())
   }
@@ -119,7 +150,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
             <Label style={{ flexShrink: 0 }}>PICK A GAME</Label>
             <div style={{ flex: 1, height: 1, background: C.border }} />
             <div style={{ display: 'flex', gap: 5 }}>
-              {(['All', 'Today'] as const).map(day => {
+              {(['All', 'Today', 'Tomorrow'] as const).map(day => {
                 const active = activeDay === day
                 return (
                   <button
@@ -144,21 +175,38 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                 )
               })}
               <button
+                onClick={() => setFiltersOpen(true)}
                 style={{
                   padding: '8px 12px',
                   borderRadius: 20,
-                  border: `1px solid ${C.border}`,
-                  background: 'transparent',
+                  border: `1px solid ${activeCompetitions.size > 0 ? C.lime : C.border}`,
+                  background: activeCompetitions.size > 0 ? C.limeDarker : 'transparent',
                   cursor: 'pointer',
                   fontFamily: SF,
                   fontWeight: 700,
                   fontSize: 10,
                   letterSpacing: '0.5px',
-                  color: C.mutedAlt,
+                  color: activeCompetitions.size > 0 ? C.lime : C.mutedAlt,
                   flexShrink: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 5,
                 }}
               >
                 FILTERS
+                {activeCompetitions.size > 0 && (
+                  <span style={{
+                    background: C.lime,
+                    color: C.limeDark,
+                    borderRadius: 999,
+                    fontSize: 9,
+                    fontWeight: 700,
+                    padding: '1px 5px',
+                    lineHeight: 1.4,
+                  }}>
+                    {activeCompetitions.size}
+                  </span>
+                )}
               </button>
             </div>
           </div>
@@ -181,6 +229,14 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
               placeholder="Search teams or competitions..."
               style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', fontFamily: SF, fontSize: 14, color: C.white }}
             />
+            {search && (
+              <button
+                onClick={() => setSearch('')}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.mutedAlt, fontSize: 14, padding: 0, lineHeight: 1 }}
+              >
+                ×
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -201,6 +257,14 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
         {!loading && !fetchError && filtered.length === 0 && (
           <div style={{ textAlign: 'center', padding: '48px 0' }}>
             <span style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt }}>No games found.</span>
+            {filterCount > 0 && (
+              <button
+                onClick={clearFilters}
+                style={{ display: 'block', margin: '10px auto 0', background: 'none', border: 'none', cursor: 'pointer', fontFamily: SF, fontSize: 12, color: C.lime }}
+              >
+                Clear filters
+              </button>
+            )}
           </div>
         )}
 
@@ -235,7 +299,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                         <span style={{ fontFamily: SF, fontSize: 11, fontWeight: 700, color: C.lime }}>{game.time}</span>
                       </div>
                     ) : (
-                      <span style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt }}>{game.time}</span>
+                      <span style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt }}>{formatLocalTime(game)}</span>
                     )}
                     {sel && <span style={{ color: C.lime, fontSize: 13, lineHeight: 1 }}>✓</span>}
                   </div>
@@ -330,6 +394,179 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
           >
             CREATE ROOM →
           </button>
+        </div>
+      )}
+
+      {/* ── Filter sheet ── */}
+      {filtersOpen && (
+        <div
+          role="presentation"
+          onClick={() => setFiltersOpen(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 200,
+            background: 'rgba(0,0,0,0.62)',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'flex-end',
+            alignItems: 'center',
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Filter games"
+            onClick={e => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxWidth: 430,
+              maxHeight: '80vh',
+              overflowY: 'auto',
+              background: C.bg,
+              borderTop: `1px solid ${C.borderAccent}`,
+              borderRadius: '16px 16px 0 0',
+              paddingBottom: 28,
+              boxShadow: '0 -18px 45px rgba(0,0,0,0.42)',
+            }}
+          >
+            {/* Handle */}
+            <div style={{ padding: '12px 0 0', display: 'flex', justifyContent: 'center' }}>
+              <div style={{ width: 42, height: 4, borderRadius: 8, background: C.borderAccent }} />
+            </div>
+
+            {/* Header */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px 0' }}>
+              <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white }}>Filters</span>
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                {filterCount > 0 && (
+                  <button
+                    onClick={clearFilters}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: SF, fontSize: 12, color: C.mutedAlt, padding: 0 }}
+                  >
+                    Clear all
+                  </button>
+                )}
+                <button
+                  onClick={() => setFiltersOpen(false)}
+                  style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: 6,
+                    background: C.surface2,
+                    border: `1px solid ${C.borderAccent}`,
+                    color: C.mutedAlt,
+                    cursor: 'pointer',
+                    fontFamily: SF,
+                    fontSize: 16,
+                    lineHeight: 1,
+                  }}
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+
+            {/* Date section */}
+            <div style={{ padding: '20px 20px 0' }}>
+              <Label style={{ display: 'block', marginBottom: 10 }}>DATE</Label>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {(['All', 'Today', 'Tomorrow'] as const).map(day => {
+                  const active = activeDay === day
+                  return (
+                    <button
+                      key={day}
+                      onClick={() => setActiveDay(day)}
+                      style={{
+                        padding: '9px 16px',
+                        borderRadius: 20,
+                        border: `1px solid ${active ? C.lime : C.border}`,
+                        background: active ? C.limeDarker : C.surface2,
+                        cursor: 'pointer',
+                        fontFamily: SF,
+                        fontWeight: 700,
+                        fontSize: 11,
+                        letterSpacing: '0.5px',
+                        color: active ? C.lime : C.mutedAlt,
+                      }}
+                    >
+                      {day.toUpperCase()}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            {/* Competition section */}
+            <div style={{ padding: '20px 20px 0' }}>
+              <Label style={{ display: 'block', marginBottom: 10 }}>COMPETITION</Label>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {competitions.map(comp => {
+                  const active = activeCompetitions.has(comp)
+                  return (
+                    <button
+                      key={comp}
+                      onClick={() => toggleCompetition(comp)}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        width: '100%',
+                        padding: '12px 14px',
+                        borderRadius: 6,
+                        border: `1px solid ${active ? C.lime : C.borderAccent}`,
+                        background: active ? C.limeDarker : C.surface2,
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                      }}
+                    >
+                      <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 13, color: active ? C.lime : C.white }}>
+                        {comp}
+                      </span>
+                      <span style={{
+                        width: 18,
+                        height: 18,
+                        borderRadius: 4,
+                        border: `1.5px solid ${active ? C.lime : C.border}`,
+                        background: active ? C.lime : 'transparent',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                        fontSize: 11,
+                        color: C.limeDark,
+                        fontWeight: 700,
+                      }}>
+                        {active ? '✓' : ''}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            {/* Apply button */}
+            <div style={{ padding: '20px 20px 0' }}>
+              <button
+                onClick={() => setFiltersOpen(false)}
+                style={{
+                  width: '100%',
+                  padding: '14px',
+                  background: C.lime,
+                  border: 'none',
+                  borderRadius: 6,
+                  cursor: 'pointer',
+                  fontFamily: SF,
+                  fontWeight: 700,
+                  fontSize: 13,
+                  letterSpacing: '0.8px',
+                  color: C.limeDark,
+                }}
+              >
+                {filterCount > 0 ? `SHOW RESULTS (${filtered.length})` : 'DONE'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

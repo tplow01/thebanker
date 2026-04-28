@@ -1,5 +1,5 @@
 import type { Game } from '@/types'
-import { resolveFixtureForMatch } from '@/lib/apiFootball'
+import { fetchDailySchedule, findMatchInSchedule } from '@/lib/sportradar'
 import { fetchParlayOdds, getSportKeyForCompetition, type ParlayMarket, type ParlayOddsEvent } from '@/lib/parlay'
 
 const LEAGUES = [
@@ -50,10 +50,10 @@ function formatTime(dateStr: string): string {
   const now = new Date()
   const tomorrow = new Date(now)
   tomorrow.setDate(tomorrow.getDate() + 1)
-  const t = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' })
-  if (date.toDateString() === now.toDateString()) return `Today ${t} ET`
-  if (date.toDateString() === tomorrow.toDateString()) return `Tomorrow ${t} ET`
-  return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/New_York' }) + ` ${t} ET`
+  const t = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' })
+  if (date.toDateString() === now.toDateString()) return `Today ${t}`
+  if (date.toDateString() === tomorrow.toDateString()) return `Tomorrow ${t}`
+  return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }) + ` ${t}`
 }
 
 function liveLabel(status: ESPNStatus): string {
@@ -243,39 +243,46 @@ async function fetchLeague(sport: string, league: string, competition: string): 
   return Array.from(gamesById.values())
 }
 
-async function enrichGameFixture(game: Game): Promise<Game> {
-  try {
-    const fixture = await resolveFixtureForMatch({
-      competition: game.competition,
-      startDate: game.startDate,
-      live: game.live,
-      homeName: game.homeName,
-      awayName: game.awayName,
-    })
+async function enrichGamesWithFixtures(games: Game[]): Promise<Game[]> {
+  // Group by date to fetch each daily schedule once
+  const dateSet = new Set(
+    games.map((g) => (g.startDate ? new Date(g.startDate).toISOString().slice(0, 10) : ''))
+      .filter(Boolean)
+  )
 
-    if (!fixture) {
-      return {
-        ...game,
-        rosterStatus: 'unavailable',
-        rosterError: 'No provider fixture matched this game.',
+  const scheduleEntries = await Promise.all(
+    Array.from(dateSet).map(async (date) => {
+      try {
+        return [date, await fetchDailySchedule(date)] as const
+      } catch {
+        return [date, [] as import('@/lib/sportradar').SportradarSummary[]] as const
       }
+    })
+  )
+  const scheduleByDate = new Map(scheduleEntries)
+
+  return games.map((game) => {
+    const date = game.startDate ? new Date(game.startDate).toISOString().slice(0, 10) : ''
+    const summaries = scheduleByDate.get(date) ?? []
+    const match = findMatchInSchedule(summaries, game.homeName, game.awayName)
+
+    if (!match) {
+      return { ...game, rosterStatus: 'unavailable', rosterError: 'No Sportradar fixture matched this game.' }
     }
+
+    const homeComp = match.sport_event.competitors.find((c) => c.qualifier === 'home')
+    const awayComp = match.sport_event.competitors.find((c) => c.qualifier === 'away')
 
     return {
       ...game,
-      fixtureId: fixture.fixtureId,
-      homeProviderId: fixture.homeProviderId,
-      awayProviderId: fixture.awayProviderId,
+      provider: 'sportradar' as const,
+      fixtureId: match.sport_event.id,
+      homeProviderId: homeComp?.id ?? null,
+      awayProviderId: awayComp?.id ?? null,
       rosterStatus: 'pending',
       rosterError: null,
     }
-  } catch (err) {
-    return {
-      ...game,
-      rosterStatus: 'unavailable',
-      rosterError: err instanceof Error ? err.message : 'Roster provider unavailable',
-    }
-  }
+  })
 }
 
 export async function GET() {
@@ -297,7 +304,7 @@ export async function GET() {
       return { ...game, stats: parlayData?.stats ?? game.stats, odds: parlayData?.odds }
     })
     .sort((a, b) => (a.live === b.live ? 0 : a.live ? -1 : 1))
-  const games = await Promise.all(gamesWithOdds.map(enrichGameFixture))
+  const games = await enrichGamesWithFixtures(gamesWithOdds)
 
   return Response.json(games)
 }

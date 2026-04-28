@@ -26,12 +26,12 @@ export interface LegTracking {
   teamName?: string
   teamCode?: string
   current?: number | null
-  fixtureId?: number | null
+  fixtureId?: string | null
   hit?: boolean
 }
 
 export type RosterStatus = 'ready' | 'pending' | 'unavailable'
-export type MatchProvider = 'api-football'
+export type MatchProvider = 'api-football' | 'sportradar'
 
 export interface MatchPlayer {
   id: string | number
@@ -106,9 +106,9 @@ export interface Member {
 export interface Match {
   competition: string
   provider?: MatchProvider
-  fixtureId?: number | null
-  homeProviderId?: number | null
-  awayProviderId?: number | null
+  fixtureId?: string | null
+  homeProviderId?: string | null
+  awayProviderId?: string | null
   startDate?: string
   time: number
   homeName: string
@@ -139,9 +139,9 @@ export interface Game {
   id: string
   competition: string
   provider?: MatchProvider
-  fixtureId?: number | null
-  homeProviderId?: number | null
-  awayProviderId?: number | null
+  fixtureId?: string | null
+  homeProviderId?: string | null
+  awayProviderId?: string | null
   startDate?: string
   homeCode: string
   homeName: string

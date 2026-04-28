@@ -1,6 +1,5 @@
 import type { Leg } from '@/types'
-import type { ApiFootballPlayerStatistics } from '@/lib/apiFootball'
-import { findPlayerStats, getPlayerStatValue } from '@/lib/apiFootball'
+import { findPlayerMatchStats, getStatValue, type PlayerMatchStats } from '@/lib/sportradar'
 
 function legsEqual(a: Leg[], b: Leg[]): boolean {
   if (a.length !== b.length) return false
@@ -15,16 +14,16 @@ function legsEqual(a: Leg[], b: Leg[]): boolean {
 
 export function resolveTrackedLegs(
   legs: Leg[],
-  players: ApiFootballPlayerStatistics[],
+  players: PlayerMatchStats[],
   isFinal: boolean
 ): { legs: Leg[]; changed: boolean } {
   const resolved = legs.map((leg) => {
     if (!leg.tracking?.playerName || !leg.tracking.fixtureId) return leg
 
-    const match = findPlayerStats(players, leg.tracking.playerName)
-    if (!match) return leg
+    const player = findPlayerMatchStats(players, leg.tracking.playerName)
+    if (!player) return leg
 
-    const current = getPlayerStatValue(match.player.statistics[0], leg.tracking.market)
+    const current = getStatValue(player, leg.tracking.market)
     if (current === null) return leg
 
     const { target, overUnder } = leg.tracking
@@ -35,7 +34,6 @@ export function resolveTrackedLegs(
       if (current > target) status = 'miss'
       else if (isFinal) status = 'hit'
     } else {
-      // over or unspecified — hit as soon as target is reached
       if (current >= target) status = 'hit'
       else if (isFinal) status = 'miss'
     }
