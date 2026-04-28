@@ -60,6 +60,9 @@ export interface ParlayProp {
 
 export const EUROPEAN_SOCCER_SPORTS = [
   { competition: 'Premier League', sportKey: 'soccer_epl' },
+  { competition: 'Champions League', sportKey: 'soccer_uefa_champs_league' },
+  { competition: 'Europa League', sportKey: 'soccer_uefa_europa_league' },
+  { competition: 'Conference League', sportKey: 'soccer_uefa_europa_conference_league' },
   { competition: 'LaLiga', sportKey: 'soccer_spain_la_liga' },
   { competition: 'Serie A', sportKey: 'soccer_italy_serie_a' },
   { competition: 'Bundesliga', sportKey: 'soccer_germany_bundesliga' },
