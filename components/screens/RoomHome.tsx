@@ -158,8 +158,7 @@ export default function RoomHome({
       <div
         style={{
           minHeight: 72,
-          display: 'grid',
-          gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)',
+          display: 'flex',
           alignItems: 'center',
           padding: '10px 24px',
           borderBottom: `1px solid ${C.border}`,
@@ -180,7 +179,6 @@ export default function RoomHome({
             borderRadius: 4,
             padding: '6px 10px',
             cursor: 'pointer',
-            width: 'fit-content',
             whiteSpace: 'nowrap',
           }}
         >
@@ -188,13 +186,14 @@ export default function RoomHome({
             <path d="M6 1v7M3 4l3-3 3 3M2 9h8" stroke={C.mutedAlt} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           <span style={{ fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.mutedAlt, letterSpacing: '0.6px', textTransform: 'uppercase' }}>
-            Invite
+            {room.code}
           </span>
         </button>
 
         {/* Room name */}
         <span
           style={{
+            flex: 1,
             fontFamily: SF,
             fontWeight: 700,
             fontSize: 24,
@@ -203,19 +202,17 @@ export default function RoomHome({
             whiteSpace: 'nowrap',
             overflow: 'hidden',
             textOverflow: 'ellipsis',
-            maxWidth: '100%',
           }}
         >
           {room.name}
         </span>
 
         {/* Leave */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <div style={{ flexShrink: 0, display: 'flex', justifyContent: 'flex-end' }}>
           <button
             type="button"
             onClick={() => setLeaveOpen(true)}
             style={{
-              flexShrink: 0,
               background: 'transparent',
               border: `1px solid ${C.border}`,
               borderRadius: 4,
