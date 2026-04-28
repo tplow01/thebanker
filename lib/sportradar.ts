@@ -295,6 +295,72 @@ export function getMatchStats(summary: SportradarSummary): [string, string][] {
   ]
 }
 
+// ─── Lineups ─────────────────────────────────────────────────────────────────
+
+interface SportradarLineupPlayer {
+  id: string
+  name: string
+  type?: string
+  jersey_number?: number
+  starter?: boolean
+  position?: string
+}
+
+interface SportradarLineupCompetitor {
+  id: string
+  qualifier: 'home' | 'away'
+  players?: SportradarLineupPlayer[]
+}
+
+export async function fetchSportradarLineups(sportEventId: string): Promise<SportradarLineupCompetitor[]> {
+  try {
+    const data = await fetchSportradar<{ lineups?: { competitors?: SportradarLineupCompetitor[] } }>(
+      `/sport_events/${encodeURIComponent(sportEventId)}/lineups.json`
+    )
+    return data.lineups?.competitors ?? []
+  } catch {
+    return []
+  }
+}
+
+export function getRosterFromLineups(
+  competitors: SportradarLineupCompetitor[],
+  homeName: string,
+  homeCode: string,
+  awayName: string,
+  awayCode: string
+): MatchRosterResult {
+  const players: MatchPlayer[] = []
+
+  for (const comp of competitors) {
+    const side: MatchTeamSide = comp.qualifier === 'home' ? 'home' : 'away'
+    const teamName = side === 'home' ? homeName : awayName
+    const teamCode = side === 'home' ? homeCode : awayCode
+
+    for (const player of comp.players ?? []) {
+      players.push({
+        id: player.id,
+        name: player.name,
+        teamSide: side,
+        teamName,
+        teamCode,
+        position: player.position ?? player.type ?? null,
+        shirtNumber: player.jersey_number ?? null,
+      })
+    }
+  }
+
+  if (players.length > 0) {
+    return { players, rosterStatus: 'ready', rosterError: null }
+  }
+
+  return {
+    players: [],
+    rosterStatus: 'pending',
+    rosterError: 'Lineup not yet available for this match.',
+  }
+}
+
 // ─── Roster ───────────────────────────────────────────────────────────────────
 
 export function getRosterFromSummary(

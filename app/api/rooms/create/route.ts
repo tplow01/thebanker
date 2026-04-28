@@ -1,5 +1,11 @@
 import { generateCode } from '@/lib/helpers'
-import { fetchMatchRoster, resolveFixtureForMatch } from '@/lib/apiFootball'
+import {
+  resolveFixtureForMatch,
+  fetchSportradarLineups,
+  getRosterFromLineups,
+  fetchSportradarSummary,
+  getRosterFromSummary,
+} from '@/lib/sportradar'
 import { getFallbackMatchPlayers } from '@/lib/rosters/fallbackSoccerRosters'
 import { createAuthenticatedClient } from '@/lib/supabase/authenticated'
 import { randomUUID } from 'crypto'
@@ -7,9 +13,9 @@ import type { MatchPlayer, RosterStatus } from '@/types'
 
 interface GamePayload {
   competition: string
-  fixtureId?: number | null
-  homeProviderId?: number | null
-  awayProviderId?: number | null
+  fixtureId?: string | null
+  homeProviderId?: string | null
+  awayProviderId?: string | null
   startDate?: string
   homeCode: string
   homeName: string
@@ -48,12 +54,11 @@ export async function POST(request: Request) {
     let rosterStatus: RosterStatus = game.rosterStatus ?? (players.length > 0 ? 'ready' : 'pending')
     let rosterError = game.rosterError ?? null
 
+    // Resolve fixture ID if not already set (fallback for any edge cases)
     if (!fixtureId) {
       try {
         const fixture = await resolveFixtureForMatch({
-          competition: game.competition,
           startDate: game.startDate,
-          live: game.live,
           homeName: game.homeName,
           awayName: game.awayName,
         })
@@ -71,22 +76,41 @@ export async function POST(request: Request) {
       }
     }
 
+    // Fetch roster from Sportradar if we have a fixture ID but no players
     if (fixtureId && players.length === 0) {
-      const roster = await fetchMatchRoster({
-        fixtureId,
-        homeName: game.homeName,
-        homeCode: game.homeCode,
-        awayName: game.awayName,
-        awayCode: game.awayCode,
-        homeProviderId,
-        awayProviderId,
-      })
+      // Try lineups first (pre-match or confirmed lineups)
+      const lineupCompetitors = await fetchSportradarLineups(fixtureId)
+      const lineupRoster = getRosterFromLineups(
+        lineupCompetitors,
+        game.homeName,
+        game.homeCode,
+        game.awayName,
+        game.awayCode
+      )
 
-      players = roster.players
-      rosterStatus = roster.rosterStatus
-      rosterError = roster.rosterError ?? null
+      if (lineupRoster.players.length > 0) {
+        players = lineupRoster.players
+        rosterStatus = lineupRoster.rosterStatus
+        rosterError = lineupRoster.rosterError ?? null
+      } else {
+        // Fall back to match summary stats (live/post-match)
+        const summary = await fetchSportradarSummary(fixtureId)
+        if (summary) {
+          const summaryRoster = getRosterFromSummary(
+            summary,
+            game.homeName,
+            game.homeCode,
+            game.awayName,
+            game.awayCode
+          )
+          players = summaryRoster.players
+          rosterStatus = summaryRoster.rosterStatus
+          rosterError = summaryRoster.rosterError ?? null
+        }
+      }
     }
 
+    // Last resort: static fallback squad
     if (players.length === 0) {
       const fallbackPlayers = getFallbackMatchPlayers({
         homeName: game.homeName,
@@ -104,7 +128,7 @@ export async function POST(request: Request) {
 
     const match = {
       competition: game.competition,
-      provider: 'api-football',
+      provider: 'sportradar' as const,
       fixtureId,
       homeProviderId,
       awayProviderId,
@@ -122,8 +146,6 @@ export async function POST(request: Request) {
       rosterError,
     }
 
-    // Pre-generate the room ID so we can insert the member before reading the
-    // room — the room SELECT RLS requires membership, so the order matters.
     for (let attempt = 0; attempt < 5; attempt += 1) {
       const roomId = randomUUID()
       const code = generateCode()
@@ -160,8 +182,6 @@ export async function POST(request: Request) {
         return Response.json({ error: `Member insert failed: ${memberError.message} (code: ${memberError.code})` }, { status: 500 })
       }
 
-      // Fetch the member row separately — SELECT RLS requires membership,
-      // which now passes since the INSERT above committed first.
       const { data: me, error: meFetchError } = await supabase
         .from('members')
         .select('*')
@@ -174,7 +194,6 @@ export async function POST(request: Request) {
         return Response.json({ error: `Member fetch failed: ${meFetchError?.message}` }, { status: 500 })
       }
 
-      // User is now a member so the SELECT RLS policy passes
       const { data: newRoom, error: fetchError } = await supabase
         .from('rooms')
         .select('*')
