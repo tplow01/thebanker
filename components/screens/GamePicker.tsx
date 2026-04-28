@@ -308,7 +308,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                 {/* Teams */}
                 <div style={{ display: 'flex', alignItems: 'flex-start', marginBottom: hasOdds ? 12 : 0 }}>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 19, color: C.white, lineHeight: 1.1 }}>{game.homeCode}</div>
+                    <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.white, lineHeight: 1.1 }}>{game.homeCode}</div>
                     <div style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, marginTop: 3 }}>{game.homeName}</div>
                   </div>
                   <div style={{ padding: '3px 12px', flexShrink: 0 }}>
@@ -318,7 +318,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                     }
                   </div>
                   <div style={{ flex: 1, textAlign: 'right' }}>
-                    <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 19, color: C.white, lineHeight: 1.1 }}>{game.awayCode}</div>
+                    <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.white, lineHeight: 1.1 }}>{game.awayCode}</div>
                     <div style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, marginTop: 3 }}>{game.awayName}</div>
                   </div>
                 </div>

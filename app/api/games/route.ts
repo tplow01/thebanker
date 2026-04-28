@@ -108,11 +108,24 @@ function getTeamCode(team: ESPNCompetitor['team']): string {
   return team.abbreviation
 }
 
+// Known ESPN→Parlay name mismatches that survive normalization
+const TEAM_ALIASES: Record<string, string> = {
+  internazionale: 'intermilan',
+  inter: 'intermilan',
+}
+
 function normalizeTeamName(name: string): string {
   return name
     .toLowerCase()
+    .normalize('NFD')                         // decompose accented chars (ü → u + combining)
+    .replace(/[̀-ͯ]/g, '')          // strip combining diacritics
     .replace(/\b(fc|cf|sc|afc|united fc)\b/g, '')
+    .replace(/\bde\b|\bdi\b/g, '')            // strip prepositions: "Atletico de Madrid" → "atleticomadrid"
     .replace(/[^a-z0-9]/g, '')
+}
+
+function resolveAlias(normalized: string): string {
+  return TEAM_ALIASES[normalized] ?? normalized
 }
 
 function price(price?: number): string {
@@ -133,12 +146,12 @@ function getMarket(markets: ParlayMarket[], key: string): ParlayMarket | undefin
 }
 
 function findParlayEvent(game: Game, odds: ParlayOddsEvent[]): ParlayOddsEvent | undefined {
-  const home = normalizeTeamName(game.homeName)
-  const away = normalizeTeamName(game.awayName)
+  const home = resolveAlias(normalizeTeamName(game.homeName))
+  const away = resolveAlias(normalizeTeamName(game.awayName))
 
   return odds.find((event) => {
-    const eventHome = normalizeTeamName(event.home_team)
-    const eventAway = normalizeTeamName(event.away_team)
+    const eventHome = resolveAlias(normalizeTeamName(event.home_team))
+    const eventAway = resolveAlias(normalizeTeamName(event.away_team))
 
     return (
       (eventHome.includes(home) || home.includes(eventHome)) &&
