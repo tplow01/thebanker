@@ -26,19 +26,62 @@ interface RoomHomeProps {
   onAddSlip: () => void
   onSettle: () => Promise<void>
   onLegToggle: (slipId: string, legIndex: number) => Promise<void>
+  onLeave: () => void
   settling: boolean
+}
+
+function TrackingProgress({ leg }: { leg: Leg }) {
+  const t = leg.tracking
+  if (!t) return null
+
+  const current = t.current ?? 0
+  const { target, overUnder, market } = t
+  const label = overUnder === 'under' ? 'Under' : 'Over'
+  const marketLabel = market.replace(/_/g, ' ')
+  const fraction = Math.min(current / target, 1)
+  const isHit = leg.status === 'hit'
+  const isMiss = leg.status === 'miss'
+  const barColor = isHit ? C.lime : isMiss ? C.red : C.mutedAlt
+
+  return (
+    <div style={{ marginTop: 6 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
+        <span style={{ fontFamily: SF, fontSize: 10, color: C.mutedAlt, letterSpacing: '0.6px', textTransform: 'uppercase' }}>
+          {label} {target} {marketLabel}
+        </span>
+        <span style={{ fontFamily: SF, fontSize: 11, fontWeight: 700, color: barColor }}>
+          {current} / {target}
+        </span>
+      </div>
+      <div
+        style={{
+          height: 3,
+          background: C.border,
+          borderRadius: 2,
+          overflow: 'hidden',
+        }}
+      >
+        <div
+          style={{
+            height: '100%',
+            width: `${fraction * 100}%`,
+            background: barColor,
+            borderRadius: 2,
+            transition: 'width 0.4s ease',
+          }}
+        />
+      </div>
+    </div>
+  )
 }
 
 function LegRow({ leg }: { leg: Leg }) {
   const colors = { hit: C.lime, miss: C.red, pending: C.mutedAlt }
   const icons = { hit: '✓', miss: '✗', pending: '○' }
-  const trackingValue = leg.tracking
-    ? `${leg.tracking.overUnder === 'under' ? 'Under' : 'Over'} ${leg.tracking.target} ${leg.tracking.market.replace(/_/g, ' ')} · ${leg.tracking.current ?? 0} current`
-    : null
 
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-      <span style={{ color: colors[leg.status], fontSize: 12, width: 14, flexShrink: 0 }}>
+      <span style={{ color: colors[leg.status], fontSize: 12, width: 14, flexShrink: 0, paddingTop: 2 }}>
         {icons[leg.status]}
       </span>
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -56,10 +99,9 @@ function LegRow({ leg }: { leg: Leg }) {
           <Label style={{ color: C.mutedAlt }}>{leg.pickType ?? (leg.tracking ? 'player' : 'team')}</Label>
           {leg.teamCode && <Label style={{ color: C.mutedAlt }}>{leg.teamCode}</Label>}
           {leg.locked && <Label style={{ color: C.lime }}>LOCKED</Label>}
-          {trackingValue && <Label style={{ color: C.mutedAlt }}>{trackingValue}</Label>}
         </div>
+        {leg.tracking && <TrackingProgress leg={leg} />}
       </div>
-      {leg.status === 'pending' && <Label style={{ color: C.mutedAlt }}>PENDING</Label>}
     </div>
   )
 }
@@ -72,10 +114,12 @@ export default function RoomHome({
   onAddSlip,
   onSettle,
   onLegToggle,
+  onLeave,
   settling,
 }: RoomHomeProps) {
   const { match } = room
   const [statsOpen, setStatsOpen] = useState(false)
+  const [leaveOpen, setLeaveOpen] = useState(false)
   const isHost = room.host_user_id === myUserId
 
   const leaderboard: LeaderboardEntry[] = members
@@ -98,9 +142,14 @@ export default function RoomHome({
 
   const squadPot = slips.reduce((s, slip) => s + slip.wager, 0)
   const activeRunners = slips.filter(s => calcStatus(s.legs) !== 'busted').length
-  const handleCopyCode = async () => {
-    if (!navigator?.clipboard) return
-    await navigator.clipboard.writeText(room.code)
+
+  const handleShare = () => {
+    const url = `${window.location.origin}/?code=${room.code}`
+    if (navigator.share) {
+      void navigator.share({ title: 'Join my Banker room', url })
+    } else {
+      void navigator.clipboard?.writeText(url)
+    }
   }
 
   return (
@@ -110,64 +159,80 @@ export default function RoomHome({
         style={{
           minHeight: 72,
           display: 'grid',
-          gridTemplateColumns: '1fr auto 1fr',
+          gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)',
           alignItems: 'center',
           padding: '10px 24px',
           borderBottom: `1px solid ${C.border}`,
           gap: 12,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Label style={{ color: C.mutedAlt }}>ROOM CODE</Label>
-          <span
-            style={{
-              fontFamily: SF,
-              fontWeight: 700,
-              fontSize: 12,
-              color: C.white,
-              letterSpacing: '0.8px',
-            }}
-          >
-            {room.code}
+        {/* Share */}
+        <button
+          type="button"
+          onClick={handleShare}
+          style={{
+            flexShrink: 0,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            background: C.surface2,
+            border: `1px solid ${C.border}`,
+            borderRadius: 4,
+            padding: '6px 10px',
+            cursor: 'pointer',
+            width: 'fit-content',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+            <path d="M6 1v7M3 4l3-3 3 3M2 9h8" stroke={C.mutedAlt} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span style={{ fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.mutedAlt, letterSpacing: '0.6px', textTransform: 'uppercase' }}>
+            Invite
           </span>
+        </button>
+
+        {/* Room name */}
+        <span
+          style={{
+            fontFamily: SF,
+            fontWeight: 700,
+            fontSize: 24,
+            color: C.white,
+            textAlign: 'center',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            maxWidth: '100%',
+          }}
+        >
+          {room.name}
+        </span>
+
+        {/* Leave */}
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
           <button
             type="button"
-            onClick={handleCopyCode}
+            onClick={() => setLeaveOpen(true)}
             style={{
-              background: C.surface2,
+              flexShrink: 0,
+              background: 'transparent',
               border: `1px solid ${C.border}`,
               borderRadius: 4,
-              padding: '2px 8px',
+              padding: '6px 10px',
               cursor: 'pointer',
               fontFamily: SF,
               fontSize: 10,
               fontWeight: 700,
-              color: C.mutedAlt,
+              color: C.red,
               letterSpacing: '0.6px',
               textTransform: 'uppercase',
+              whiteSpace: 'nowrap',
             }}
           >
-            Copy
+            Leave
           </button>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0 }}>
-          <span
-            style={{
-              fontFamily: SF,
-              fontWeight: 700,
-              fontSize: 24,
-              color: C.white,
-              textAlign: 'center',
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              maxWidth: '100%',
-            }}
-          >
-            {room.name}
-          </span>
-        </div>
-        <div />
       </div>
 
       <LiveGameCard match={match} onOpenStats={() => setStatsOpen(true)} />
@@ -416,6 +481,84 @@ export default function RoomHome({
       </div>
 
       <MatchStatsSheet match={match} open={statsOpen} onClose={() => setStatsOpen(false)} />
+
+      {/* Leave confirmation */}
+      {leaveOpen && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.6)',
+            zIndex: 300,
+            display: 'flex',
+            alignItems: 'flex-end',
+          }}
+          onClick={() => setLeaveOpen(false)}
+        >
+          <div
+            style={{
+              width: '100%',
+              background: C.surface,
+              borderTop: `1px solid ${C.border}`,
+              borderRadius: '8px 8px 0 0',
+              padding: 24,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 12,
+            }}
+            onClick={e => e.stopPropagation()}
+          >
+            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white }}>
+              Leave room?
+            </span>
+            <span style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt, lineHeight: 1.5 }}>
+              You can rejoin with code <strong style={{ color: C.white }}>{room.code}</strong> if you change your mind.
+            </span>
+            <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+              <button
+                type="button"
+                onClick={() => setLeaveOpen(false)}
+                style={{
+                  flex: 1,
+                  padding: '14px 0',
+                  background: 'transparent',
+                  border: `1px solid ${C.border}`,
+                  borderRadius: 4,
+                  cursor: 'pointer',
+                  fontFamily: SF,
+                  fontWeight: 700,
+                  fontSize: 12,
+                  letterSpacing: '0.8px',
+                  color: C.mutedAlt,
+                  textTransform: 'uppercase',
+                }}
+              >
+                Stay in
+              </button>
+              <button
+                type="button"
+                onClick={onLeave}
+                style={{
+                  flex: 1,
+                  padding: '14px 0',
+                  background: C.red,
+                  border: 'none',
+                  borderRadius: 4,
+                  cursor: 'pointer',
+                  fontFamily: SF,
+                  fontWeight: 700,
+                  fontSize: 12,
+                  letterSpacing: '0.8px',
+                  color: '#1a0000',
+                  textTransform: 'uppercase',
+                }}
+              >
+                Leave
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

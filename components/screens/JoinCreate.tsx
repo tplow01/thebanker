@@ -6,13 +6,14 @@ import Label from '@/components/ui/Label'
 
 interface JoinCreateProps {
   defaultName: string
+  initialCode?: string
   onJoin: (code: string, name: string) => Promise<void>
   onCreate: (name: string) => void
 }
 
-export default function JoinCreate({ defaultName, onJoin, onCreate }: JoinCreateProps) {
+export default function JoinCreate({ defaultName, initialCode, onJoin, onCreate }: JoinCreateProps) {
   const [name, setName] = useState(defaultName)
-  const [code, setCode] = useState('')
+  const [code, setCode] = useState(initialCode?.replace(/\D/g, '').slice(0, 6) ?? '')
   const [error, setError] = useState('')
   const [joining, setJoining] = useState(false)
 

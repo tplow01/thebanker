@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import Pregame from '@/components/screens/Pregame'
@@ -9,6 +9,8 @@ import RoomSettle from '@/components/screens/RoomSettle'
 import UploadBet from '@/components/screens/UploadBet'
 import { C, SF } from '@/lib/tokens'
 import type { Room, Member, Slip, Leg } from '@/types'
+import type { ApiFootballPlayerStatistics } from '@/lib/apiFootball'
+import { resolveTrackedLegs } from '@/lib/legTracking'
 
 interface RoomClientProps {
   initialRoom: Room
@@ -78,6 +80,14 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
   const [myUserId, setMyUserId] = useState('')
   const [starting, setStarting] = useState(false)
   const [settling, setSettling] = useState(false)
+
+  // Keep a stable ref to current slips/members so the polling closure is always fresh
+  const slipsRef = useRef(slips)
+  const membersRef = useRef(members)
+  useEffect(() => { slipsRef.current = slips }, [slips])
+  useEffect(() => { membersRef.current = members }, [members])
+  const myUserIdRef = useRef(myUserId)
+  useEffect(() => { myUserIdRef.current = myUserId }, [myUserId])
 
   useEffect(() => {
     const supabase = createClient()
@@ -158,19 +168,45 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
         const payload = (await res.json()) as {
           matchPatch?: Partial<Room['match']> | null
           roster?: { players?: Room['match']['players']; rosterStatus?: Room['match']['rosterStatus']; rosterError?: string | null } | null
+          players?: ApiFootballPlayerStatistics[]
         }
 
-        if (cancelled || !payload.matchPatch) return
-        setRoom(prev => ({
-          ...prev,
-          match: {
-            ...prev.match,
-            ...payload.matchPatch,
-            players: payload.roster?.players ?? prev.match.players,
-            rosterStatus: payload.roster?.rosterStatus ?? prev.match.rosterStatus,
-            rosterError: payload.roster?.rosterError ?? prev.match.rosterError,
-          },
-        }))
+        if (cancelled) return
+
+        if (payload.matchPatch) {
+          setRoom(prev => ({
+            ...prev,
+            match: {
+              ...prev.match,
+              ...payload.matchPatch,
+              players: payload.roster?.players ?? prev.match.players,
+              rosterStatus: payload.roster?.rosterStatus ?? prev.match.rosterStatus,
+              rosterError: payload.roster?.rosterError ?? prev.match.rosterError,
+            },
+          }))
+        }
+
+        // Auto-resolve tracked legs for the current user's slip
+        const livePlayers = payload.players
+        if (livePlayers && livePlayers.length > 0) {
+          const isFinal = payload.matchPatch?.time === -1
+          const currentMembers = membersRef.current
+          const currentSlips = slipsRef.current
+          const myMember = currentMembers.find(m => m.user_id === myUserIdRef.current)
+          if (myMember) {
+            const mySlip = currentSlips.find(s => s.member_id === myMember.id)
+            if (mySlip) {
+              const { legs: resolvedLegs, changed } = resolveTrackedLegs(mySlip.legs, livePlayers, isFinal ?? false)
+              if (changed) {
+                const supabase = createClient()
+                await supabase
+                  .from('slips')
+                  .update({ legs: resolvedLegs, updated_at: new Date().toISOString() })
+                  .eq('id', mySlip.id)
+              }
+            }
+          }
+        }
       } catch {
         // Keep the previous match state if polling fails.
       }
@@ -281,6 +317,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
         onAddSlip={() => setView('upload')}
         onSettle={handleSettle}
         onLegToggle={handleLegToggle}
+        onLeave={() => router.push('/')}
         settling={settling}
       />
     )

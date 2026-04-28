@@ -11,7 +11,7 @@ import type { Game } from '@/types'
 
 type Screen = 'join' | 'pick-game'
 
-export default function HomeClient() {
+export default function HomeClient({ initialCode }: { initialCode?: string }) {
   const router = useRouter()
   const [screen, setScreen] = useState<Screen>('join')
   const [defaultName] = useState(() => getStoredName())
@@ -145,6 +145,7 @@ export default function HomeClient() {
   return (
     <JoinCreate
       defaultName={defaultName}
+      initialCode={initialCode}
       onCreate={handleCreate}
       onJoin={handleJoin}
     />

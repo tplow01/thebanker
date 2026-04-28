@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { C, SF } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
 import type { Room, Member } from '@/types'
@@ -30,12 +31,14 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
   const canStart = members.length >= 2
   const isHost = room.host_user_id === myUserId
   const match = room.match
+  const [leaveOpen, setLeaveOpen] = useState(false)
 
   const handleShare = () => {
+    const url = `${window.location.origin}/?code=${room.code}`
     if (navigator.share) {
-      navigator.share({ title: 'Join my Banker room', text: `Use code ${room.code} to join!` })
+      void navigator.share({ title: 'Join my Banker room', url })
     } else {
-      navigator.clipboard?.writeText(room.code)
+      void navigator.clipboard?.writeText(url)
     }
   }
 
@@ -233,7 +236,7 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
       }}>
         <div style={{ display: 'flex', gap: 8 }}>
           <button
-            onClick={onCancel}
+            onClick={() => setLeaveOpen(true)}
             style={{
               flex: 1,
               padding: '13px 0',
@@ -249,7 +252,7 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
               textTransform: 'uppercase',
             }}
           >
-            CANCEL
+            LEAVE
           </button>
           <button
             onClick={onAddSlip}
@@ -303,6 +306,83 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
         )}
       </div>
 
+      {/* Leave confirmation */}
+      {leaveOpen && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.6)',
+            zIndex: 300,
+            display: 'flex',
+            alignItems: 'flex-end',
+          }}
+          onClick={() => setLeaveOpen(false)}
+        >
+          <div
+            style={{
+              width: '100%',
+              background: C.surface,
+              borderTop: `1px solid ${C.border}`,
+              borderRadius: '8px 8px 0 0',
+              padding: 24,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 12,
+            }}
+            onClick={e => e.stopPropagation()}
+          >
+            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white }}>
+              Leave lobby?
+            </span>
+            <span style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt, lineHeight: 1.5 }}>
+              You can rejoin with code <strong style={{ color: C.white }}>{room.code}</strong> if you change your mind.
+            </span>
+            <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+              <button
+                type="button"
+                onClick={() => setLeaveOpen(false)}
+                style={{
+                  flex: 1,
+                  padding: '14px 0',
+                  background: 'transparent',
+                  border: `1px solid ${C.border}`,
+                  borderRadius: 4,
+                  cursor: 'pointer',
+                  fontFamily: SF,
+                  fontWeight: 700,
+                  fontSize: 12,
+                  letterSpacing: '0.8px',
+                  color: C.mutedAlt,
+                  textTransform: 'uppercase',
+                }}
+              >
+                Stay in
+              </button>
+              <button
+                type="button"
+                onClick={onCancel}
+                style={{
+                  flex: 1,
+                  padding: '14px 0',
+                  background: C.red,
+                  border: 'none',
+                  borderRadius: 4,
+                  cursor: 'pointer',
+                  fontFamily: SF,
+                  fontWeight: 700,
+                  fontSize: 12,
+                  letterSpacing: '0.8px',
+                  color: '#1a0000',
+                  textTransform: 'uppercase',
+                }}
+              >
+                Leave
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

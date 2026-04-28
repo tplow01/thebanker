@@ -1,9 +1,14 @@
 import HomeClient from '@/components/HomeClient'
 
-export default function Home() {
+interface Props {
+  searchParams: Promise<{ code?: string }>
+}
+
+export default async function Home({ searchParams }: Props) {
+  const { code } = await searchParams
   return (
     <div style={{ maxWidth: 430, margin: '0 auto', minHeight: '100vh' }}>
-      <HomeClient />
+      <HomeClient initialCode={code} />
     </div>
   )
 }
