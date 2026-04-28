@@ -46,6 +46,53 @@ type OcrSpaceResponse = {
 }
 
 
+async function parseImageWithLlamaParse(base64: string, mediaType: SupportedMediaType): Promise<string> {
+  const apiKey = process.env.LLAMA_CLOUD_API_KEY
+  if (!apiKey) throw new Error('Missing LLAMA_CLOUD_API_KEY')
+
+  const buffer = Buffer.from(base64, 'base64')
+  const ext = mediaType.split('/')[1] ?? 'jpg'
+  const blob = new Blob([buffer], { type: mediaType })
+  const uploadForm = new FormData()
+  uploadForm.set('file', blob, `slip.${ext}`)
+
+  const uploadRes = await fetch('https://api.cloud.llamaindex.ai/api/v1/parsing/upload', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${apiKey}` },
+    body: uploadForm,
+  })
+  if (!uploadRes.ok) throw new Error(`LlamaParse upload failed: ${uploadRes.status}`)
+
+  const { id } = (await uploadRes.json()) as { id: string }
+
+  const resultUrl = `https://api.cloud.llamaindex.ai/api/v1/parsing/job/${id}/result/text`
+  for (let attempt = 0; attempt < 8; attempt++) {
+    if (attempt > 0) await new Promise<void>((r) => setTimeout(r, 2000))
+
+    const resultRes = await fetch(resultUrl, {
+      headers: { Authorization: `Bearer ${apiKey}` },
+    })
+
+    if (resultRes.ok) {
+      const contentType = resultRes.headers.get('content-type') ?? ''
+      if (contentType.includes('application/json')) {
+        const data = (await resultRes.json()) as { text?: string; pages?: { text: string }[] }
+        const text = data.text ?? (data.pages ?? []).map((p) => p.text).join('\n')
+        if (text.trim()) return text
+      } else {
+        const text = await resultRes.text()
+        if (text.trim()) return text
+      }
+    }
+
+    if (resultRes.status !== 202 && !resultRes.ok) {
+      throw new Error(`LlamaParse result failed: ${resultRes.status}`)
+    }
+  }
+
+  throw new Error('LlamaParse timed out')
+}
+
 async function parseImageWithOcrSpace(base64: string, mediaType: SupportedMediaType): Promise<string> {
   const apiKey = process.env.OCR_SPACE_API_KEY || process.env.OCRSPACE_API_KEY || 'helloworld'
   const body = new FormData()
@@ -99,14 +146,25 @@ export async function POST(request: Request) {
       sportsbookHint: process.env.SLIP_PRIMARY_SPORTSBOOK ?? null,
       enableExtendedMarkets: process.env.SLIP_ENABLE_EXTENDED_MARKETS !== 'false',
     }
-    const ocrText = await parseImageWithOcrSpace(base64, mediaType)
+
+    let ocrText: string
+    let ocrProvider: string
+    try {
+      ocrText = await parseImageWithLlamaParse(base64, mediaType)
+      ocrProvider = 'llama-parse'
+    } catch (llamaErr) {
+      console.warn('LlamaParse failed, falling back to OCR.space:', llamaErr)
+      ocrText = await parseImageWithOcrSpace(base64, mediaType)
+      ocrProvider = 'ocr-space'
+    }
+
     const quality = analyzeOcrTextQuality(ocrText, parseOptions)
     if (!quality.ok) {
       return Response.json(
         {
           error: quality.reason,
           legs: [],
-          ocrProvider: 'ocr-space',
+          ocrProvider,
           diagnostics: {
             reason: quality.reason,
             confidence: quality.confidence,
@@ -126,7 +184,7 @@ export async function POST(request: Request) {
         {
           error: 'No bet legs found on this slip',
           legs: [],
-          ocrProvider: 'ocr-space',
+          ocrProvider,
           diagnostics: parsed.diagnostics,
         },
         { status: 422 }
@@ -135,7 +193,7 @@ export async function POST(request: Request) {
 
     return Response.json({
       ...finalizeSlip(parsed),
-      ocrProvider: 'ocr-space',
+      ocrProvider,
     })
   } catch (err) {
     console.error('parse-slip error:', err)

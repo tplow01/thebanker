@@ -361,6 +361,32 @@ export function getRosterFromLineups(
   }
 }
 
+// ─── Team form ───────────────────────────────────────────────────────────────
+
+export async function fetchCompetitorForm(competitorId: string, limit = 5): Promise<string> {
+  try {
+    const data = await fetchSportradar<{ summaries?: SportradarSummary[] }>(
+      `/competitors/${encodeURIComponent(competitorId)}/summaries.json`
+    )
+    const closed = (data.summaries ?? [])
+      .filter((s) => s.sport_event_status.status === 'closed')
+      .slice(0, limit)
+
+    return closed
+      .map((s) => {
+        const isHome = s.sport_event.competitors.find((c) => c.qualifier === 'home')?.id === competitorId
+        const hs = s.sport_event_status.home_score
+        const as_ = s.sport_event_status.away_score
+        if (hs === as_) return 'D'
+        if (isHome) return hs > as_ ? 'W' : 'L'
+        return as_ > hs ? 'W' : 'L'
+      })
+      .join('')
+  } catch {
+    return ''
+  }
+}
+
 // ─── Roster ───────────────────────────────────────────────────────────────────
 
 export function getRosterFromSummary(

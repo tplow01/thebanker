@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { C, SF } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
 import type { Room, Member } from '@/types'
@@ -21,10 +21,16 @@ function formatKickoff(startDate?: string): string {
   const now = new Date()
   const tomorrow = new Date(now)
   tomorrow.setDate(now.getDate() + 1)
-  const t = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' })
-  if (date.toDateString() === now.toDateString()) return `Today · ${t} ET`
-  if (date.toDateString() === tomorrow.toDateString()) return `Tomorrow · ${t} ET`
-  return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/New_York' }) + ` · ${t} ET`
+  const t = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+  if (date.toDateString() === now.toDateString()) return `Today · ${t}`
+  if (date.toDateString() === tomorrow.toDateString()) return `Tomorrow · ${t}`
+  return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ` · ${t}`
+}
+
+function formLetterColor(letter: string, colors: { lime: string; mutedAlt: string; red: string }): string {
+  if (letter === 'W') return colors.lime
+  if (letter === 'L') return colors.red
+  return colors.mutedAlt
 }
 
 export default function Pregame({ room, members, myUserId, onStartSession, onCancel, onAddSlip, starting }: PregameProps) {
@@ -32,6 +38,32 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
   const isHost = room.host_user_id === myUserId
   const match = room.match
   const [leaveOpen, setLeaveOpen] = useState(false)
+  const [homeForm, setHomeForm] = useState('')
+  const [awayForm, setAwayForm] = useState('')
+
+  useEffect(() => {
+    const homeId = match.homeProviderId
+    const awayId = match.awayProviderId
+    if (!homeId || !awayId) return
+    let cancelled = false
+    void fetch(`/api/match-form?homeId=${encodeURIComponent(homeId)}&awayId=${encodeURIComponent(awayId)}`)
+      .then(r => r.ok ? r.json() : null)
+      .then((data: { homeForm?: string; awayForm?: string } | null) => {
+        if (!cancelled && data) {
+          setHomeForm(data.homeForm ?? '')
+          setAwayForm(data.awayForm ?? '')
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          console.warn('Failed to load team form:', err)
+        }
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [match.homeProviderId, match.awayProviderId])
 
   const handleShare = () => {
     const url = `${window.location.origin}/?code=${room.code}`
@@ -79,6 +111,13 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
             <div style={{ flex: 1 }}>
               <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: C.white, lineHeight: 1.1 }}>{match.homeCode}</div>
               <div style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, marginTop: 3 }}>{match.homeName}</div>
+              {homeForm && (
+                <div style={{ display: 'flex', gap: 4, marginTop: 6 }}>
+                  {homeForm.split('').map((letter, i) => (
+                    <span key={i} style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, color: formLetterColor(letter, C) }}>{letter}</span>
+                  ))}
+                </div>
+              )}
             </div>
             <div style={{ padding: '3px 12px', flexShrink: 0 }}>
               <span style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>vs</span>
@@ -86,6 +125,13 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
             <div style={{ flex: 1, textAlign: 'right' }}>
               <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: C.white, lineHeight: 1.1 }}>{match.awayCode}</div>
               <div style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, marginTop: 3 }}>{match.awayName}</div>
+              {awayForm && (
+                <div style={{ display: 'flex', gap: 4, marginTop: 6, justifyContent: 'flex-end' }}>
+                  {awayForm.split('').map((letter, i) => (
+                    <span key={i} style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, color: formLetterColor(letter, C) }}>{letter}</span>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>
