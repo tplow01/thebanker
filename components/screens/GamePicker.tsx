@@ -10,7 +10,7 @@ interface GamePickerProps {
   onBack: () => void
 }
 
-type DayFilter = 'All' | 'Today' | 'Tomorrow'
+type DayFilter = 'All' | 'Today'
 
 function getDayLabel(game: Game): 'Today' | 'Tomorrow' | 'Later' {
   if (game.live) return 'Today'
@@ -75,7 +75,6 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
 
   const filtered = games.filter(g => {
     if (activeDay === 'Today' && getDayLabel(g) !== 'Today') return false
-    if (activeDay === 'Tomorrow' && getDayLabel(g) !== 'Tomorrow') return false
     if (activeCompetitions.size > 0 && !activeCompetitions.has(g.competition)) return false
     if (!search) return true
     return [g.competition, g.homeName, g.awayName, g.homeCode, g.awayCode].some(s =>
@@ -150,7 +149,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
             <Label style={{ flexShrink: 0 }}>PICK A GAME</Label>
             <div style={{ flex: 1, height: 1, background: C.border }} />
             <div style={{ display: 'flex', gap: 5 }}>
-              {(['All', 'Today', 'Tomorrow'] as const).map(day => {
+              {(['All', 'Today'] as const).map(day => {
                 const active = activeDay === day
                 return (
                   <button
@@ -471,7 +470,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
             <div style={{ padding: '20px 20px 0' }}>
               <Label style={{ display: 'block', marginBottom: 10 }}>DATE</Label>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {(['All', 'Today', 'Tomorrow'] as const).map(day => {
+                {(['All', 'Today'] as const).map(day => {
                   const active = activeDay === day
                   return (
                     <button
