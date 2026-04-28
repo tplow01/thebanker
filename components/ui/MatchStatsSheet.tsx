@@ -57,8 +57,6 @@ function getBarWidth(value: number | null, total: number): string {
 
 export default function MatchStatsSheet({ match, open, onClose }: MatchStatsSheetProps) {
   if (!open) return null
-  const homePlayers = (match.players ?? []).filter(player => player.teamSide === 'home').slice(0, 8)
-  const awayPlayers = (match.players ?? []).filter(player => player.teamSide === 'away').slice(0, 8)
   const statsMap = new Map(
     match.stats.map(([label, value]) => [normalizeStatKey(label), value])
   )
@@ -289,40 +287,6 @@ export default function MatchStatsSheet({ match, open, onClose }: MatchStatsShee
           </div>
         </div>
 
-        <div
-          style={{
-            marginTop: 18,
-            background: '#171717',
-            border: `1px dashed ${C.borderAccent}`,
-            borderRadius: 4,
-            padding: 17,
-          }}
-        >
-          <Label style={{ color: C.lime, display: 'block', marginBottom: 8 }}>Player Tracking</Label>
-          {(match.players?.length ?? 0) > 0 ? (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              {[
-                { code: match.homeCode, players: homePlayers },
-                { code: match.awayCode, players: awayPlayers },
-              ].map(team => (
-                <div key={team.code}>
-                  <Label style={{ display: 'block', marginBottom: 8 }}>{team.code} players</Label>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    {team.players.map(player => (
-                      <span key={`${player.teamSide}-${player.id}`} style={{ fontFamily: SF, fontSize: 12, color: C.text }}>
-                        {player.name}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p style={{ fontFamily: SF, fontSize: 13, lineHeight: 1.5, color: C.mutedAlt, margin: 0 }}>
-              {match.rosterError ?? 'Player rosters are not available yet for this match. Team picks can still be tracked.'}
-            </p>
-          )}
-        </div>
         </div>
         </div>
       </div>
