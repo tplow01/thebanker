@@ -45,14 +45,22 @@ type OcrSpaceResponse = {
   }>
 }
 
+function readKey(name: string): string {
+  return process.env[name]?.trim().replace(/^['"]|['"]$/g, '') ?? ''
+}
+
+async function base64ToBlob(base64: string, mediaType: SupportedMediaType): Promise<Blob> {
+  const res = await fetch(`data:${mediaType};base64,${base64}`)
+  if (!res.ok) throw new Error('Invalid base64 image')
+  return res.blob()
+}
 
 async function parseImageWithLlamaParse(base64: string, mediaType: SupportedMediaType): Promise<string> {
-  const apiKey = process.env.LLAMA_CLOUD_API_KEY
+  const apiKey = readKey('LLAMA_CLOUD_API_KEY')
   if (!apiKey) throw new Error('Missing LLAMA_CLOUD_API_KEY')
 
-  const buffer = Buffer.from(base64, 'base64')
   const ext = mediaType.split('/')[1] ?? 'jpg'
-  const blob = new Blob([buffer], { type: mediaType })
+  const blob = await base64ToBlob(base64, mediaType)
   const uploadForm = new FormData()
   uploadForm.set('file', blob, `slip.${ext}`)
 
@@ -63,11 +71,13 @@ async function parseImageWithLlamaParse(base64: string, mediaType: SupportedMedi
   })
   if (!uploadRes.ok) throw new Error(`LlamaParse upload failed: ${uploadRes.status}`)
 
-  const { id } = (await uploadRes.json()) as { id: string }
+  const uploadJson = (await uploadRes.json()) as { id?: string; job_id?: string }
+  const id = uploadJson.id ?? uploadJson.job_id
+  if (!id) throw new Error('LlamaParse upload did not return a job id')
 
   const resultUrl = `https://api.cloud.llamaindex.ai/api/v1/parsing/job/${id}/result/text`
-  for (let attempt = 0; attempt < 8; attempt++) {
-    if (attempt > 0) await new Promise<void>((r) => setTimeout(r, 2000))
+  for (let attempt = 0; attempt < 12; attempt++) {
+    if (attempt > 0) await new Promise<void>((r) => setTimeout(r, 1200))
 
     const resultRes = await fetch(resultUrl, {
       headers: { Authorization: `Bearer ${apiKey}` },
@@ -85,7 +95,7 @@ async function parseImageWithLlamaParse(base64: string, mediaType: SupportedMedi
       }
     }
 
-    if (resultRes.status !== 202 && !resultRes.ok) {
+    if (resultRes.status !== 202 && resultRes.status !== 404 && !resultRes.ok) {
       throw new Error(`LlamaParse result failed: ${resultRes.status}`)
     }
   }
@@ -94,7 +104,7 @@ async function parseImageWithLlamaParse(base64: string, mediaType: SupportedMedi
 }
 
 async function parseImageWithOcrSpace(base64: string, mediaType: SupportedMediaType): Promise<string> {
-  const apiKey = process.env.OCR_SPACE_API_KEY || process.env.OCRSPACE_API_KEY || 'helloworld'
+  const apiKey = readKey('OCR_SPACE_API_KEY') || readKey('OCRSPACE_API_KEY') || 'helloworld'
   const body = new FormData()
   body.set('base64Image', `data:${mediaType};base64,${base64}`)
   body.set('language', 'eng')
@@ -153,7 +163,7 @@ export async function POST(request: Request) {
       ocrText = await parseImageWithLlamaParse(base64, mediaType)
       ocrProvider = 'llama-parse'
     } catch (llamaErr) {
-      console.warn('LlamaParse failed, falling back to OCR.space:', llamaErr)
+      console.warn('LlamaParse failed; falling back to OCR.space')
       ocrText = await parseImageWithOcrSpace(base64, mediaType)
       ocrProvider = 'ocr-space'
     }

@@ -71,39 +71,57 @@ export const EUROPEAN_SOCCER_SPORTS = [
 ] as const
 
 const BASE_URL = 'https://parlay-api.com'
+const ODDS_CACHE_TTL_MS = 60_000
+const oddsCache = new Map<string, { expiresAt: number; data: ParlayOddsEvent[] }>()
 
 function getApiKey(): string {
-  const apiKey = process.env.PARLAY_API_KEY
+  const apiKey = process.env.PARLAY_API_KEY?.trim().replace(/^['"]|['"]$/g, '')
   if (!apiKey) throw new Error('Missing PARLAY_API_KEY')
   return apiKey
 }
 
 export async function fetchParlay<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE_URL}${path}`, {
-    ...init,
-    headers: {
-      'X-API-Key': getApiKey(),
-      Accept: 'application/json',
-      ...init?.headers,
-    },
-    next: { revalidate: 60 },
-  })
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 8000)
+  let res: Response
+  try {
+    res = await fetch(`${BASE_URL}${path}`, {
+      ...init,
+      headers: {
+        'X-API-Key': getApiKey(),
+        Accept: 'application/json',
+        ...init?.headers,
+      },
+      next: { revalidate: 60 },
+      signal: init?.signal ?? controller.signal,
+    })
+  } finally {
+    clearTimeout(timeout)
+  }
 
   if (!res.ok) {
-    throw new Error(`Parlay API request failed: ${res.status}`)
+    const body = await res.text().catch(() => '')
+    throw new Error(`Parlay API request failed: ${res.status}${body ? ` ${body.slice(0, 180)}` : ''}`)
   }
 
   return res.json() as Promise<T>
 }
 
 export async function fetchParlayOdds(sportKey: string): Promise<ParlayOddsEvent[]> {
+  const cached = oddsCache.get(sportKey)
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.data
+  }
+
   const params = new URLSearchParams({
     regions: 'eu',
     markets: 'h2h,spreads,totals',
     oddsFormat: 'american',
   })
 
-  return fetchParlay<ParlayOddsEvent[]>(`/v1/sports/${sportKey}/odds?${params}`)
+  const data = await fetchParlay<ParlayOddsEvent[]>(`/v1/sports/${sportKey}/odds?${params}`)
+  oddsCache.set(sportKey, { data, expiresAt: Date.now() + ODDS_CACHE_TTL_MS })
+  return data
 }
 
 export async function fetchParlayProps(options: {
