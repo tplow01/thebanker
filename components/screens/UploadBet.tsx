@@ -1281,6 +1281,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
           padding: '16px 24px',
         }}
       >
+        <div style={{ maxWidth: 430, margin: '0 auto' }}>
         <button
           onClick={handleSubmit}
           disabled={!canSubmit || submitting}
@@ -1302,6 +1303,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
         >
           {submitting ? 'SUBMITTING...' : 'SUBMIT SLIP'}
         </button>
+        </div>
       </div>
     </div>
   )

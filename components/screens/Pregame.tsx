@@ -315,13 +315,16 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
             background: 'rgba(0,0,0,0.6)',
             zIndex: 300,
             display: 'flex',
-            alignItems: 'flex-end',
+            flexDirection: 'column',
+            justifyContent: 'flex-end',
+            alignItems: 'center',
           }}
           onClick={() => setLeaveOpen(false)}
         >
           <div
             style={{
               width: '100%',
+              maxWidth: 430,
               background: C.surface,
               borderTop: `1px solid ${C.border}`,
               borderRadius: '8px 8px 0 0',

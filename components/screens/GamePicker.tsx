@@ -68,7 +68,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
         <div style={{ height: 56, display: 'flex', alignItems: 'center', padding: '0 16px', borderBottom: `1px solid ${C.border}` }}>
           <button
             onClick={onBack}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.white, fontSize: 20, padding: '8px 8px 8px 0' }}
+            style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.white, fontSize: 20, padding: '12px 12px 12px 0', lineHeight: 1 }}
           >
             ←
           </button>
@@ -126,7 +126,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                     key={day}
                     onClick={() => setActiveDay(day)}
                     style={{
-                      padding: '4px 10px',
+                      padding: '8px 12px',
                       borderRadius: 20,
                       border: `1px solid ${active ? C.lime : C.border}`,
                       background: active ? C.limeDarker : 'transparent',
@@ -145,7 +145,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
               })}
               <button
                 style={{
-                  padding: '4px 10px',
+                  padding: '8px 12px',
                   borderRadius: 20,
                   border: `1px solid ${C.border}`,
                   background: 'transparent',

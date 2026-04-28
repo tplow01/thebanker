@@ -29,10 +29,13 @@ function StatCell({ label, value }: { label: string; value: string }) {
           display: 'block',
           fontFamily: SF,
           fontWeight: 500,
-          fontSize: 14,
+          fontSize: 12,
           color: C.white,
-          letterSpacing: '0.56px',
-          lineHeight: '16.8px',
+          letterSpacing: '0.4px',
+          lineHeight: '15px',
+          whiteSpace: 'nowrap',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
         }}
       >
         {value}
@@ -142,7 +145,7 @@ export default function LiveGameCard({ match, onOpenStats }: LiveGameCardProps) 
           }}
         >
           <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 32, color: C.white, lineHeight: 1.2 }}>
+            <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 32, color: C.white, lineHeight: 1.2, overflow: 'hidden', whiteSpace: 'nowrap' }}>
               {match.homeCode}
             </div>
             <div
@@ -167,25 +170,25 @@ export default function LiveGameCard({ match, onOpenStats }: LiveGameCardProps) 
               background: C.card,
               border: `1px solid ${C.borderAccent}`,
               borderRadius: 4,
-              padding: '5px 25px',
+              padding: '5px 16px',
               display: 'flex',
               alignItems: 'center',
-              gap: 8,
-              minWidth: 149,
+              gap: 6,
+              flexShrink: 0,
               justifyContent: 'center',
             }}
           >
-            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 48, lineHeight: '52.8px', color: C.white, letterSpacing: '-0.96px' }}>
+            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 40, lineHeight: '44px', color: C.white, letterSpacing: '-0.96px' }}>
               {match.homeScore}
             </span>
-            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.mutedAlt, lineHeight: '28.8px' }}>-</span>
-            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 48, lineHeight: '52.8px', color: C.white, letterSpacing: '-0.96px' }}>
+            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: C.mutedAlt, lineHeight: '28px' }}>-</span>
+            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 40, lineHeight: '44px', color: C.white, letterSpacing: '-0.96px' }}>
               {match.awayScore}
             </span>
           </div>
 
           <div style={{ minWidth: 0, flex: 1, textAlign: 'right' }}>
-            <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 32, color: C.white, lineHeight: 1.2 }}>
+            <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 32, color: C.white, lineHeight: 1.2, overflow: 'hidden', whiteSpace: 'nowrap' }}>
               {match.awayCode}
             </div>
             <div

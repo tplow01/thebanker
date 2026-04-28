@@ -98,7 +98,9 @@ export default function MatchStatsSheet({ match, open, onClose }: MatchStatsShee
           zIndex: 200,
           background: 'rgba(0,0,0,0.62)',
           display: 'flex',
-          alignItems: 'flex-end',
+          flexDirection: 'column',
+          justifyContent: 'flex-end',
+          alignItems: 'center',
           animation: 'match-stats-backdrop-in 160ms ease-out',
         }}
       >
@@ -109,6 +111,7 @@ export default function MatchStatsSheet({ match, open, onClose }: MatchStatsShee
           onClick={(event) => event.stopPropagation()}
           style={{
             width: '100%',
+            maxWidth: 430,
             maxHeight: '82vh',
             overflowY: 'auto',
             background: C.bg,

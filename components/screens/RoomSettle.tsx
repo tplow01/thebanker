@@ -219,6 +219,7 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
           padding: '16px 24px',
         }}
       >
+        <div style={{ maxWidth: 430, margin: '0 auto' }}>
         <div style={{ display: 'flex', gap: 8 }}>
           <button
             onClick={onGoHome}
@@ -258,6 +259,7 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
           >
             SHARE ROOM
           </button>
+        </div>
         </div>
       </div>
     </div>

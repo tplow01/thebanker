@@ -177,7 +177,7 @@ export default function RoomHome({
             background: C.surface2,
             border: `1px solid ${C.border}`,
             borderRadius: 4,
-            padding: '6px 10px',
+            padding: '10px 12px',
             cursor: 'pointer',
             whiteSpace: 'nowrap',
           }}
@@ -216,7 +216,7 @@ export default function RoomHome({
               background: 'transparent',
               border: `1px solid ${C.border}`,
               borderRadius: 4,
-              padding: '6px 10px',
+              padding: '10px 12px',
               cursor: 'pointer',
               fontFamily: SF,
               fontSize: 10,
@@ -488,13 +488,16 @@ export default function RoomHome({
             background: 'rgba(0,0,0,0.6)',
             zIndex: 300,
             display: 'flex',
-            alignItems: 'flex-end',
+            flexDirection: 'column',
+            justifyContent: 'flex-end',
+            alignItems: 'center',
           }}
           onClick={() => setLeaveOpen(false)}
         >
           <div
             style={{
               width: '100%',
+              maxWidth: 430,
               background: C.surface,
               borderTop: `1px solid ${C.border}`,
               borderRadius: '8px 8px 0 0',
