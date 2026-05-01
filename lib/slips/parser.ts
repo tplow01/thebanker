@@ -48,7 +48,7 @@ export type SlipParserOptions = {
   enableExtendedMarkets?: boolean
 }
 
-type OddsFormat = 'american' | 'fractional' | 'none'
+type OddsFormat = 'american' | 'fractional' | 'decimal' | 'none'
 
 function compactText(value: string): string {
   return value.replace(/\s+/g, ' ').trim()
@@ -123,6 +123,13 @@ function detectBetType(text: string): 'parlay' | 'single' | 'teaser' | 'round ro
   if (source.includes('same game parlay') || source.includes('parlay')) return 'parlay'
   if (source.includes('round robin')) return 'round robin'
   if (source.includes('teaser')) return 'teaser'
+  // UK equivalents
+  if (
+    source.includes('acca') ||
+    source.includes('accumulator') ||
+    source.includes('bet builder') ||
+    /\b(double|treble|fourfold|fivefold|sixfold|sevenfold|eightfold)\b/.test(source)
+  ) return 'parlay'
   return 'single'
 }
 
@@ -148,14 +155,27 @@ function getOddsFromText(text: string, format: OddsFormat): string | null {
   const american = text.match(/[+-]\d{2,4}/g)
   if (american?.length) return american[american.length - 1]
 
+  if (format === 'decimal') {
+    // Match decimal odds >= 1.01 with 2 decimal places — avoids .5 targets (1.5, 2.5)
+    const decimal = text.match(/\b([1-9]\d*\.\d{2})\b/g)
+    if (decimal?.length) return decimal[decimal.length - 1]
+  }
+
   if (format === 'none') return 'N/A'
   return null
 }
+
+const DECIMAL_ODDS_SPORTSBOOKS = new Set([
+  'Bet365', 'Sky Bet', 'William Hill', 'Betfair', 'Ladbrokes',
+  'Coral', 'Betway', 'Unibet', '888Sport', 'Betfred', 'Bwin',
+  'BoyleSports', 'BetVictor',
+])
 
 function getOddsFormat(text: string, sportsbook: string): OddsFormat {
   if (sportsbook === 'PrizePicks') return 'none'
   if (sportsbook === 'PaddyPower') return 'fractional'
   if (/\b\d+(?:\.\d+)?\/\d+\b/.test(text)) return 'fractional'
+  if (DECIMAL_ODDS_SPORTSBOOKS.has(sportsbook) || /\b[1-9]\d*\.\d{2}\b/.test(text)) return 'decimal'
   return 'american'
 }
 
