@@ -24,18 +24,19 @@ export function storeName(name: string): void {
   localStorage.setItem('banker_name', name)
 }
 
-// Converts any odds format to a decimal multiplier (total payout per $1 staked).
+// ─── Odds conversion core ─────────────────────────────────────────────────────
+// All three formats share the same implied probability — they're just different
+// presentations of the same number.
 //
-//   American:  -150 → bet $150 to win $100  → multiplier 1.667
-//              +300 → win $300 on a $100 bet → multiplier 4.0
-//   Decimal:   3.00 → $1 returns $3 total    → multiplier 3.0
-//   Fractional: 4/1 → win $4 per $1 staked   → multiplier 5.0
-//               1/2 → win $1 per $2 staked   → multiplier 1.5
-function parseDecimalFromOdds(odds: string): number {
+//   American:   +300 → multiplier 4.0  |  -150 → multiplier 1.667
+//   Decimal:    3.00 → multiplier 3.0  |  1.50 → multiplier 1.5
+//   Fractional: 4/1  → multiplier 5.0  |  1/2  → multiplier 1.5
+
+function oddsToMultiplier(odds: string): number {
   const normalized = odds.trim()
   if (!normalized || /^n\/a$/i.test(normalized)) return 1
 
-  // Fractional odds — must check before decimal parse to catch e.g. "5/2"
+  // Fractional — check before decimal to catch "5/2"
   const fractionalMatch = normalized.match(/^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/)
   if (fractionalMatch) {
     const num = Number.parseFloat(fractionalMatch[1])
@@ -43,32 +44,75 @@ function parseDecimalFromOdds(odds: string): number {
     if (Number.isFinite(num) && Number.isFinite(den) && den > 0) return num / den + 1
   }
 
-  // American (moneyline) — signed or unsigned integer ≥ 100
-  // Signed:   +300 → 300/100 + 1 = 4.0    |  -150 → 100/150 + 1 ≈ 1.667
-  // Unsigned: 300  → treated as +300       |  unsigned negatives don't exist
+  // American — signed or unsigned integer ≥ 100
   const americanSigned = normalized.match(/^([+-])(\d{2,6})$/)
   if (americanSigned) {
     const n = Number.parseInt(normalized, 10)
-    if (Number.isFinite(n) && n !== 0) {
-      return n > 0 ? n / 100 + 1 : 100 / Math.abs(n) + 1
-    }
+    if (Number.isFinite(n) && n !== 0) return n > 0 ? n / 100 + 1 : 100 / Math.abs(n) + 1
   }
-  // Bare positive integer ≥ 100 with no decimal point — treat as American positive
   if (/^\d{3,6}$/.test(normalized)) {
     const n = Number.parseInt(normalized, 10)
     if (n >= 100) return n / 100 + 1
   }
 
-  // Decimal odds — total payout per unit staked, already a multiplier
+  // Decimal — total payout per unit staked
   const decimal = Number.parseFloat(normalized)
   if (Number.isFinite(decimal) && decimal >= 1.01) return decimal
 
   return 1
 }
 
+function gcd(a: number, b: number): number {
+  return b === 0 ? a : gcd(b, a % b)
+}
+
+function multiplierToAmerican(multiplier: number): string {
+  if (multiplier <= 1) return '-10000'
+  if (multiplier >= 2) return `+${Math.round((multiplier - 1) * 100)}`
+  return `${Math.round(-100 / (multiplier - 1))}`
+}
+
+function multiplierToFractional(multiplier: number): string {
+  if (multiplier <= 1) return '0/1'
+  const profit = multiplier - 1
+  const scale = 100
+  const num = Math.round(profit * scale)
+  const den = scale
+  const g = gcd(num, den)
+  return `${num / g}/${den / g}`
+}
+
+function multiplierToDecimal(multiplier: number): string {
+  return multiplier.toFixed(2)
+}
+
+// ─── Public utilities ─────────────────────────────────────────────────────────
+
+export type OddsDisplayFormat = 'american' | 'decimal' | 'fractional'
+
+/** Convert any odds string to a different display format. */
+export function convertOdds(odds: string, to: OddsDisplayFormat): string {
+  const m = oddsToMultiplier(odds)
+  if (to === 'american') return multiplierToAmerican(m)
+  if (to === 'fractional') return multiplierToFractional(m)
+  return multiplierToDecimal(m)
+}
+
+/** Implied probability as a percentage (0–100), before vig. */
+export function impliedProbability(odds: string): number {
+  const m = oddsToMultiplier(odds)
+  if (m <= 1) return 100
+  return Math.round((1 / m) * 1000) / 10
+}
+
+/** Total payout (stake + profit) for a given wager across all legs. */
+export function calcPayout(wager: number, legs: Pick<Leg, 'odds'>[]): number {
+  return wager * calcMultiplier(legs)
+}
+
 export function calcMultiplier(legs: Pick<Leg, 'odds'>[]): number {
   if (!legs.length) return 1
-  return legs.reduce((acc, l) => acc * parseDecimalFromOdds(l.odds), 1)
+  return legs.reduce((acc, l) => acc * oddsToMultiplier(l.odds), 1)
 }
 
 export function calcStatus(legs: Pick<Leg, 'status'>[]): 'active' | 'won' | 'busted' {
