@@ -23,11 +23,28 @@ type ESPNCompetitor = {
   score: string
   records?: { summary: string }[]
 }
+type ESPNMoneylineSide = { close?: { odds: string } }
+type ESPNOddsEntry = {
+  details?: string
+  overUnder?: number
+  drawOdds?: { moneyLine: number }
+  moneyline?: {
+    home?: ESPNMoneylineSide
+    away?: ESPNMoneylineSide
+    draw?: ESPNMoneylineSide
+  }
+  pointSpread?: {
+    home?: { close?: { line: string; odds: string } }
+  }
+  total?: {
+    over?: { close?: { line: string } }
+  }
+}
 type ESPNComp = {
   competitors: ESPNCompetitor[]
   venue?: { fullName: string }
   status: ESPNStatus
-  odds?: { details: string; overUnder: number }[]
+  odds?: ESPNOddsEntry[]
 }
 type ESPNEvent = { id: string; date: string; competitions: ESPNComp[] }
 type League = (typeof LEAGUES)[number]
@@ -84,16 +101,55 @@ function isLiveStatus(status: ESPNStatus): boolean {
   ].includes(status.type.name)
 }
 
+function formatMoneylineOdds(raw: string | number | undefined): string {
+  if (raw == null || raw === '') return ''
+  const n = typeof raw === 'string' ? Number(raw) : raw
+  if (!Number.isFinite(n)) return String(raw)
+  return n > 0 ? `+${n}` : String(n)
+}
+
+function getESPNOdds(comp: ESPNComp): Game['odds'] | undefined {
+  const entry = comp.odds?.[0]
+  if (!entry) return undefined
+
+  const ml = entry.moneyline
+  const homeOdds = ml?.home?.close?.odds
+  const awayOdds = ml?.away?.close?.odds
+  const drawOdds = ml?.draw?.close?.odds
+    ?? (entry.drawOdds?.moneyLine != null ? formatMoneylineOdds(entry.drawOdds.moneyLine) : undefined)
+
+  if (!homeOdds && !awayOdds) return undefined
+  return {
+    home: formatMoneylineOdds(homeOdds),
+    draw: formatMoneylineOdds(drawOdds),
+    away: formatMoneylineOdds(awayOdds),
+  }
+}
+
 function getStats(comp: ESPNComp): [string, string][] {
   const venue = (comp.venue?.fullName ?? '').slice(0, 14)
-  const odds = comp.odds?.[0]
-  if (odds?.details) {
+  const entry = comp.odds?.[0]
+
+  if (entry?.moneyline) {
+    const homeOdds = formatMoneylineOdds(entry.moneyline.home?.close?.odds)
+    const awayOdds = formatMoneylineOdds(entry.moneyline.away?.close?.odds)
+    const spreadLine = entry.pointSpread?.home?.close?.line
+    const totalLine = entry.total?.over?.close?.line?.replace(/^[ou]/i, '')
     return [
-      ['SPREAD', odds.details],
-      ['O/U', odds.overUnder != null ? String(odds.overUnder) : '—'],
+      ['ML', [homeOdds, awayOdds].filter(Boolean).join(' / ')],
+      ['SPREAD', spreadLine ?? '—'],
+      ['O/U', totalLine ?? (entry.overUnder != null ? String(entry.overUnder) : '—')],
+    ]
+  }
+
+  if (entry?.details) {
+    return [
+      ['SPREAD', entry.details],
+      ['O/U', entry.overUnder != null ? String(entry.overUnder) : '—'],
       ['VENUE', venue],
     ]
   }
+
   const home = comp.competitors.find(c => c.homeAway === 'home')
   const away = comp.competitors.find(c => c.homeAway === 'away')
   return [
@@ -234,6 +290,7 @@ async function fetchLeagueDate(sport: string, league: string, competition: strin
           homeScore: parseInt(home.score) || 0,
           awayScore: parseInt(away.score) || 0,
           stats: getStats(comp),
+          odds: getESPNOdds(comp),
           rosterStatus: 'pending',
           rosterError: null,
         }
@@ -314,7 +371,11 @@ export async function GET() {
     .flat()
     .map((game) => {
       const parlayData = getParlayData(game, oddsByCompetition.get(game.competition) ?? [])
-      return { ...game, stats: parlayData?.stats ?? game.stats, odds: parlayData?.odds }
+      return {
+        ...game,
+        stats: parlayData?.stats ?? game.stats,
+        odds: parlayData?.odds ?? game.odds, // fall back to ESPN moneyline odds
+      }
     })
     .sort((a, b) => (a.live === b.live ? 0 : a.live ? -1 : 1))
   const games = await enrichGamesWithFixtures(gamesWithOdds)

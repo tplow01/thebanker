@@ -268,7 +268,7 @@ export default function RoomHome({
           margin: '8px 24px 0',
           background: C.lime,
           borderRadius: 4,
-          padding: 17,
+          padding: 16,
           display: 'flex',
           justifyContent: 'space-between',
         }}
@@ -333,10 +333,11 @@ export default function RoomHome({
               background: C.surface2,
               border: `1px solid ${C.borderAccent}`,
               borderRadius: 4,
-              padding: 17,
+              padding: 16,
               opacity: entry.status === 'busted' ? 0.6 : 1,
               boxShadow: entry.isMe ? '0 0 15px rgba(195,244,0,0.15)' : 'none',
               overflow: 'hidden',
+              transition: 'opacity 300ms ease',
             }}
           >
             <div
@@ -462,7 +463,7 @@ export default function RoomHome({
 
             {entry.slip.sportsbook && entry.slip.sportsbook !== 'Unknown' && (
               <div style={{ marginTop: 8, display: 'flex', justifyContent: 'flex-end' }}>
-                <Label style={{ color: '#444' }}>{entry.slip.sportsbook}</Label>
+                <Label style={{ color: C.limeOutline }}>{entry.slip.sportsbook}</Label>
               </div>
             )}
           </div>
@@ -498,9 +499,10 @@ export default function RoomHome({
               letterSpacing: '0.96px',
               color: C.limeDark,
               textTransform: 'uppercase',
+              transition: 'opacity 150ms ease',
             }}
           >
-            Add Slip
+            ADD SLIP →
           </button>
         </div>
       </div>

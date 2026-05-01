@@ -487,7 +487,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
         onClick={() => phase === 'idle' && fileInputRef.current?.click()}
         style={{
           margin: '16px 24px 0',
-          background: '#1c1b1b',
+          background: C.surface,
           border: `2px dashed ${phase === 'parsing' ? C.lime : phase === 'error' ? C.red : '#393939'}`,
           borderRadius: 8,
           minHeight: 200,
@@ -523,7 +523,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
               Tap to Upload Screenshot
             </h3>
             <p style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt, margin: 0 }}>
-              AI reads DraftKings, FanDuel, BetMGM, Caesars and more
+              Reads Bet365, DraftKings, Sky Bet, FanDuel, William Hill and more
             </p>
           </div>
         )}
@@ -588,7 +588,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
         <div
           style={{
             margin: '8px 24px 0',
-            background: '#2a1515',
+            background: C.redDark,
             border: `1px solid ${C.red}`,
             borderRadius: 4,
             padding: '10px 14px',
@@ -602,7 +602,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
         <div
           style={{
             margin: '8px 24px 0',
-            background: '#0f1a00',
+            background: C.successDark,
             border: `1px solid ${C.borderAccent}`,
             borderRadius: 4,
             padding: '10px 14px',
@@ -625,7 +625,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
         <div
           style={{
             margin: '8px 24px 0',
-            background: '#171717',
+            background: C.bg,
             border: `1px solid ${C.border}`,
             borderRadius: 4,
             padding: '10px 14px',
@@ -640,13 +640,13 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
         <div
           style={{
             margin: '8px 24px 0',
-            background: '#2b220e',
+            background: C.warningDark,
             border: `1px solid #8a6b1f`,
             borderRadius: 4,
             padding: '10px 14px',
           }}
         >
-          <span style={{ fontFamily: SF, fontSize: 12, color: '#f4d17a' }}>
+          <span style={{ fontFamily: SF, fontSize: 12, color: C.warning }}>
             {needsReviewCount} parsed leg{needsReviewCount === 1 ? '' : 's'} need review. You can still submit, but double-check these picks.
           </span>
         </div>
@@ -706,7 +706,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
                 textTransform: 'uppercase',
               }}
             >
-              Close
+              CLOSE
             </button>
           </div>
           <div
@@ -1224,7 +1224,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
           {manualError && (
             <div
               style={{
-                background: '#2a1515',
+                background: C.redDark,
                 border: `1px solid ${C.red}`,
                 borderRadius: 4,
                 padding: '8px 10px',
@@ -1300,7 +1300,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
                 )
               }
               style={{
-                background: leg.status === 'hit' ? '#0f1a00' : leg.status === 'miss' ? '#2a1515' : C.surface2,
+                background: leg.status === 'hit' ? C.successDark : leg.status === 'miss' ? C.redDark : C.surface2,
                 border: `1px solid ${leg.status === 'hit' ? C.borderAccent : leg.status === 'miss' ? C.red : C.border}`,
                 borderRadius: 4,
                 padding: '4px 8px',
@@ -1366,7 +1366,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
 
       {/* Wager */}
       <div style={{ margin: '16px 24px 0' }}>
-        <Label style={{ display: 'block', marginBottom: 8 }}>WAGER AMOUNT ($) (OPTIONAL)</Label>
+        <Label style={{ display: 'block', marginBottom: 8 }}>WAGER (OPTIONAL)</Label>
         <div
           style={{
             background: C.card,
@@ -1482,40 +1482,42 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
         }}
       >
         <div style={{ maxWidth: 430, margin: '0 auto' }}>
-        {submitError && (
-          <div
+          {submitError && (
+            <div
+              style={{
+                marginBottom: 10,
+                background: C.redDark,
+                border: `1px solid ${C.red}`,
+                borderRadius: 4,
+                padding: '8px 10px',
+              }}
+            >
+              <span style={{ fontFamily: SF, fontSize: 12, color: C.red }}>{submitError}</span>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={handleSubmit}
+            disabled={!canSubmit || submitting}
             style={{
-              marginBottom: 10,
-              background: '#2a1515',
-              border: `1px solid ${C.red}`,
+              width: '100%',
+              height: 48,
+              background: canSubmit ? C.lime : C.surface2,
+              border: 'none',
               borderRadius: 4,
-              padding: '8px 10px',
+              cursor: canSubmit ? 'pointer' : 'default',
+              fontFamily: SF,
+              fontWeight: 700,
+              fontSize: 12,
+              letterSpacing: '0.96px',
+              color: canSubmit ? C.limeDark : C.mutedAlt,
+              textTransform: 'uppercase',
+              opacity: submitting ? 0.6 : 1,
+              transition: 'background 150ms ease, color 150ms ease, opacity 150ms ease',
             }}
           >
-            <span style={{ fontFamily: SF, fontSize: 12, color: C.red }}>{submitError}</span>
-          </div>
-        )}
-        <button
-          onClick={handleSubmit}
-          disabled={!canSubmit || submitting}
-          style={{
-            width: '100%',
-            height: 48,
-            background: canSubmit ? C.lime : C.surface2,
-            border: 'none',
-            borderRadius: 4,
-            cursor: canSubmit ? 'pointer' : 'default',
-            fontFamily: SF,
-            fontWeight: 700,
-            fontSize: 12,
-            letterSpacing: '0.96px',
-            color: canSubmit ? C.limeDark : C.mutedAlt,
-            textTransform: 'uppercase',
-            opacity: submitting ? 0.6 : 1,
-          }}
-        >
-          {submitting ? 'SUBMITTING...' : 'SUBMIT SLIP'}
-        </button>
+            {submitting ? 'SUBMITTING...' : 'SUBMIT SLIP →'}
+          </button>
         </div>
       </div>
     </div>

@@ -8,10 +8,15 @@ export const C = {
   lime: "#c3f400",
   limeDark: "#556d00",
   limeDarker: "#263500",
+  limeOutline: "#8e9379",
   muted: "#c8c6c5",
   mutedAlt: "#d4c9ac",
   text: "#e5e2e1",
   red: "#ffb4ab",
+  redDark: "#2a1515",
+  successDark: "#0f1a00",
+  warningDark: "#2b220e",
+  warning: "#f4d17a",
   white: "#ffffff",
 } as const
 

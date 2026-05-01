@@ -215,17 +215,8 @@ export default function LiveGameCard({ match, onOpenStats }: LiveGameCardProps) 
               <span style={{ fontFamily: SF, fontSize: 14, color: C.lime, letterSpacing: '0.56px', fontWeight: 500 }}>
                 GAME STATS
               </span>
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.stopPropagation()
-                  onOpenStats()
-                }}
+              <span
                 style={{
-                  background: 'none',
-                  border: 'none',
-                  padding: 0,
-                  cursor: 'pointer',
                   fontFamily: SF,
                   fontSize: 14,
                   color: C.lime,
@@ -233,8 +224,8 @@ export default function LiveGameCard({ match, onOpenStats }: LiveGameCardProps) 
                   fontWeight: 500,
                 }}
               >
-                SEE MORE&gt;
-              </button>
+                SEE MORE →
+              </span>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12, alignItems: 'center', width: '100%' }}>
               {stats.map(([label, value], index) => (

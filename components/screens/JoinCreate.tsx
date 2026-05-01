@@ -78,7 +78,7 @@ export default function JoinCreate({ defaultName, initialCode, onJoin, onCreate 
             background: C.surface,
             border: `1px solid ${C.border}`,
             borderRadius: 8,
-            padding: 25,
+            padding: 24,
             display: 'flex',
             flexDirection: 'column',
             gap: 16,
@@ -89,7 +89,7 @@ export default function JoinCreate({ defaultName, initialCode, onJoin, onCreate 
               JOIN ROOM
             </h1>
             <p style={{ fontFamily: SF, fontSize: 14, color: C.muted, margin: '4px 0 0' }}>
-              Enter the 6-digit session code to sync lines.
+              Got a code? Drop it in and jump in.
             </p>
           </div>
 
@@ -102,7 +102,7 @@ export default function JoinCreate({ defaultName, initialCode, onJoin, onCreate 
                 background: C.card,
                 border: `1px solid ${error ? C.red : C.border}`,
                 borderRadius: 4,
-                padding: '12px 13px 13.8px',
+                padding: '12px 14px',
               }}
             >
               <input
@@ -150,6 +150,7 @@ export default function JoinCreate({ defaultName, initialCode, onJoin, onCreate 
               color: code.length === 6 && name.trim() ? C.limeDark : C.mutedAlt,
               textTransform: 'uppercase',
               opacity: joining ? 0.6 : 1,
+              transition: 'background 150ms ease, color 150ms ease, opacity 150ms ease',
             }}
           >
             {joining ? 'JOINING...' : 'ENTER LOBBY →'}
@@ -163,12 +164,13 @@ export default function JoinCreate({ defaultName, initialCode, onJoin, onCreate 
         </div>
 
         <button
+          type="button"
           onClick={() => onCreate(name.trim() || 'You')}
           style={{
             width: '100%',
-            padding: '17px 25px',
+            padding: '16px 24px',
             background: 'transparent',
-            border: `1px solid #8e9379`,
+            border: `1px solid ${C.limeOutline}`,
             borderRadius: 4,
             cursor: 'pointer',
             fontFamily: SF,
@@ -177,6 +179,7 @@ export default function JoinCreate({ defaultName, initialCode, onJoin, onCreate 
             letterSpacing: '0.96px',
             color: C.white,
             textTransform: 'uppercase',
+            transition: 'border-color 150ms ease, color 150ms ease',
           }}
         >
           BEGIN NEW SESSION →
