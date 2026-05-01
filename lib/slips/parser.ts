@@ -101,7 +101,20 @@ function detectSportsbook(text: string): string {
   if (source.includes('caesars')) return 'Caesars'
   if (source.includes('pointsbet')) return 'PointsBet'
   if (source.includes('prizepicks')) return 'PrizePicks'
-  if (source.includes('paddy power') || source.includes('pp.')) return 'PaddyPower'
+  if (source.includes('paddy power') || source.includes('paddypower') || source.includes('pp.')) return 'PaddyPower'
+  if (source.includes('bet365')) return 'Bet365'
+  if (source.includes('sky bet') || source.includes('skybet')) return 'Sky Bet'
+  if (source.includes('william hill') || source.includes('williamhill')) return 'William Hill'
+  if (source.includes('betfair')) return 'Betfair'
+  if (source.includes('ladbrokes')) return 'Ladbrokes'
+  if (source.includes('coral')) return 'Coral'
+  if (source.includes('betway')) return 'Betway'
+  if (source.includes('unibet')) return 'Unibet'
+  if (source.includes('888sport')) return '888Sport'
+  if (source.includes('betfred')) return 'Betfred'
+  if (source.includes('bwin')) return 'Bwin'
+  if (source.includes('boylesports')) return 'BoyleSports'
+  if (source.includes('betvictor') || source.includes('bet victor')) return 'BetVictor'
   return 'Unknown'
 }
 
@@ -210,10 +223,8 @@ function detectAction(text: string, options?: SlipParserOptions): Action {
   if (contains('goals')) return 'goals'
   if (contains('assists')) return 'assists'
   if (contains('cards')) return 'cards'
-  if (options?.enableExtendedMarkets) {
-    if (contains('fouls_committed')) return 'fouls_committed'
-    if (contains('fouls_drawn')) return 'fouls_drawn'
-  }
+  if (contains('fouls_committed')) return 'fouls_committed'
+  if (contains('fouls_drawn')) return 'fouls_drawn'
   return 'custom'
 }
 

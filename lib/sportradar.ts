@@ -166,9 +166,9 @@ function readNumericStat(source: unknown, keys: string[]): number {
 
 // ─── API fetchers ─────────────────────────────────────────────────────────────
 
-async function fetchSportradar<T>(path: string): Promise<T> {
+async function fetchSportradar<T>(path: string, options?: { live?: boolean }): Promise<T> {
   const res = await fetch(`${BASE}${path}?api_key=${getApiKey()}`, {
-    next: { revalidate: 60 },
+    ...(options?.live ? { cache: 'no-store' } : { next: { revalidate: 60 } }),
   })
   if (!res.ok) throw new Error(`Sportradar ${path} → ${res.status}`)
   return res.json() as Promise<T>
@@ -184,7 +184,8 @@ export async function fetchDailySchedule(date: string): Promise<SportradarSummar
 export async function fetchSportradarSummary(sportEventId: string): Promise<SportradarSummary | null> {
   try {
     return await fetchSportradar<SportradarSummary>(
-      `/sport_events/${encodeURIComponent(sportEventId)}/summary.json`
+      `/sport_events/${encodeURIComponent(sportEventId)}/summary.json`,
+      { live: true }
     )
   } catch {
     return null
@@ -278,12 +279,30 @@ export function findPlayerMatchStats(
   playerName: string
 ): PlayerMatchStats | null {
   const target = normalizeName(playerName)
-  return (
-    players.find((p) => {
-      const name = normalizeName(p.name)
-      return name.includes(target) || target.includes(name)
-    }) ?? null
-  )
+
+  // 1. Exact match
+  let found = players.find((p) => normalizeName(p.name) === target)
+  if (found) return found
+
+  // 2. Substring match
+  found = players.find((p) => {
+    const name = normalizeName(p.name)
+    return name.includes(target) || target.includes(name)
+  })
+  if (found) return found
+
+  // 3. Last-name match — handles "M. Salah" → "Mohamed Salah", "Mbappé" → "Kylian Mbappé"
+  const targetParts = playerName.trim().split(/\s+/)
+  const targetLast = normalizeName(targetParts[targetParts.length - 1])
+  if (targetLast.length >= 4) {
+    found = players.find((p) => {
+      const parts = p.name.trim().split(/\s+/)
+      return normalizeName(parts[parts.length - 1]) === targetLast
+    })
+    if (found) return found
+  }
+
+  return null
 }
 
 export function getStatValue(player: PlayerMatchStats, market: TrackableMarket): number | null {

@@ -184,5 +184,6 @@ export function resolveTrackedLegs(
     return { ...leg, status, tracking: updatedTracking }
   })
 
-  return { legs: resolved, changed: !legsEqual(legs, resolved) }
+  const resolvedLegs = resolved as Leg[]
+  return { legs: resolvedLegs, changed: !legsEqual(legs, resolvedLegs) }
 }
