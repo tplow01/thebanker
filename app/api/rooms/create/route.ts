@@ -1,11 +1,12 @@
 import { generateCode } from '@/lib/helpers'
 import {
   resolveFixtureForMatch,
-  fetchSportradarLineups,
+  fetchFixtureLineups,
   getRosterFromLineups,
-  fetchSportradarSummary,
+  fetchFixtureSummary,
   getRosterFromSummary,
-} from '@/lib/sportradar'
+  getRosterFromTeamSquads,
+} from '@/lib/sportmonks'
 import { getFallbackMatchPlayers } from '@/lib/rosters/fallbackSoccerRosters'
 import { createAuthenticatedClient } from '@/lib/supabase/authenticated'
 import { randomUUID } from 'crypto'
@@ -76,37 +77,52 @@ export async function POST(request: Request) {
       }
     }
 
-    // Fetch roster from Sportradar if we have a fixture ID but no players
+    // Fetch roster from Sportmonks if we have a fixture ID but no players
     if (fixtureId && players.length === 0) {
       // Try lineups first (pre-match or confirmed lineups)
-      const lineupCompetitors = await fetchSportradarLineups(fixtureId)
-      const lineupRoster = getRosterFromLineups(
-        lineupCompetitors,
-        game.homeName,
-        game.homeCode,
-        game.awayName,
-        game.awayCode
-      )
+      const lineupFixture = await fetchFixtureLineups(fixtureId)
+      if (lineupFixture) {
+        const lineupRoster = getRosterFromLineups(
+          lineupFixture,
+          game.homeName,
+          game.homeCode,
+          game.awayName,
+          game.awayCode
+        )
 
-      if (lineupRoster.players.length > 0) {
-        players = lineupRoster.players
-        rosterStatus = lineupRoster.rosterStatus
-        rosterError = lineupRoster.rosterError ?? null
-      } else {
-        // Fall back to match summary stats (live/post-match)
-        const summary = await fetchSportradarSummary(fixtureId)
-        if (summary) {
-          const summaryRoster = getRosterFromSummary(
-            summary,
-            game.homeName,
-            game.homeCode,
-            game.awayName,
-            game.awayCode
-          )
-          players = summaryRoster.players
-          rosterStatus = summaryRoster.rosterStatus
-          rosterError = summaryRoster.rosterError ?? null
+        if (lineupRoster.players.length > 0) {
+          players = lineupRoster.players
+          rosterStatus = lineupRoster.rosterStatus
+          rosterError = lineupRoster.rosterError ?? null
+        } else {
+          // Fall back to match summary stats (live/post-match)
+          const summaryFixture = await fetchFixtureSummary(fixtureId)
+          if (summaryFixture) {
+            const summaryRoster = getRosterFromSummary(
+              summaryFixture,
+              game.homeName,
+              game.homeCode,
+              game.awayName,
+              game.awayCode
+            )
+            players = summaryRoster.players
+            rosterStatus = summaryRoster.rosterStatus
+            rosterError = summaryRoster.rosterError ?? null
+          }
         }
+      }
+    }
+
+    // Try live squad from Sportmonks team profiles
+    if (players.length === 0 && homeProviderId && awayProviderId) {
+      const squadRoster = await getRosterFromTeamSquads(
+        homeProviderId, awayProviderId,
+        game.homeName, game.homeCode, game.awayName, game.awayCode,
+      )
+      if (squadRoster.players.length > 0) {
+        players = squadRoster.players
+        rosterStatus = squadRoster.rosterStatus
+        rosterError = squadRoster.rosterError ?? null
       }
     }
 
@@ -128,7 +144,7 @@ export async function POST(request: Request) {
 
     const match = {
       competition: game.competition,
-      provider: 'sportradar' as const,
+      provider: 'sportmonks' as const,
       fixtureId,
       homeProviderId,
       awayProviderId,

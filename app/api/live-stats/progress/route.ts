@@ -1,4 +1,4 @@
-import { fetchSportradarSummary, getPlayerMatchStats, findPlayerMatchStats, getStatValue } from '@/lib/sportradar'
+import { fetchFixtureSummary, getPlayerMatchStats, findPlayerMatchStats, getStatValue } from '@/lib/sportmonks'
 import type { TrackableMarket } from '@/types'
 
 export async function GET(request: Request) {
@@ -20,12 +20,12 @@ export async function GET(request: Request) {
   }
 
   try {
-    const summary = await fetchSportradarSummary(fixtureId)
-    if (!summary) {
+    const fixture = await fetchFixtureSummary(fixtureId)
+    if (!fixture) {
       return Response.json({ error: 'Event not found' }, { status: 404 })
     }
 
-    const players = getPlayerMatchStats(summary, homeName, homeCode, awayName, awayCode)
+    const players = getPlayerMatchStats(fixture, homeName, homeCode, awayName, awayCode)
     const match = findPlayerMatchStats(players, player)
 
     if (!match) {
@@ -48,7 +48,7 @@ export async function GET(request: Request) {
       progress: `${current}/${target}`,
     })
   } catch (err) {
-    console.error('sportradar progress error:', err)
+    console.error('sportmonks progress error:', err)
     return Response.json({ error: 'Failed to load player stat progress' }, { status: 500 })
   }
 }

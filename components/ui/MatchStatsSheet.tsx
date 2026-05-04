@@ -61,8 +61,6 @@ export default function MatchStatsSheet({ match, open, onClose }: MatchStatsShee
     match.stats.map(([label, value]) => [normalizeStatKey(label), value])
   )
   const statRows = [
-    { label: 'Expected goals (xG)', keys: ['expectedgoalsxg', 'expectedgoals', 'xg'] },
-    { label: 'Big chances', keys: ['bigchances'] },
     { label: 'Total shots', keys: ['totalshots', 'shots'] },
     { label: 'Goalkeeper saves', keys: ['goalkeepersaves', 'saves'] },
     { label: 'Corner kicks', keys: ['cornerkicks', 'corners'] },

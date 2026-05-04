@@ -26,6 +26,29 @@ type Action =
   | 'cards'
   | 'fouls_committed'
   | 'fouls_drawn'
+  // Match legs
+  | 'correct_score'
+  | 'asian_handicap'
+  | 'european_handicap'
+  | 'half_time_full_time'
+  | 'winning_margin'
+  | 'multi_goals'
+  | 'booking_points'
+  | 'draw_no_bet'
+  | 'double_chance'
+  // Team legs
+  | 'team_clean_sheet'
+  | 'team_score_in_both_halves'
+  | 'team_highest_scoring_half'
+  | 'win_either_half'
+  | 'team_to_score_first'
+  // Player props
+  | 'first_scorer'
+  | 'last_scorer'
+  | 'score_or_assist'
+  | 'passes'
+  | 'tackles'
+  | 'clearances'
   | 'custom'
 
 type ParseLegResult = {
@@ -63,11 +86,20 @@ function toWordBoundaryPattern(value: string): string {
 }
 
 function isGameAction(action: Action): boolean {
-  return ['both_teams_to_score', 'total_goals', 'total_corners', 'total_cards'].includes(action)
+  return [
+    'both_teams_to_score', 'total_goals', 'total_corners', 'total_cards',
+    'correct_score', 'half_time_full_time', 'winning_margin', 'multi_goals',
+    'booking_points', 'asian_handicap', 'european_handicap',
+  ].includes(action)
 }
 
 function isTeamAction(action: Action): boolean {
-  return ['match_result', 'team_total_goals'].includes(action)
+  return [
+    'match_result', 'draw_no_bet', 'double_chance',
+    'team_total_goals', 'team_clean_sheet',
+    'team_score_in_both_halves', 'team_highest_scoring_half',
+    'win_either_half', 'team_to_score_first',
+  ].includes(action)
 }
 
 function toTrackableMarket(action: Action): TrackableMarket | null {
@@ -79,8 +111,11 @@ function toTrackableMarket(action: Action): TrackableMarket | null {
     case 'saves':
       return 'saves'
     case 'goals':
+    case 'first_scorer':
+    case 'last_scorer':
       return 'goals'
     case 'assists':
+    case 'score_or_assist':
       return 'assists'
     case 'cards':
       return 'cards'
@@ -147,18 +182,34 @@ function detectWager(text: string): number | null {
 }
 
 function getOddsFromText(text: string, format: OddsFormat): string | null {
+  // EVENS / EVS (UK even money) — check before fractional since "1/1" may not appear
+  if (/\b(evens?|evs|even money)\b/i.test(text)) return '+100'
+
   if (format === 'fractional') {
     const fractional = text.match(/\b\d+(?:\.\d+)?\/\d+\b/g)
     if (fractional?.length) return fractional[fractional.length - 1]
   }
 
+  // Signed American odds take priority
   const american = text.match(/[+-]\d{2,4}/g)
   if (american?.length) return american[american.length - 1]
 
   if (format === 'decimal') {
-    // Match decimal odds >= 1.01 with 2 decimal places — avoids .5 targets (1.5, 2.5)
-    const decimal = text.match(/\b([1-9]\d*\.\d{2})\b/g)
+    // Match decimal odds with 1-2 decimal places (e.g. 2.5, 1.80, 2.50)
+    const decimal = text.match(/\b([1-9]\d*\.\d{1,2})\b/g)
     if (decimal?.length) return decimal[decimal.length - 1]
+  }
+
+  // Unsigned American odds: 3-4 digit integers (100–9999)
+  if (format === 'american') {
+    const unsigned = text.match(/\b(\d{3,4})\b/g)
+    if (unsigned?.length) {
+      const validOdds = unsigned.filter((n) => {
+        const num = parseInt(n, 10)
+        return num >= 100 && num <= 9999
+      })
+      if (validOdds.length) return `+${validOdds[validOdds.length - 1]}`
+    }
   }
 
   if (format === 'none') return 'N/A'
@@ -173,6 +224,8 @@ const DECIMAL_ODDS_SPORTSBOOKS = new Set([
 
 function getOddsFormat(text: string, sportsbook: string): OddsFormat {
   if (sportsbook === 'PrizePicks') return 'none'
+  // Bet Builder format has no per-leg odds — only a slip-level total
+  if (sportsbook === 'PaddyPower' && /bet builder/i.test(text)) return 'none'
   if (sportsbook === 'PaddyPower') return 'fractional'
   if (/\b\d+(?:\.\d+)?\/\d+\b/.test(text)) return 'fractional'
   if (DECIMAL_ODDS_SPORTSBOOKS.has(sportsbook) || /\b[1-9]\d*\.\d{2}\b/.test(text)) return 'decimal'
@@ -209,17 +262,35 @@ function getOverUnderAndTarget(text: string): { overUnder?: LegOverUnder; target
 }
 
 function detectTeamSideFromText(text: string, match?: Match): MatchTeamSide | undefined {
-  if (!match) return undefined
-  const normalized = normalizeName(text)
-  const homeTokens = [match.homeName, match.homeCode].map(normalizeName).filter(Boolean)
-  const awayTokens = [match.awayName, match.awayCode].map(normalizeName).filter(Boolean)
-  if (homeTokens.some((token) => normalized.includes(token))) return 'home'
-  if (awayTokens.some((token) => normalized.includes(token))) return 'away'
+  const lowered = text.toLowerCase()
+
+  // Explicit directional phrases — no match object needed
+  if (/\b(home win|home team to win|home side to win|home moneyline)\b/.test(lowered)) return 'home'
+  if (/\b(away win|away team to win|away side to win|away moneyline)\b/.test(lowered)) return 'away'
+
+  if (match) {
+    const normalized = normalizeName(text)
+    const homeTokens = [match.homeName, match.homeCode].map(normalizeName).filter(Boolean)
+    const awayTokens = [match.awayName, match.awayCode].map(normalizeName).filter(Boolean)
+    if (homeTokens.some((token) => normalized.includes(token))) return 'home'
+    if (awayTokens.some((token) => normalized.includes(token))) return 'away'
+  }
+
+  // Generic "Home" / "Away" fallback (betting slips rarely use these words otherwise)
+  if (/\bhome\b/.test(lowered)) return 'home'
+  if (/\baway\b/.test(lowered)) return 'away'
+
   return undefined
 }
 
 function detectOutcome(text: string): string | undefined {
   const lowered = text.toLowerCase()
+  // HT/FT combined outcome — must come before standalone 'draw'
+  const htft = text.match(/\b(home|away|draw)\s*\/\s*(home|away|draw)\b/i)
+  if (htft) {
+    const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase()
+    return `${cap(htft[1])}/${cap(htft[2])}`
+  }
   if (/\bdraw\b/.test(lowered)) return 'Draw'
   if (/\byes\b/.test(lowered)) return 'Yes'
   if (/\bno\b/.test(lowered)) return 'No'
@@ -231,20 +302,42 @@ function detectOutcome(text: string): string | undefined {
 function detectAction(text: string, options?: SlipParserOptions): Action {
   const lowered = text.toLowerCase()
   const contains = (key: string) => MARKET_SYNONYMS[key]?.some((phrase) => lowered.includes(phrase)) ?? false
+  // Most-specific checks first to avoid false matches on broad terms
+  if (contains('half_time_full_time')) return 'half_time_full_time'
+  if (contains('win_either_half')) return 'win_either_half'
+  if (contains('asian_handicap')) return 'asian_handicap'
+  if (contains('european_handicap')) return 'european_handicap'
+  if (contains('correct_score')) return 'correct_score'
+  if (contains('winning_margin')) return 'winning_margin'
+  if (contains('booking_points')) return 'booking_points'
+  if (contains('multi_goals')) return 'multi_goals'
   if (contains('both_teams_to_score')) return 'both_teams_to_score'
-  if (contains('total_goals')) return 'total_goals'
-  if (contains('total_corners')) return 'total_corners'
-  if (contains('total_cards')) return 'total_cards'
+  if (contains('team_to_score_first')) return 'team_to_score_first'
+  if (contains('team_clean_sheet')) return 'team_clean_sheet'
+  if (contains('team_score_in_both_halves')) return 'team_score_in_both_halves'
+  if (contains('team_highest_scoring_half')) return 'team_highest_scoring_half'
+  if (contains('total_corners') || /\b(over|under)\s+\d+(?:\.\d+)?\s+corners?\b/i.test(lowered)) return 'total_corners'
+  if (contains('total_cards') || /\b(over|under)\s+\d+(?:\.\d+)?\s+(cards?|bookings?)\b/i.test(lowered)) return 'total_cards'
+  // Catch "Over 1.5 Goals" / "Over/Under 1.5 Goals" patterns not covered by synonyms
+  if (contains('total_goals') || /\b(over|under)\s+\d+(?:\.\d+)?\s+goals?\b/i.test(lowered)) return 'total_goals'
   if (contains('team_total_goals')) return 'team_total_goals'
+  if (contains('draw_no_bet')) return 'draw_no_bet'
+  if (contains('double_chance')) return 'double_chance'
   if (contains('match_result')) return 'match_result'
   if (contains('shots_on_goal')) return 'shots_on_goal'
   if (contains('shots')) return 'shots'
   if (contains('saves')) return 'saves'
+  if (contains('score_or_assist')) return 'score_or_assist'
+  if (contains('first_scorer')) return 'first_scorer'
+  if (contains('last_scorer')) return 'last_scorer'
   if (contains('goals')) return 'goals'
   if (contains('assists')) return 'assists'
   if (contains('cards')) return 'cards'
   if (contains('fouls_committed')) return 'fouls_committed'
   if (contains('fouls_drawn')) return 'fouls_drawn'
+  if (contains('tackles')) return 'tackles'
+  if (contains('clearances')) return 'clearances'
+  if (contains('passes')) return 'passes'
   return 'custom'
 }
 
@@ -252,12 +345,37 @@ function isPlayerPhrase(text: string): boolean {
   return /\bplayer\b/i.test(text) || /\bmore\b/i.test(text) || /\bless\b/i.test(text)
 }
 
-function extractUnknownPlayerName(line: string): string | null {
-  const direct = line.match(/^([A-Z][A-Za-z'.-]+(?:\s+[A-Z][A-Za-z'.-]+){0,3})\s*[-–]\s*Player\b/)
-  if (direct?.[1]) return direct[1].trim()
+// Stat/market words that signal the player name has ended
+const PLAYER_STAT_KEYWORDS = /\b(over|under|more|less|player|shots?|goals?|goalscorer|assists?|saves?|cards?|fouls?|tackles?|clearances?|passes?|anytime|scorer|to score|hat.trick|brace)\b/i
 
-  const split = line.match(/^([A-Z][A-Za-z'.-]+(?:\s+[A-Z][A-Za-z'.-]+){0,3})\s+Player\b/)
-  if (split?.[1]) return split[1].trim()
+// Words that can start a team/game line but never a player name
+const NON_NAME_LINE = /^(both|total|match|home|away|team|teams|draw|all|the|over|under|more|less|correct|first team|last team)\s/i
+
+// Capitalised words that end a player name and begin the market portion
+const NAME_STOP_WORDS = /^(Over|Under|More|Less|Total|Match|Home|Away|Team|Teams|Draw|Both|To|The|First|Last|Anytime|Score|Player|Shots|Goals|Assists|Cards|Fouls|Saves|Tackles|Passes|Clearances)\b/
+
+function extractUnknownPlayerName(line: string): string | null {
+  if (NON_NAME_LINE.test(line)) return null
+
+  // "Name – Player …" or "Name Player …"
+  const withPlayerWord = line.match(/^([A-Z][A-Za-z'.-]+(?:\s+[A-Z][A-Za-z'.-]+){0,3})\s*[-–]?\s*Player\b/)
+  if (withPlayerWord?.[1]) return withPlayerWord[1].trim()
+
+  // "Name – Market keyword" (e.g. "M. Salah – Anytime Scorer")
+  // Requires whitespace on both sides so it never splits a hyphenated name like "Calvert-Lewin"
+  const dashMarket = line.match(/^([A-Z][A-Za-z'.-]+(?:\s+[A-Z][A-Za-z'.-]+){0,3})\s+[-–]\s+(?=\S)/)
+  if (dashMarket?.[1] && PLAYER_STAT_KEYWORDS.test(line.slice(dashMarket[0].length))) {
+    return dashMarket[1].trim()
+  }
+
+  // "Firstname Lastname Over/Under …" — stop before any capitalised market word
+  // Negative lookahead prevents capturing "Over", "Under", etc. as name parts
+  const statLine = line.match(
+    /^([A-Z][A-Za-z'.-]+(?:\s+(?!Over\b|Under\b|More\b|Less\b|Total\b|Match\b|Home\b|Away\b|Team\b|Draw\b|Both\b|To\b|The\b|Anytime\b|Score\b|First\b|Last\b)[A-Z][A-Za-z'.-]+){1,3})\s+/
+  )
+  if (statLine?.[1] && !NAME_STOP_WORDS.test(statLine[1]) && PLAYER_STAT_KEYWORDS.test(line.slice(statLine[0].length))) {
+    return statLine[1].trim()
+  }
 
   return null
 }
@@ -283,17 +401,45 @@ function findPlayerInLine(line: string, match?: Match): MatchPlayer | null {
 function buildContextualLegLines(lines: string[], match?: Match): string[] {
   const contextual: string[] = []
   let previousPlayerName: string | null = null
+  let previousTeamLine: string | null = null
+
   const looksLikeNameLine = (value: string) => {
     if (/\b(player|over|under|more|less|corners?|goals?|cards?|fouls?|saves?|odds|score)\b/i.test(value)) return false
     return /^[A-Z][A-Za-z'.-]+(?:\s+[A-Z][A-Za-z'.-]+){1,3}$/.test(value.trim())
   }
 
+  // Returns true if the line is purely a team name with no market words
+  const isStandaloneTeamLine = (value: string): boolean => {
+    if (!match) return false
+    if (/\b(match result|moneyline|to win|goals?|corners?|shots?|assists?|cards?|fouls?|saves?|over|under|btts|both teams)\b/i.test(value)) return false
+    const normalized = normalizeName(value)
+    const tokens = [match.homeName, match.homeCode, match.awayName, match.awayCode].map(normalizeName).filter(Boolean)
+    return tokens.some((t) => normalized === t || (t.length > 3 && normalized.includes(t)))
+  }
+
+  const isTeamMarketLine = (value: string) =>
+    /\b(match result|moneyline|to win|win|result|ft result|full time|1x2|draw no bet|double chance)\b/i.test(value)
+
+  const clearContext = () => {
+    previousPlayerName = null
+    previousTeamLine = null
+  }
+
   for (const line of lines) {
     const player = findPlayerInLine(line, match)
     if (player) {
-      previousPlayerName = player.name
-      if (/\b(over|under|more|less|\d+(?:\.\d+)?\s+or\s+more)\b/i.test(line)) {
+      previousTeamLine = null
+      // Single-line format (e.g. PP Bet Builder "Haaland - Player To Score"):
+      // player name and market are on the same line separated by " - ".
+      // Two-line format (e.g. DraftKings): player name alone, market on next line.
+      const isSingleLine =
+        / [-–] /.test(line) ||
+        /\b(over|under|more|less|\d+(?:\.\d+)?\s+or\s+more)\b/i.test(line)
+      if (isSingleLine) {
         contextual.push(line)
+        previousPlayerName = null
+      } else {
+        previousPlayerName = player.name
       }
       continue
     }
@@ -303,26 +449,46 @@ function buildContextualLegLines(lines: string[], match?: Match): string[] {
       continue
     }
 
+    if (isStandaloneTeamLine(line)) {
+      previousTeamLine = line.trim()
+      continue
+    }
+
     if (previousPlayerName && /\b(shots?|goals?|assists?|fouls?|cards?|saves?|shots on target|on target)\b/i.test(line)) {
       contextual.push(`${previousPlayerName} ${line}`)
-      previousPlayerName = null
+      clearContext()
+      continue
+    }
+
+    // Combine team name context with following market line
+    if (previousTeamLine && isTeamMarketLine(line)) {
+      contextual.push(`${previousTeamLine} ${line}`)
+      clearContext()
       continue
     }
 
     contextual.push(line)
-    if (/\bto win|stake|total|returns|bet builder|lineup\b/i.test(line)) {
-      previousPlayerName = null
+    if (/\b(stake|total|returns|bet builder|lineup)\b/i.test(line)) {
+      clearContext()
     }
   }
 
   return contextual
 }
 
+// Bare alphanumeric reference codes (8-20 chars, no spaces) — receipt/bet IDs
+const REFERENCE_CODE_RE = /^[A-Z0-9]{8,20}$/
+
 function extractLegLines(text: string): string[] {
   const lines = text.split('\n').map(compactText).filter(Boolean)
   return lines.filter((line) => {
     const lowered = line.toLowerCase()
     if (SPORTSBOOK_FILTERS.commonNoise.some((noise) => lowered.includes(noise))) return false
+    if (REFERENCE_CODE_RE.test(line.trim())) return false
+    // Pure fractional odds line with no surrounding context = slip-level total odds (e.g. "22.66/1")
+    if (/^\d+(?:\.\d+)?\/\d+$/.test(line.trim())) return false
+    // Match times like "14:30", "3:45 PM", "90:00"
+    if (/^\d{1,2}:\d{2}(?::\d{2})?(\s*(am|pm))?$/i.test(line.trim())) return false
     if (/(potential payout|total payout|estimated payout|total odds|stake|wager|risk)/.test(lowered)) {
       return Boolean(line.match(/[+-]\d{2,4}/))
     }
@@ -344,7 +510,18 @@ function parseLegFromLine(
 ): ParseLegResult {
   const odds = getOddsFromText(line, oddsFormat)
   const action = detectAction(line, options)
-  const { overUnder, target } = getOverUnderAndTarget(line)
+  const ouResult = getOverUnderAndTarget(line)
+  let overUnder = ouResult.overUnder
+  let target = ouResult.target
+  // For yes/no player props (e.g. "Player To Score", "Player Shown a Card"),
+  // infer over 0.5 so tracking can evaluate the leg correctly
+  if (!overUnder && !Number.isFinite(target)) {
+    const yesNoActions: Action[] = ['goals', 'first_scorer', 'last_scorer', 'score_or_assist', 'assists', 'cards']
+    if (yesNoActions.includes(action)) {
+      overUnder = 'over'
+      target = 0.5
+    }
+  }
   const player = findPlayerInLine(line, match)
   const teamSide = player?.teamSide ?? detectTeamSideFromText(line, match)
   const outcome = detectOutcome(line)
@@ -440,6 +617,14 @@ function parseLegFromLine(
       diagnostic: { line, reason: 'No recognizable market or odds token.', confidence: 'low', parsed: false },
     }
   }
+  // In no-odds formats (PP Bet Builder, PrizePicks), hasOdds is always true so the check above
+  // never fires. Require at least a market signal to avoid noise lines becoming custom legs.
+  if (oddsFormat === 'none' && !hasMarket && !teamSide) {
+    return {
+      leg: null,
+      diagnostic: { line, reason: 'No recognizable market or odds token.', confidence: 'low', parsed: false },
+    }
+  }
 
   const leg: Leg = {
     text: parsedText,
@@ -513,8 +698,14 @@ function parseLegFromLine(
 
 function dedupeLegs(legs: Leg[]): Leg[] {
   const seen = new Set<string>()
+  let matchResultSeen = false
   const deduped: Leg[] = []
   for (const leg of legs) {
+    // Single-match rooms: only one match_result leg allowed — keep the first (highest-confidence)
+    if (leg.action === 'match_result') {
+      if (matchResultSeen) continue
+      matchResultSeen = true
+    }
     const key = `${normalizeName(leg.text)}|${leg.odds}|${leg.pickType}|${leg.action}|${leg.target ?? ''}|${leg.overUnder ?? ''}`
     if (seen.has(key)) continue
     seen.add(key)
@@ -530,7 +721,13 @@ export function analyzeOcrTextQuality(
   const lines = ocrText.split('\n').map(compactText).filter(Boolean)
   const sportsbook = options?.sportsbookHint ?? detectSportsbook(ocrText)
   const oddsFormat = getOddsFormat(ocrText, sportsbook)
-  const oddsLineCount = lines.filter((line) => /[+-]\d{2,4}/.test(line) || /\b\d+(?:\.\d+)?\/\d+\b/.test(line)).length
+  const oddsLineCount = lines.filter(
+    (line) =>
+      /[+-]\d{2,4}/.test(line) ||
+      /\b\d+(?:\.\d+)?\/\d+\b/.test(line) ||
+      /\b[1-9]\d*\.\d{2}\b/.test(line) ||
+      /\b(evens?|evs)\b/i.test(line)
+  ).length
   const wordCount = lines.join(' ').split(/\s+/).filter(Boolean).length
   const hasMarketTokens = /(bet builder|both teams to score|corners|goals|shots|assists|cards|fouls|match odds|lineup|player)/i
     .test(ocrText)

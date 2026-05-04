@@ -9,7 +9,7 @@ import RoomSettle from '@/components/screens/RoomSettle'
 import UploadBet from '@/components/screens/UploadBet'
 import { C, SF } from '@/lib/tokens'
 import type { Room, Member, Slip, Leg } from '@/types'
-import type { PlayerMatchStats } from '@/lib/sportradar'
+import type { PlayerMatchStats } from '@/lib/sportmonks'
 import { resolveTrackedLegs } from '@/lib/legTracking'
 
 interface RoomClientProps {
@@ -146,6 +146,58 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
 
     return () => { supabase.removeChannel(channel) }
   }, [room.id])
+
+  // Poll lineups in pregame until players are confirmed — lineups drop ~1h before KO
+  useEffect(() => {
+    if (room.status !== 'pregame') return
+    if (!room.match.fixtureId) return
+    if (room.match.rosterStatus === 'ready') return
+
+    let cancelled = false
+    const pollLineup = async () => {
+      const params = new URLSearchParams({
+        homeName: room.match.homeName,
+        homeCode: room.match.homeCode,
+        awayName: room.match.awayName,
+        awayCode: room.match.awayCode,
+      })
+      try {
+        const res = await fetch(`/api/live-stats/fixture/${encodeURIComponent(room.match.fixtureId ?? '')}?${params.toString()}`)
+        if (!res.ok || cancelled) return
+        const payload = (await res.json()) as {
+          roster?: { players?: Room['match']['players']; rosterStatus?: Room['match']['rosterStatus']; rosterError?: string | null } | null
+        }
+        if (payload.roster?.rosterStatus === 'ready') {
+          setRoom(prev => ({
+            ...prev,
+            match: {
+              ...prev.match,
+              players: payload.roster?.players ?? prev.match.players,
+              rosterStatus: 'ready',
+              rosterError: null,
+            },
+          }))
+        }
+      } catch {
+        // ignore, retry next interval
+      }
+    }
+
+    void pollLineup()
+    const timer = window.setInterval(() => { void pollLineup() }, 90000)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [
+    room.status,
+    room.match.fixtureId,
+    room.match.rosterStatus,
+    room.match.homeName,
+    room.match.homeCode,
+    room.match.awayName,
+    room.match.awayCode,
+  ])
 
   useEffect(() => {
     if (room.status !== 'live') return

@@ -1,5 +1,6 @@
 import type { Game } from '@/types'
-import { fetchDailySchedule, findMatchInSchedule } from '@/lib/sportradar'
+import { fetchDailySchedule, findMatchInSchedule } from '@/lib/sportmonks'
+import type { SportmonksFixture } from '@/lib/sportmonks'
 import { fetchParlayOdds, getSportKeyForCompetition, type ParlayMarket, type ParlayOddsEvent } from '@/lib/parlay'
 
 const LEAGUES = [
@@ -325,7 +326,7 @@ async function enrichGamesWithFixtures(games: Game[]): Promise<Game[]> {
       try {
         return [date, await fetchDailySchedule(date)] as const
       } catch {
-        return [date, [] as import('@/lib/sportradar').SportradarSummary[]] as const
+        return [date, [] as SportmonksFixture[]] as const
       }
     })
   )
@@ -337,18 +338,18 @@ async function enrichGamesWithFixtures(games: Game[]): Promise<Game[]> {
     const match = findMatchInSchedule(summaries, game.homeName, game.awayName)
 
     if (!match) {
-      return { ...game, rosterStatus: 'unavailable', rosterError: 'No Sportradar fixture matched this game.' }
+      return { ...game, rosterStatus: 'unavailable', rosterError: 'No Sportmonks fixture matched this game.' }
     }
 
-    const homeComp = match.sport_event.competitors.find((c) => c.qualifier === 'home')
-    const awayComp = match.sport_event.competitors.find((c) => c.qualifier === 'away')
+    const homeTeam = match.participants?.find((p) => p.meta.location === 'home')
+    const awayTeam = match.participants?.find((p) => p.meta.location === 'away')
 
     return {
       ...game,
-      provider: 'sportradar' as const,
-      fixtureId: match.sport_event.id,
-      homeProviderId: homeComp?.id ?? null,
-      awayProviderId: awayComp?.id ?? null,
+      provider: 'sportmonks' as const,
+      fixtureId: String(match.id),
+      homeProviderId: homeTeam ? String(homeTeam.id) : null,
+      awayProviderId: awayTeam ? String(awayTeam.id) : null,
       rosterStatus: 'pending',
       rosterError: null,
     }

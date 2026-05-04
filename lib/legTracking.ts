@@ -1,5 +1,5 @@
 import type { Leg, Match } from '@/types'
-import { findPlayerMatchStats, getStatValue, type PlayerMatchStats } from '@/lib/sportradar'
+import { findPlayerMatchStats, getStatValue, type PlayerMatchStats } from '@/lib/sportmonks'
 
 function legsEqual(a: Leg[], b: Leg[]): boolean {
   if (a.length !== b.length) return false
@@ -29,7 +29,10 @@ export function resolveTrackedLegs(
   }
   const totalGoals = (match?.homeScore ?? 0) + (match?.awayScore ?? 0)
   const totalCorners = parsePairTotal(statsMap.get('corners') ?? statsMap.get('cornerkicks'))
-  const totalCards = parsePairTotal(statsMap.get('yellowcards'))
+  const yellowCards = parsePairTotal(statsMap.get('yellowcards'))
+  const redCards = parsePairTotal(statsMap.get('redcards'))
+  const totalCards = yellowCards !== null ? (yellowCards + (redCards ?? 0)) : null
+  const bookingPoints = yellowCards !== null ? (yellowCards * 10 + (redCards ?? 0) * 25) : null
   const parseTeamSide = (value: string): 'home' | 'away' | 'draw' | null => {
     const normalized = value.toLowerCase()
     if (normalized.includes('draw') || normalized === 'x') return 'draw'
@@ -132,6 +135,72 @@ export function resolveTrackedLegs(
       return status === leg.status ? leg : { ...leg, status }
     }
 
+    if (leg.action === 'correct_score') {
+      // Parse the score from outcome or the raw leg text (e.g. "2-1")
+      const src = leg.outcome ?? leg.text
+      const scoreMatch = src.match(/\b(\d+)\s*[-:]\s*(\d+)\b/)
+      if (!scoreMatch) return leg
+      const pickedHome = Number(scoreMatch[1])
+      const pickedAway = Number(scoreMatch[2])
+      if (!isFinal) {
+        // Already wrong live — can early-miss if neither score can still end at the picked line
+        return leg
+      }
+      const status = pickedHome === (match?.homeScore ?? 0) && pickedAway === (match?.awayScore ?? 0) ? 'hit' : 'miss'
+      return status === leg.status ? leg : { ...leg, status }
+    }
+
+    if (leg.action === 'winning_margin') {
+      if (!isFinal) return leg
+      const home = match?.homeScore ?? 0
+      const away = match?.awayScore ?? 0
+      const margin = Math.abs(home - away)
+      const actualWinner = home > away ? 'home' : away > home ? 'away' : null
+      const pick = leg.teamSide === 'home' ? 'home' : leg.teamSide === 'away' ? 'away' : null
+      if (pick && actualWinner !== pick) return { ...leg, status: 'miss' }
+      if (leg.overUnder && typeof leg.target === 'number') {
+        const status = leg.overUnder === 'over'
+          ? margin > leg.target ? 'hit' : 'miss'
+          : margin < leg.target ? 'hit' : 'miss'
+        return status === leg.status ? leg : { ...leg, status }
+      }
+      if (typeof leg.target === 'number') {
+        const status = actualWinner === pick && margin === leg.target ? 'hit' : 'miss'
+        return status === leg.status ? leg : { ...leg, status }
+      }
+      if (pick) {
+        const status = actualWinner === pick ? 'hit' : 'miss'
+        return status === leg.status ? leg : { ...leg, status }
+      }
+      return leg
+    }
+
+    if (leg.action === 'team_clean_sheet') {
+      const pick = leg.teamSide
+      if (!pick) return leg
+      const home = match?.homeScore ?? 0
+      const away = match?.awayScore ?? 0
+      const conceded = pick === 'home' ? away : home
+      if (conceded > 0) return { ...leg, status: 'miss' }
+      if (isFinal) return { ...leg, status: 'hit' }
+      return leg
+    }
+
+    if (leg.action === 'team_score_in_both_halves') {
+      const pick = leg.teamSide
+      if (!pick) return leg
+      const htHome = match?.halfTimeHomeScore
+      const htAway = match?.halfTimeAwayScore
+      if (htHome == null || htAway == null) return leg
+      const fullHome = match?.homeScore ?? 0
+      const fullAway = match?.awayScore ?? 0
+      const ht = pick === 'home' ? htHome : htAway
+      const sh = (pick === 'home' ? fullHome : fullAway) - ht
+      if (ht > 0 && sh > 0) return { ...leg, status: 'hit' }
+      if (isFinal) return { ...leg, status: 'miss' }
+      return leg
+    }
+
     if (leg.overUnder && typeof leg.target === 'number') {
       const current =
         leg.action === 'total_goals'
@@ -146,7 +215,9 @@ export function resolveTrackedLegs(
               ? totalCorners
               : leg.action === 'total_cards'
                 ? totalCards
-                : null
+                : leg.action === 'booking_points'
+                  ? bookingPoints
+                  : null
 
       if (current !== null) {
         let status = leg.status
@@ -161,7 +232,7 @@ export function resolveTrackedLegs(
       }
     }
 
-    if (!leg.tracking?.playerName || !leg.tracking.fixtureId) return leg
+    if (!leg.tracking?.playerName) return leg
 
     const player = findPlayerMatchStats(players, leg.tracking.playerName)
     if (!player) return leg

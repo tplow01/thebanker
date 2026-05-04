@@ -1,4 +1,4 @@
-import { fetchCompetitorForm } from '@/lib/sportradar'
+import { fetchTeamForm } from '@/lib/sportmonks'
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
@@ -10,8 +10,8 @@ export async function GET(request: Request) {
   }
 
   const [homeForm, awayForm] = await Promise.all([
-    fetchCompetitorForm(homeId),
-    fetchCompetitorForm(awayId),
+    fetchTeamForm(homeId),
+    fetchTeamForm(awayId),
   ])
 
   return Response.json({ homeForm, awayForm })
