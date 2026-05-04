@@ -192,6 +192,7 @@ export async function fetchSportradarSummary(sportEventId: string): Promise<Spor
   }
 }
 
+
 // ─── Fixture resolution ───────────────────────────────────────────────────────
 
 export function findMatchInSchedule(
@@ -330,19 +331,107 @@ export function getStatValue(player: PlayerMatchStats, market: TrackableMarket):
 
 // ─── Match stats for display ──────────────────────────────────────────────────
 
+interface TimelineEventCounts {
+  homeCorners: number
+  awayCorners: number
+  homeShotsOnTarget: number
+  awayShotsOnTarget: number
+  homeShotsTotal: number
+  awayShotsTotal: number
+  homeYellowCards: number
+  awayYellowCards: number
+  homeRedCards: number
+  awayRedCards: number
+  homeGoalkeeperSaves: number
+  awayGoalkeeperSaves: number
+  homeFouls: number
+  awayFouls: number
+}
+
+function deriveStatsFromTimeline(summary: SportradarSummary): TimelineEventCounts {
+  const raw = summary as unknown as {
+    timeline?: unknown[]
+    sport_event_timeline?: { events?: unknown[] }
+  }
+  const events: unknown[] = Array.isArray(raw.timeline)
+    ? raw.timeline
+    : Array.isArray(raw.sport_event_timeline?.events)
+      ? (raw.sport_event_timeline?.events ?? [])
+      : []
+
+  const homeId = summary.sport_event.competitors.find((c) => c.qualifier === 'home')?.id
+  const awayId = summary.sport_event.competitors.find((c) => c.qualifier === 'away')?.id
+
+  const counts: TimelineEventCounts = {
+    homeCorners: 0, awayCorners: 0,
+    homeShotsOnTarget: 0, awayShotsOnTarget: 0,
+    homeShotsTotal: 0, awayShotsTotal: 0,
+    homeYellowCards: 0, awayYellowCards: 0,
+    homeRedCards: 0, awayRedCards: 0,
+    homeGoalkeeperSaves: 0, awayGoalkeeperSaves: 0,
+    homeFouls: 0, awayFouls: 0,
+  }
+
+  for (const e of events) {
+    const ev = e as {
+      type?: string
+      competitor?: { id?: string; qualifier?: 'home' | 'away' }
+      competitor_id?: string
+    }
+    const type = (ev.type ?? '').toLowerCase()
+    const qualifier: 'home' | 'away' | null =
+      ev.competitor?.qualifier ??
+      (ev.competitor?.id === homeId || ev.competitor_id === homeId ? 'home' :
+       ev.competitor?.id === awayId || ev.competitor_id === awayId ? 'away' : null)
+
+    if (!qualifier) continue
+    const isHome = qualifier === 'home'
+
+    if (type === 'corner_kick') {
+      if (isHome) counts.homeCorners++ ; else counts.awayCorners++
+    } else if (type === 'yellow_card') {
+      if (isHome) counts.homeYellowCards++ ; else counts.awayYellowCards++
+    } else if (type === 'red_card' || type === 'yellow_red_card') {
+      if (isHome) counts.homeRedCards++ ; else counts.awayRedCards++
+    } else if (type === 'shot_on_target' || type === 'saved_shot' || type === 'on_target') {
+      if (isHome) { counts.homeShotsOnTarget++; counts.homeShotsTotal++ }
+      else { counts.awayShotsOnTarget++; counts.awayShotsTotal++ }
+    } else if (type === 'shot_off_target' || type === 'off_target' || type === 'blocked_shot' || type === 'shot_blocked') {
+      if (isHome) counts.homeShotsTotal++ ; else counts.awayShotsTotal++
+    } else if (type === 'goalkeeper_saves' || type === 'save') {
+      if (isHome) counts.homeGoalkeeperSaves++ ; else counts.awayGoalkeeperSaves++
+    } else if (type === 'free_kick_won' || type === 'foul_committed' || type === 'foul') {
+      if (isHome) counts.homeFouls++ ; else counts.awayFouls++
+    }
+  }
+
+  return counts
+}
+
 export function getMatchStats(summary: SportradarSummary): [string, string][] {
   const competitors = summary.statistics?.totals?.competitors ?? []
   const home = competitors.find((c) => c.qualifier === 'home')?.statistics ?? {}
   const away = competitors.find((c) => c.qualifier === 'away')?.statistics ?? {}
   const homeAny = home as Record<string, unknown>
   const awayAny = away as Record<string, unknown>
+  const hasStatistics = competitors.length > 0
+  const tl = hasStatistics ? null : deriveStatsFromTimeline(summary)
+
   const pickTeamStat = (record: Record<string, unknown>, keys: string[]): number | undefined => {
     const value = readNumericStat(record, keys)
     return Number.isFinite(value) ? value : undefined
   }
 
-  const pair = (h: number | undefined, a: number | undefined): string =>
-    h != null || a != null ? `${h ?? '—'} - ${a ?? '—'}` : '—'
+  const pair = (
+    h: number | undefined,
+    a: number | undefined,
+    tlHome?: number,
+    tlAway?: number
+  ): string => {
+    const hv = h ?? tlHome
+    const av = a ?? tlAway
+    return hv != null || av != null ? `${hv ?? '—'} - ${av ?? '—'}` : '—'
+  }
 
   return [
     ['Expected goals (xG)', pair(
@@ -353,15 +442,32 @@ export function getMatchStats(summary: SportradarSummary): [string, string][] {
       pickTeamStat(homeAny, ['big_chances', 'big_chances_created', 'bigchances']),
       pickTeamStat(awayAny, ['big_chances', 'big_chances_created', 'bigchances'])
     )],
-    ['POSS', pair(home.ball_possession, away.ball_possession)],
-    ['SOT', pair(home.shots_on_target, away.shots_on_target)],
-    ['SHOTS', pair(home.shots_total, away.shots_total)],
+    ['POSS', pair(home.ball_possession as number | undefined, away.ball_possession as number | undefined)],
+    ['SOT', pair(
+      home.shots_on_target as number | undefined,
+      away.shots_on_target as number | undefined,
+      tl?.homeShotsOnTarget, tl?.awayShotsOnTarget
+    )],
+    ['SHOTS', pair(
+      home.shots_total as number | undefined,
+      away.shots_total as number | undefined,
+      tl?.homeShotsTotal, tl?.awayShotsTotal
+    )],
     ['Goalkeeper saves', pair(
       pickTeamStat(homeAny, ['goalkeeper_saves', 'saves', 'goalkeepersaves']),
-      pickTeamStat(awayAny, ['goalkeeper_saves', 'saves', 'goalkeepersaves'])
+      pickTeamStat(awayAny, ['goalkeeper_saves', 'saves', 'goalkeepersaves']),
+      tl?.homeGoalkeeperSaves, tl?.awayGoalkeeperSaves
     )],
-    ['CORNERS', pair(home.corner_kicks, away.corner_kicks)],
-    ['Fouls', pair(home.fouls, away.fouls)],
+    ['CORNERS', pair(
+      home.corner_kicks as number | undefined,
+      away.corner_kicks as number | undefined,
+      tl?.homeCorners, tl?.awayCorners
+    )],
+    ['Fouls', pair(
+      home.fouls as number | undefined,
+      away.fouls as number | undefined,
+      tl?.homeFouls, tl?.awayFouls
+    )],
     ['Passes', pair(
       pickTeamStat(homeAny, ['passes', 'total_passes']),
       pickTeamStat(awayAny, ['passes', 'total_passes'])
@@ -370,9 +476,80 @@ export function getMatchStats(summary: SportradarSummary): [string, string][] {
       pickTeamStat(homeAny, ['tackles', 'tackles_won']),
       pickTeamStat(awayAny, ['tackles', 'tackles_won'])
     )],
-    ['Free kicks', pair(home.free_kicks, away.free_kicks)],
-    ['Yellow cards', pair(home.yellow_cards, away.yellow_cards)],
+    ['Free kicks', pair(home.free_kicks as number | undefined, away.free_kicks as number | undefined)],
+    ['Yellow cards', pair(
+      home.yellow_cards as number | undefined,
+      away.yellow_cards as number | undefined,
+      tl?.homeYellowCards, tl?.awayYellowCards
+    )],
+    ['Red cards', pair(
+      home.red_cards as number | undefined,
+      away.red_cards as number | undefined,
+      tl?.homeRedCards, tl?.awayRedCards
+    )],
   ]
+}
+
+// ─── Competitor squad (pre-match fallback) ───────────────────────────────────
+
+interface SportradarSquadPlayer {
+  id: string
+  name: string
+  type?: string
+  jersey_number?: number
+  position?: string
+}
+
+export async function fetchSportradarCompetitorSquad(competitorId: string): Promise<SportradarSquadPlayer[]> {
+  try {
+    const data = await fetchSportradar<{
+      competitor?: { players?: SportradarSquadPlayer[] }
+    }>(`/competitors/${encodeURIComponent(competitorId)}/profile.json`)
+    return data.competitor?.players ?? []
+  } catch {
+    return []
+  }
+}
+
+export async function getRosterFromCompetitorProfiles(
+  homeCompetitorId: string,
+  awayCompetitorId: string,
+  homeName: string,
+  homeCode: string,
+  awayName: string,
+  awayCode: string,
+): Promise<MatchRosterResult> {
+  const [homePlayers, awayPlayers] = await Promise.all([
+    fetchSportradarCompetitorSquad(homeCompetitorId),
+    fetchSportradarCompetitorSquad(awayCompetitorId),
+  ])
+
+  const players: MatchPlayer[] = [
+    ...homePlayers.map(p => ({
+      id: p.id,
+      name: p.name,
+      teamSide: 'home' as MatchTeamSide,
+      teamName: homeName,
+      teamCode: homeCode,
+      position: p.position ?? p.type ?? null,
+      shirtNumber: p.jersey_number ?? null,
+    })),
+    ...awayPlayers.map(p => ({
+      id: p.id,
+      name: p.name,
+      teamSide: 'away' as MatchTeamSide,
+      teamName: awayName,
+      teamCode: awayCode,
+      position: p.position ?? p.type ?? null,
+      shirtNumber: p.jersey_number ?? null,
+    })),
+  ]
+
+  if (players.length > 0) {
+    return { players, rosterStatus: 'ready', rosterError: 'Using squad list — official lineup not yet confirmed.' }
+  }
+
+  return { players: [], rosterStatus: 'pending', rosterError: 'Squad data unavailable.' }
 }
 
 // ─── Lineups ─────────────────────────────────────────────────────────────────

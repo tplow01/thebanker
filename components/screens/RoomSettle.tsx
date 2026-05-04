@@ -50,7 +50,9 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
 
   return (
     <div style={{ minHeight: '100vh', background: C.bg, paddingBottom: 96 }}>
-      <div style={{ height: 56, borderBottom: `1px solid ${C.border}` }} />
+      <div style={{ height: 56, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 24px', borderBottom: `1px solid ${C.border}` }}>
+        <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white }}>{room.name}</span>
+      </div>
 
       <div style={{ padding: '16px 0 0', textAlign: 'center' }}>
         <h1 style={{ fontFamily: SF, fontWeight: 700, fontSize: 32, color: C.text, textTransform: 'uppercase', margin: 0 }}>

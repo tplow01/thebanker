@@ -876,6 +876,11 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
                   {playerRosterMessage}
                 </p>
               )}
+              {!playerPickBlocked && playerRosterReady && match.rosterError && (
+                <p style={{ fontFamily: SF, fontSize: 12, lineHeight: 1.4, color: C.mutedAlt, margin: '-2px 0 0' }}>
+                  {match.rosterError}
+                </p>
+              )}
               <div>
                 <Label style={{ display: 'block', marginBottom: 6 }}>Target</Label>
                 <select

@@ -213,7 +213,7 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
                 <div style={{
                   width: 36,
                   height: 36,
-                  borderRadius: 10,
+                  borderRadius: 4,
                   background: C.surface2,
                   marginRight: 12,
                   flexShrink: 0,
@@ -261,7 +261,7 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
                   opacity: 0.6,
                 }}
               >
-                <div style={{ width: 36, height: 36, borderRadius: 10, background: C.surface, marginRight: 12, flexShrink: 0 }} />
+                <div style={{ width: 36, height: 36, borderRadius: 4, background: C.surface, marginRight: 12, flexShrink: 0 }} />
                 <span style={{ fontFamily: SF, fontSize: 13, color: C.border }}>Waiting for member...</span>
               </div>
             ))}

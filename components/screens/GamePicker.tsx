@@ -332,9 +332,9 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                   }}>
                     {[
                       { label: game.homeCode, val: homeOdds },
-                      { label: 'DRW', val: drawOdds },
+                      { label: 'DRW', val: drawOdds || '—' },
                       { label: game.awayCode, val: awayOdds },
-                    ].filter(o => o.val).map(({ label, val }) => (
+                    ].map(({ label, val }) => (
                       <div
                         key={label}
                         style={{
@@ -346,7 +346,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                         }}
                       >
                         <div style={{ fontFamily: SF, fontSize: 9, color: C.mutedAlt, letterSpacing: '0.4px', marginBottom: 2 }}>{label}</div>
-                        <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 13, color: C.text }}>{val}</div>
+                        <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 13, color: val === '—' ? C.mutedAlt : C.text }}>{val}</div>
                       </div>
                     ))}
                   </div>

@@ -77,7 +77,7 @@ export default function JoinCreate({ defaultName, initialCode, onJoin, onCreate 
           style={{
             background: C.surface,
             border: `1px solid ${C.border}`,
-            borderRadius: 8,
+            borderRadius: 4,
             padding: 24,
             display: 'flex',
             flexDirection: 'column',
