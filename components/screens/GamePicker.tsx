@@ -115,7 +115,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
             <div style={{
               background: C.card,
               border: `1.5px solid ${nameError ? C.red : C.border}`,
-              borderRadius: 6,
+              borderRadius: 4,
               padding: '12px 16px',
             }}>
               <input
@@ -157,9 +157,9 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                     onClick={() => setActiveDay(day)}
                     style={{
                       padding: '8px 12px',
-                      borderRadius: 20,
+                      borderRadius: 4,
                       border: `1px solid ${active ? C.lime : C.border}`,
-                      background: active ? C.limeDarker : 'transparent',
+                      background: active ? C.limeDarker : C.surface2,
                       cursor: 'pointer',
                       fontFamily: SF,
                       fontWeight: 700,
@@ -177,9 +177,9 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                 onClick={() => setFiltersOpen(true)}
                 style={{
                   padding: '8px 12px',
-                  borderRadius: 20,
+                  borderRadius: 4,
                   border: `1px solid ${activeCompetitions.size > 0 ? C.lime : C.border}`,
-                  background: activeCompetitions.size > 0 ? C.limeDarker : 'transparent',
+                  background: activeCompetitions.size > 0 ? C.limeDarker : C.surface2,
                   cursor: 'pointer',
                   fontFamily: SF,
                   fontWeight: 700,
@@ -451,7 +451,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                   style={{
                     width: 32,
                     height: 32,
-                    borderRadius: 6,
+                    borderRadius: 4,
                     background: C.surface2,
                     border: `1px solid ${C.borderAccent}`,
                     color: C.mutedAlt,
@@ -478,7 +478,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                       onClick={() => setActiveDay(day)}
                       style={{
                         padding: '9px 16px',
-                        borderRadius: 20,
+                        borderRadius: 4,
                         border: `1px solid ${active ? C.lime : C.border}`,
                         background: active ? C.limeDarker : C.surface2,
                         cursor: 'pointer',
@@ -512,7 +512,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                         justifyContent: 'space-between',
                         width: '100%',
                         padding: '12px 14px',
-                        borderRadius: 6,
+                        borderRadius: 4,
                         border: `1px solid ${active ? C.lime : C.borderAccent}`,
                         background: active ? C.limeDarker : C.surface2,
                         cursor: 'pointer',
@@ -553,7 +553,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                   padding: '14px',
                   background: C.lime,
                   border: 'none',
-                  borderRadius: 6,
+                  borderRadius: 4,
                   cursor: 'pointer',
                   fontFamily: SF,
                   fontWeight: 700,
