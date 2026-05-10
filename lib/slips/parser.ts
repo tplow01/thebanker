@@ -135,7 +135,7 @@ function detectSportsbook(text: string): string {
   if (source.includes('betmgm')) return 'BetMGM'
   if (source.includes('caesars')) return 'Caesars'
   if (source.includes('pointsbet')) return 'PointsBet'
-  if (source.includes('prizepicks')) return 'PrizePicks'
+  if (source.includes('prizepicks') || /\b\d+-pick\s+power\s+play\b/i.test(source)) return 'PrizePicks'
   if (source.includes('paddy power') || source.includes('paddypower') || source.includes('pp.')) return 'PaddyPower'
   if (source.includes('bet365')) return 'Bet365'
   if (source.includes('sky bet') || source.includes('skybet')) return 'Sky Bet'

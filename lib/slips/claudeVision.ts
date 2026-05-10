@@ -61,6 +61,25 @@ ODDS FORMAT:
 - decimal: decimal number ≥ 1.01, e.g. 2.50 or 1.83
 - none: no odds shown (e.g. PrizePicks DFS style)
 
+PRIZEPICKS FORMAT — CRITICAL:
+PrizePicks is a DFS pick'em app. Always set sportsbook="PrizePicks", oddsFormat="none", betType="parlay".
+Each player pick card shows three lines:
+  1. Player full name (may include accented characters, e.g. "Fermín López")
+  2. Team code • Position • #Jersey (e.g. "BAR • Midfielder • #28")
+  3. A stat badge: [icon] [↑ or ↓] [line value] [stat label] (e.g. "↑ 0.5 Goals")
+The ↑ (up arrow) means More = overUnder:"over". The ↓ (down arrow) means Less = overUnder:"under".
+All picks are player props: pickType="player", odds="" (empty string).
+Stat label → action:
+  Goals → goals | SOT → shots_on_goal | Fouls → fouls_committed
+  Goalie Saves → saves | Passes Attempted → passes | Assists → assists
+  Shots → shots | Tackles → tackles | Clearances → clearances
+EXAMPLES from a real slip:
+  "Antonio Rüdiger / BAR • Defender • #22 / ↑ 1.5 Fouls" → playerName="Antonio Rüdiger", action=fouls_committed, overUnder=over, target=1.5, odds=""
+  "Fermín López / BAR • Midfielder • #28 / ↑ 0.5 Goals" → playerName="Fermín López", action=goals, overUnder=over, target=0.5, odds=""
+  "Thibaut Courtois / BAR • Goalkeeper • #13 / ↑ 2.5 Goalie Saves" → playerName="Thibaut Courtois", action=saves, overUnder=over, target=2.5, odds=""
+  "Trent Alexander-Arnold / BAR • Defender • #12 / ↑ 44.5 Passes Attempted" → playerName="Trent Alexander-Arnold", action=passes, overUnder=over, target=44.5, odds=""
+The wager is shown in the header as "$X to pay $Y" — extract X as the wager.
+
 FOR PLAYER PROPS: set pickType='player', include playerName as shown.
 FOR TEAM BETS: set pickType='team', set teamSide='home' or 'away' if determinable from match context.
 FOR GAME-LEVEL BETS (BTTS, total goals, correct score, corners, etc.): set pickType='game'.`
