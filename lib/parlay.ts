@@ -92,7 +92,7 @@ export async function fetchParlay<T>(path: string, init?: RequestInit): Promise<
         Accept: 'application/json',
         ...init?.headers,
       },
-      next: { revalidate: 60 },
+      cache: 'no-store',
       signal: init?.signal ?? controller.signal,
     })
   } finally {
@@ -109,7 +109,7 @@ export async function fetchParlay<T>(path: string, init?: RequestInit): Promise<
 
 export async function fetchParlayOdds(sportKey: string): Promise<ParlayOddsEvent[]> {
   const cached = oddsCache.get(sportKey)
-  if (cached && cached.expiresAt > Date.now()) {
+  if (cached && cached.expiresAt > Date.now() && Array.isArray(cached.data)) {
     return cached.data
   }
 
@@ -119,7 +119,8 @@ export async function fetchParlayOdds(sportKey: string): Promise<ParlayOddsEvent
     oddsFormat: 'american',
   })
 
-  const data = await fetchParlay<ParlayOddsEvent[]>(`/v1/sports/${sportKey}/odds?${params}`)
+  const raw = await fetchParlay<ParlayOddsEvent[] | { data?: ParlayOddsEvent[] }>(`/v1/sports/${sportKey}/odds?${params}`)
+  const data = Array.isArray(raw) ? raw : (raw.data ?? [])
   oddsCache.set(sportKey, { data, expiresAt: Date.now() + ODDS_CACHE_TTL_MS })
   return data
 }

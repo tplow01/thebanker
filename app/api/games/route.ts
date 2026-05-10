@@ -191,15 +191,16 @@ function price(price?: number): string {
 }
 
 function pickBookmaker(event: ParlayOddsEvent) {
+  const books = event.bookmakers ?? []
   return (
-    event.bookmakers.find((book) => book.key === 'pinnacle') ??
-    event.bookmakers.find((book) => book.key === 'draftkings') ??
-    event.bookmakers[0]
+    books.find((book) => book.key === 'pinnacle') ??
+    books.find((book) => book.key === 'draftkings') ??
+    books[0]
   )
 }
 
-function getMarket(markets: ParlayMarket[], key: string): ParlayMarket | undefined {
-  return markets.find((market) => market.key === key)
+function getMarket(markets: ParlayMarket[] | undefined, key: string): ParlayMarket | undefined {
+  return markets?.find((market) => market.key === key)
 }
 
 function findParlayEvent(game: Game, odds: ParlayOddsEvent[]): ParlayOddsEvent | undefined {
