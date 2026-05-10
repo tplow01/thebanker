@@ -238,32 +238,35 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
           }))
         }
 
-        // Auto-resolve tracked legs for the current user's slip
+        // Auto-resolve tracked legs for ALL slips in the room so busted/hit
+        // statuses propagate even when a member is not actively viewing.
         const livePlayers = payload.players ?? []
         const isFinal = payload.matchPatch?.time === -1
-        const currentMembers = membersRef.current
         const currentSlips = slipsRef.current
-        const myMember = currentMembers.find(m => m.user_id === myUserIdRef.current)
-        if (myMember) {
-          const mySlip = currentSlips.find(s => s.member_id === myMember.id)
-          if (mySlip) {
-            const liveMatch = {
-              homeScore: payload.matchPatch?.homeScore ?? room.match.homeScore,
-              awayScore: payload.matchPatch?.awayScore ?? room.match.awayScore,
-              halfTimeHomeScore: payload.matchPatch?.halfTimeHomeScore ?? room.match.halfTimeHomeScore,
-              halfTimeAwayScore: payload.matchPatch?.halfTimeAwayScore ?? room.match.halfTimeAwayScore,
-              firstScoringSide: payload.matchPatch?.firstScoringSide ?? room.match.firstScoringSide,
-              stats: payload.matchPatch?.stats ?? room.match.stats,
-            }
-            const { legs: resolvedLegs, changed } = resolveTrackedLegs(mySlip.legs, livePlayers, isFinal ?? false, liveMatch)
-            if (changed) {
-              const supabase = createClient()
-              await supabase
+        const liveMatch = {
+          homeScore: payload.matchPatch?.homeScore ?? room.match.homeScore,
+          awayScore: payload.matchPatch?.awayScore ?? room.match.awayScore,
+          halfTimeHomeScore: payload.matchPatch?.halfTimeHomeScore ?? room.match.halfTimeHomeScore,
+          halfTimeAwayScore: payload.matchPatch?.halfTimeAwayScore ?? room.match.halfTimeAwayScore,
+          firstScoringSide: payload.matchPatch?.firstScoringSide ?? room.match.firstScoringSide,
+          stats: payload.matchPatch?.stats ?? room.match.stats,
+        }
+        const changedSlips = currentSlips
+          .map(slip => {
+            const { legs: resolvedLegs, changed } = resolveTrackedLegs(slip.legs, livePlayers, isFinal ?? false, liveMatch)
+            return { slip, resolvedLegs, changed }
+          })
+          .filter(r => r.changed)
+        if (changedSlips.length > 0) {
+          const supabase = createClient()
+          await Promise.all(
+            changedSlips.map(({ slip, resolvedLegs }) =>
+              supabase
                 .from('slips')
                 .update({ legs: resolvedLegs, updated_at: new Date().toISOString() })
-                .eq('id', mySlip.id)
-            }
-          }
+                .eq('id', slip.id)
+            )
+          )
         }
       } catch {
         // Keep the previous match state if polling fails.
