@@ -123,6 +123,10 @@ function toTrackableMarket(action: Action): TrackableMarket | null {
       return 'fouls_committed'
     case 'fouls_drawn':
       return 'fouls_drawn'
+    case 'passes':
+      return 'passes'
+    case 'tackles':
+      return 'tackles'
     default:
       return null
   }

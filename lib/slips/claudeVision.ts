@@ -186,6 +186,26 @@ interface ClaudeExtractedSlip {
   }>
 }
 
+import type { TrackableMarket } from '@/types'
+
+function toTrackableMarket(action: string): TrackableMarket {
+  switch (action) {
+    case 'shots': return 'shots'
+    case 'shots_on_goal': return 'shots_on_goal'
+    case 'saves': return 'saves'
+    case 'goals': case 'first_scorer': case 'last_scorer': return 'goals'
+    case 'assists': case 'score_or_assist': return 'assists'
+    case 'cards': return 'cards'
+    case 'fouls_committed': return 'fouls_committed'
+    case 'fouls_drawn': return 'fouls_drawn'
+    case 'passes': return 'passes'
+    case 'tackles': return 'tackles'
+    default: return 'custom'
+  }
+}
+
+const YES_NO_PLAYER_ACTIONS = new Set(['goals', 'first_scorer', 'last_scorer', 'score_or_assist', 'assists', 'cards'])
+
 function findPlayerByName(name: string | null | undefined, match: Match | undefined): MatchPlayer | null {
   if (!name || !match?.players?.length) return null
   const needle = name.toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -198,6 +218,14 @@ function findPlayerByName(name: string | null | undefined, match: Match | undefi
 function mapToLeg(raw: ClaudeExtractedSlip['legs'][number], match: Match | undefined): Leg {
   const player = raw.pickType === 'player' ? findPlayerByName(raw.playerName, match) : null
 
+  // For yes/no player props (no explicit over/under line), infer over 0.5 so tracking can resolve them
+  let overUnder = raw.overUnder ?? undefined
+  let target = raw.target ?? undefined
+  if (raw.pickType === 'player' && !overUnder && target == null && YES_NO_PLAYER_ACTIONS.has(raw.action)) {
+    overUnder = 'over'
+    target = 0.5
+  }
+
   const leg: Leg = {
     text: raw.text,
     odds: raw.odds || 'N/A',
@@ -206,8 +234,8 @@ function mapToLeg(raw: ClaudeExtractedSlip['legs'][number], match: Match | undef
     action: raw.action,
     pickType: raw.pickType,
     parseConfidence: raw.parseConfidence,
-    overUnder: raw.overUnder ?? undefined,
-    target: raw.target ?? undefined,
+    overUnder,
+    target,
     outcome: raw.outcome ?? undefined,
     needsReview: raw.parseConfidence === 'low',
     reviewReason: raw.parseConfidence === 'low' ? 'Low confidence parse — please verify' : null,
@@ -221,6 +249,24 @@ function mapToLeg(raw: ClaudeExtractedSlip['legs'][number], match: Match | undef
     } else if (raw.playerName) {
       leg.needsReview = true
       leg.reviewReason = `Player "${raw.playerName}" not found in roster`
+    }
+
+    if (raw.playerName) {
+      const market = toTrackableMarket(raw.action)
+      leg.tracking = {
+        playerId: player?.id ?? null,
+        playerName: raw.playerName,
+        market,
+        customMarket: market === 'custom' ? raw.text : undefined,
+        overUnder,
+        target: target ?? 0,
+        teamSide: player?.teamSide,
+        teamName: player?.teamName,
+        teamCode: player?.teamCode,
+        current: null,
+        fixtureId: match?.fixtureId ?? null,
+        hit: false,
+      }
     }
   } else if (raw.pickType === 'team') {
     const side = raw.teamSide ?? undefined

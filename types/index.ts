@@ -14,6 +14,8 @@ export type TrackableMarket =
   | 'cards'
   | 'fouls_committed'
   | 'fouls_drawn'
+  | 'passes'
+  | 'tackles'
   | 'custom'
 
 export interface LegTracking {

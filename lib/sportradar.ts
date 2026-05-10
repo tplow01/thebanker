@@ -324,6 +324,10 @@ export function getStatValue(player: PlayerMatchStats, market: TrackableMarket):
       return player.foulsCommitted
     case 'fouls_drawn':
       return player.foulsDrawn
+    case 'passes':
+      return null
+    case 'tackles':
+      return null
     case 'custom':
       return null
   }

@@ -139,6 +139,8 @@ export interface PlayerMatchStats {
   foulsDrawn: number
   yellowCards: number
   redCards: number
+  passes: number
+  tackles: number
 }
 
 export interface ResolvedFixture {
@@ -340,6 +342,8 @@ export function getPlayerMatchStats(
       foulsDrawn: getDetailValue(details, STAT.FOULS_DRAWN),
       yellowCards: getDetailValue(details, STAT.YELLOW_CARDS),
       redCards: getDetailValue(details, STAT.RED_CARDS),
+      passes: getDetailValue(details, STAT.PASSES),
+      tackles: getDetailValue(details, STAT.TACKLES),
     })
   }
 
@@ -395,6 +399,10 @@ export function getStatValue(player: PlayerMatchStats, market: TrackableMarket):
       return player.foulsCommitted
     case 'fouls_drawn':
       return player.foulsDrawn
+    case 'passes':
+      return player.passes
+    case 'tackles':
+      return player.tackles
     case 'custom':
       return null
   }
