@@ -1,5 +1,6 @@
 import type { Leg, Match } from '@/types'
 import { analyzeOcrTextQuality, parseSlipFromOcrText } from '@/lib/slips/parser'
+import { parseSlipWithClaude } from '@/lib/slips/claudeVision'
 const SUPPORTED_MEDIA_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'] as const
 type SupportedMediaType = (typeof SUPPORTED_MEDIA_TYPES)[number]
 
@@ -157,6 +158,22 @@ export async function POST(request: Request) {
       enableExtendedMarkets: process.env.SLIP_ENABLE_EXTENDED_MARKETS !== 'false',
     }
 
+    // ── Step 1: Claude Vision (primary) ────────────────────────────────────────
+    try {
+      const claudeResult = await parseSlipWithClaude(base64, mediaType, match, 'claude-sonnet-4-6', 8000)
+      return Response.json(finalizeSlip(claudeResult))
+    } catch (sonnetErr) {
+      console.warn('Claude Sonnet failed; trying Haiku:', (sonnetErr as Error).message)
+    }
+
+    try {
+      const claudeResult = await parseSlipWithClaude(base64, mediaType, match, 'claude-haiku-4-5-20251001', 5000)
+      return Response.json(finalizeSlip(claudeResult))
+    } catch (haikuErr) {
+      console.warn('Claude Haiku failed; falling back to LlamaParse:', (haikuErr as Error).message)
+    }
+
+    // ── Step 2: LlamaParse + deterministic parser (fallback) ────────────────────
     let ocrText: string
     let ocrProvider: string
     try {

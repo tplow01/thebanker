@@ -272,16 +272,30 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
     setErrorMsg('')
     let parseFailureMessage = ''
     try {
-      const base64 = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader()
-        reader.onload = () => resolve((reader.result as string).split(',')[1])
-        reader.onerror = reject
-        reader.readAsDataURL(file)
+      // Resize to ≤1568px (Claude Vision limit) and compress to JPEG before uploading
+      const { base64, mediaType: uploadMediaType } = await new Promise<{ base64: string; mediaType: string }>((resolve, reject) => {
+        const objectUrl = URL.createObjectURL(file)
+        const img = new Image()
+        img.onload = () => {
+          URL.revokeObjectURL(objectUrl)
+          const MAX = 1568
+          const scale = Math.min(1, MAX / Math.max(img.width, img.height))
+          const canvas = document.createElement('canvas')
+          canvas.width = Math.round(img.width * scale)
+          canvas.height = Math.round(img.height * scale)
+          const ctx = canvas.getContext('2d')
+          if (!ctx) { reject(new Error('Canvas not available')); return }
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.85)
+          resolve({ base64: dataUrl.split(',')[1], mediaType: 'image/jpeg' })
+        }
+        img.onerror = reject
+        img.src = objectUrl
       })
       const res = await fetch('/api/parse-slip', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ base64, mediaType: file.type, match }),
+        body: JSON.stringify({ base64, mediaType: uploadMediaType, match }),
       })
       const result = await res.json()
       if (!res.ok) {
