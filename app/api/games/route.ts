@@ -54,7 +54,7 @@ function getScoreboardDates(): string[] {
   const dates: string[] = []
   const now = new Date()
 
-  for (let offset = 0; offset <= 7; offset += 1) {
+  for (let offset = 0; offset <= 3; offset += 1) {
     const date = new Date(now)
     date.setDate(now.getDate() + offset)
     dates.push(date.toISOString().slice(0, 10).replace(/-/g, ''))
@@ -357,29 +357,34 @@ async function enrichGamesWithFixtures(games: Game[]): Promise<Game[]> {
 }
 
 export async function GET() {
-  const results = await Promise.all(
-    LEAGUES.map(({ sport, league, competition }) => fetchLeague(sport, league, competition))
-  )
+  try {
+    const results = await Promise.all(
+      LEAGUES.map(({ sport, league, competition }) => fetchLeague(sport, league, competition))
+    )
 
-  const oddsResults = await Promise.all(
-    LEAGUES.map(({ competition }: League) => fetchLeagueOdds(competition))
-  )
-  const oddsByCompetition = new Map(
-    LEAGUES.map(({ competition }: League, index) => [competition, oddsResults[index]])
-  )
+    const oddsResults = await Promise.all(
+      LEAGUES.map(({ competition }: League) => fetchLeagueOdds(competition))
+    )
+    const oddsByCompetition = new Map(
+      LEAGUES.map(({ competition }: League, index) => [competition, oddsResults[index]])
+    )
 
-  const gamesWithOdds = results
-    .flat()
-    .map((game) => {
-      const parlayData = getParlayData(game, oddsByCompetition.get(game.competition) ?? [])
-      return {
-        ...game,
-        stats: parlayData?.stats ?? game.stats,
-        odds: parlayData?.odds ?? game.odds, // fall back to ESPN moneyline odds
-      }
-    })
-    .sort((a, b) => (a.live === b.live ? 0 : a.live ? -1 : 1))
-  const games = await enrichGamesWithFixtures(gamesWithOdds)
+    const gamesWithOdds = results
+      .flat()
+      .map((game) => {
+        const parlayData = getParlayData(game, oddsByCompetition.get(game.competition) ?? [])
+        return {
+          ...game,
+          stats: parlayData?.stats ?? game.stats,
+          odds: parlayData?.odds ?? game.odds,
+        }
+      })
+      .sort((a, b) => (a.live === b.live ? 0 : a.live ? -1 : 1))
+    const games = await enrichGamesWithFixtures(gamesWithOdds)
 
-  return Response.json(games)
+    return Response.json(games)
+  } catch (err) {
+    console.error('GET /api/games error:', err)
+    return Response.json([], { status: 500 })
+  }
 }
