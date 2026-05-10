@@ -83,6 +83,7 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
         height: 56,
         display: 'flex',
         alignItems: 'center',
+        justifyContent: 'center',
         padding: '0 16px',
         borderBottom: `1px solid ${C.border}`,
       }}>
