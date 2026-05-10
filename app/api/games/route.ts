@@ -1,5 +1,5 @@
 import type { Game } from '@/types'
-import { fetchDailySchedule, findMatchInSchedule } from '@/lib/sportmonks'
+import { fetchDailySchedule, fetchLiveFixtures, findMatchInSchedule } from '@/lib/sportmonks'
 import type { SportmonksFixture } from '@/lib/sportmonks'
 import { fetchParlayOdds, getSportKeyForCompetition, type ParlayMarket, type ParlayOddsEvent } from '@/lib/parlay'
 
@@ -333,10 +333,16 @@ async function enrichGamesWithFixtures(games: Game[]): Promise<Game[]> {
   )
   const scheduleByDate = new Map(scheduleEntries)
 
+  // Fetch live fixtures once as a fallback pool — the daily schedule caps at 200
+  // results and can miss popular games (e.g. El Clásico on a busy fixture day)
+  const liveFixtures = games.some((g) => g.live) ? await fetchLiveFixtures() : []
+
   return games.map((game) => {
     const date = game.startDate ? new Date(game.startDate).toISOString().slice(0, 10) : ''
     const summaries = scheduleByDate.get(date) ?? []
-    const match = findMatchInSchedule(summaries, game.homeName, game.awayName)
+    const match =
+      findMatchInSchedule(summaries, game.homeName, game.awayName) ??
+      (game.live ? findMatchInSchedule(liveFixtures, game.homeName, game.awayName) : null)
 
     if (!match) {
       return { ...game, rosterStatus: 'unavailable', rosterError: 'No Sportmonks fixture matched this game.' }

@@ -73,11 +73,12 @@ Stat label → action:
   Goals → goals | SOT → shots_on_goal | Fouls → fouls_committed
   Goalie Saves → saves | Passes Attempted → passes | Assists → assists
   Shots → shots | Tackles → tackles | Clearances → clearances
+For text field: format as "{Player Name} – {Over/Under} {target} {stat label}" — do NOT include team code, position, or jersey number.
 EXAMPLES from a real slip:
-  "Antonio Rüdiger / BAR • Defender • #22 / ↑ 1.5 Fouls" → playerName="Antonio Rüdiger", action=fouls_committed, overUnder=over, target=1.5, odds=""
-  "Fermín López / BAR • Midfielder • #28 / ↑ 0.5 Goals" → playerName="Fermín López", action=goals, overUnder=over, target=0.5, odds=""
-  "Thibaut Courtois / BAR • Goalkeeper • #13 / ↑ 2.5 Goalie Saves" → playerName="Thibaut Courtois", action=saves, overUnder=over, target=2.5, odds=""
-  "Trent Alexander-Arnold / BAR • Defender • #12 / ↑ 44.5 Passes Attempted" → playerName="Trent Alexander-Arnold", action=passes, overUnder=over, target=44.5, odds=""
+  Card: "Antonio Rüdiger / BAR • Defender • #22 / ↑ 1.5 Fouls" → text="Antonio Rüdiger – Over 1.5 Fouls", playerName="Antonio Rüdiger", action=fouls_committed, overUnder=over, target=1.5, odds=""
+  Card: "Fermín López / BAR • Midfielder • #28 / ↑ 0.5 Goals" → text="Fermín López – Over 0.5 Goals", playerName="Fermín López", action=goals, overUnder=over, target=0.5, odds=""
+  Card: "Thibaut Courtois / BAR • Goalkeeper • #13 / ↑ 2.5 Goalie Saves" → text="Thibaut Courtois – Over 2.5 Goalie Saves", playerName="Thibaut Courtois", action=saves, overUnder=over, target=2.5, odds=""
+  Card: "Trent Alexander-Arnold / BAR • Defender • #12 / ↑ 44.5 Passes Attempted" → text="Trent Alexander-Arnold – Over 44.5 Passes Attempted", playerName="Trent Alexander-Arnold", action=passes, overUnder=over, target=44.5, odds=""
 The wager is shown in the header as "$X to pay $Y" — extract X as the wager.
 
 FOR PLAYER PROPS: set pickType='player', include playerName as shown.
@@ -206,11 +207,15 @@ function toTrackableMarket(action: string): TrackableMarket {
 
 const YES_NO_PLAYER_ACTIONS = new Set(['goals', 'first_scorer', 'last_scorer', 'score_or_assist', 'assists', 'cards'])
 
+function normalizePlayerName(name: string): string {
+  return name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '')
+}
+
 function findPlayerByName(name: string | null | undefined, match: Match | undefined): MatchPlayer | null {
   if (!name || !match?.players?.length) return null
-  const needle = name.toLowerCase().replace(/[^a-z0-9]/g, '')
+  const needle = normalizePlayerName(name)
   return match.players.find(p => {
-    const haystack = p.name.toLowerCase().replace(/[^a-z0-9]/g, '')
+    const haystack = normalizePlayerName(p.name)
     return haystack.includes(needle) || needle.includes(haystack)
   }) ?? null
 }

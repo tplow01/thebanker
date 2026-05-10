@@ -158,7 +158,7 @@ export interface MatchRosterResult {
 // ─── Utilities ────────────────────────────────────────────────────────────────
 
 export function normalizeName(name: string): string {
-  return name.toLowerCase().replace(/[^a-z0-9]/g, '')
+  return name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '')
 }
 
 function isSameTeam(a: string, b: string): boolean {
@@ -186,9 +186,21 @@ async function fetchSportmonks<T>(path: string, options?: { live?: boolean }): P
 
 export async function fetchDailySchedule(date: string): Promise<SportmonksFixture[]> {
   const data = await fetchSportmonks<{ data?: SportmonksFixture[] }>(
-    `/fixtures/date/${date}?include=participants;scores;state&per_page=50`
+    `/fixtures/date/${date}?include=participants;scores;state&per_page=200`
   )
   return data.data ?? []
+}
+
+export async function fetchLiveFixtures(): Promise<SportmonksFixture[]> {
+  try {
+    const data = await fetchSportmonks<{ data?: SportmonksFixture[] }>(
+      '/livescores/inplay?include=participants;scores;state',
+      { live: true }
+    )
+    return data.data ?? []
+  } catch {
+    return []
+  }
 }
 
 // ─── Fixture resolution ───────────────────────────────────────────────────────
