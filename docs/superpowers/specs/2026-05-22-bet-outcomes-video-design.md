@@ -25,12 +25,14 @@ A 10-second Remotion video showing two phone frames side by side: one person's b
 
 ## Layout
 
-Two phone frames centered horizontally on the canvas, ~60px gap between them.
+Two phone frames centered horizontally on the canvas, 60px gap between them.
 
-- **Left phone (WIN):** `bodyLeft ≈ 450`, `bodyTop: 30`
-- **Right phone (BUST):** `bodyLeft ≈ 990`, `bodyTop: 30`
+- **Left phone (WIN):** `bodyLeft: 450`, `bodyTop: 30`
+- **Right phone (BUST):** `bodyLeft: 990`, `bodyTop: 30`
 
-The existing `PhoneFrame` component uses hardcoded position constants. This composition will pass position as props (or use a wrapper div with absolute positioning) so two phones can coexist without touching the shared `PHONE` constants.
+Math: phone body is 480px wide. Two phones + 60px gap = 1020px total. `(1920 − 1020) / 2 = 450`.
+
+The existing `PhoneFrame` component uses hardcoded `PHONE.bodyLeft / PHONE.bodyTop` constants, so it can only render one phone. For this composition, create a `PositionedPhoneFrame` component (new file `src/components/PositionedPhoneFrame.tsx`) that accepts `x` and `y` props and replaces the hardcoded PHONE constants with those values. All other rendering (screen area, buttons, dynamic island, home indicator) stays identical.
 
 ---
 
@@ -79,8 +81,8 @@ A betslip result screen built inline (no reuse of existing scene components to a
 - **No new dependencies.** Uses existing Remotion 4.x, `PhoneFrame`, `colors`, `FONT`, `StatusBar`, and animation helpers (`fadeIn`, `slideUp`) from `banker-promo/src/`.
 - **New files:**
   - `src/compositions/BetOutcomes.tsx` — main composition component
-  - `src/compositions/BetslipScreen.tsx` — reusable single-phone screen (accepts `variant: 'win' | 'bust'` and `frame`)
-- **`PhoneFrame` positioning:** wrap each `<PhoneFrame>` in an `<AbsoluteFill>`-positioned container so both phones can be placed independently without modifying the shared constants.
+  - `src/compositions/BetslipScreen.tsx` — single-phone screen (accepts `variant: 'win' | 'bust'`, `frame`, `x`, `y`)
+  - `src/components/PositionedPhoneFrame.tsx` — `PhoneFrame` variant that accepts `x`/`y` props instead of using global `PHONE` constants
 - **Register** `BetOutcomes` in `Root.tsx` alongside `BankerPromo`.
 - **No audio** required for this composition.
 
