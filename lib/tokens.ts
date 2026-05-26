@@ -21,3 +21,14 @@ export const C = {
 } as const
 
 export const SF = "'Space Grotesk', sans-serif"
+
+const CHAT_MEMBER_COLORS = [
+  '#c3f400', '#ff8c00', '#6a9df0', '#e85d9a', '#50fa7b', '#f4d17a', '#bd93f9',
+]
+
+export function memberColor(memberId: string): string {
+  const hash = memberId.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0)
+  return CHAT_MEMBER_COLORS[hash % CHAT_MEMBER_COLORS.length]
+}
+
+export const CHAT_EMOJIS = ['🔥', '💀', '🎉', '😭', '👀', '🤣'] as const

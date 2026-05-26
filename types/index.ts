@@ -163,3 +163,21 @@ export interface Game {
   rosterStatus?: RosterStatus
   rosterError?: string | null
 }
+
+export interface Message {
+  id: string
+  room_id: string
+  sender_member_id: string
+  recipient_member_id: string | null
+  content: string
+  created_at: string
+}
+
+export interface MessageReaction {
+  id: string
+  message_id: string
+  room_id: string
+  member_id: string
+  emoji: string
+  created_at: string
+}
