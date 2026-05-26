@@ -9,16 +9,19 @@ create table if not exists messages (
 );
 create index on messages (room_id, created_at);
 create index on messages (room_id, sender_member_id, recipient_member_id);
+create index on messages (room_id, recipient_member_id);
 
 -- message_reactions
 create table if not exists message_reactions (
   id uuid primary key default gen_random_uuid(),
   message_id uuid not null references messages(id) on delete cascade,
+  room_id uuid not null references rooms(id) on delete cascade,
   member_id uuid not null references members(id) on delete cascade,
-  emoji text not null,
+  emoji text not null check (char_length(emoji) <= 10),
   created_at timestamptz not null default now(),
   unique (message_id, member_id, emoji)
 );
+create index on message_reactions (room_id);
 
 -- Realtime
 alter publication supabase_realtime add table messages;
@@ -46,15 +49,14 @@ create policy "room members send messages" on messages for insert
 alter table message_reactions enable row level security;
 
 create policy "room members read reactions" on message_reactions for select
-  using (
-    exists (
-      select 1 from messages m
-      join members me on me.user_id = auth.uid() and me.room_id = m.room_id
-      where m.id = message_reactions.message_id
-        and (m.recipient_member_id is null or m.sender_member_id = me.id or m.recipient_member_id = me.id)
-    )
-  );
+  using (is_room_member(room_id));
 
 create policy "members manage own reactions" on message_reactions for all
-  using (member_id = (select id from members where user_id = auth.uid() limit 1))
-  with check (member_id = (select id from members where user_id = auth.uid() limit 1));
+  using (
+    is_room_member(room_id) and
+    member_id = (select id from members where user_id = auth.uid() and room_id = message_reactions.room_id limit 1)
+  )
+  with check (
+    is_room_member(room_id) and
+    member_id = (select id from members where user_id = auth.uid() and room_id = message_reactions.room_id limit 1)
+  );
