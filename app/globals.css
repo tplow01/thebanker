@@ -35,14 +35,14 @@ select {
 /* Loading spinner used in UploadBet */
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* Chat toast slide animations */
+/* Chat toast slide animations (slides down from top) */
 @keyframes toastIn {
-  from { transform: translateY(20px); opacity: 0 }
-  to   { transform: translateY(0);    opacity: 1 }
+  from { transform: translateY(-20px); opacity: 0 }
+  to   { transform: translateY(0);     opacity: 1 }
 }
 @keyframes toastOut {
-  from { transform: translateY(0);    opacity: 1 }
-  to   { transform: translateY(20px); opacity: 0 }
+  from { transform: translateY(0);     opacity: 1 }
+  to   { transform: translateY(-20px); opacity: 0 }
 }
 
 /* Chat button unread badge pulse */

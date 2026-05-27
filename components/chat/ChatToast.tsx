@@ -24,7 +24,7 @@ export default function ChatToast({ senderName, content, onTap, onDismiss }: Cha
       onAnimationEnd={() => { if (leaving) onDismiss() }}
       style={{
         position: 'fixed',
-        bottom: 72,
+        top: 'calc(12px + env(safe-area-inset-top, 0px))',
         left: 12,
         right: 12,
         background: C.card,

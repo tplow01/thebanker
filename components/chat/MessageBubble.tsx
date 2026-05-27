@@ -44,7 +44,7 @@ export default function MessageBubble({ message, sender, isMe, reactions, myMemb
           onTouchCancel={handleTouchEnd}
           onContextMenu={e => { e.preventDefault(); setPickerOpen(true) }}
           style={{
-            background: isMe ? C.lime : C.surface,
+            background: isMe ? C.lime : C.surface2,
             color: isMe ? C.limeDark : C.text,
             fontFamily: SF,
             fontSize: 13,
