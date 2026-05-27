@@ -53,7 +53,7 @@ export default function ComboBox({ value, onChange, options, placeholder, hint, 
         type="text"
         value={inputDisplay}
         onChange={e => setQuery(e.target.value)}
-        onFocus={() => { setOpen(true); setQuery('') }}
+        onFocus={() => setOpen(true)}
         placeholder={placeholder ?? 'Search…'}
         disabled={disabled}
         autoComplete="off"
@@ -89,17 +89,18 @@ export default function ComboBox({ value, onChange, options, placeholder, hint, 
             overflow: 'hidden',
           }}
         >
+          {hint && (
+            <div style={{ padding: '6px 12px', fontSize: 11, color: '#656464', borderBottom: `1px solid ${C.border}`, fontFamily: SF }}>
+              {hint}
+            </div>
+          )}
           <div style={{ maxHeight: 240, overflowY: 'auto' }}>
-            {hint && (
-              <div style={{ padding: '6px 12px', fontSize: 11, color: '#656464', borderBottom: `1px solid ${C.border}`, fontFamily: SF }}>
-                {hint}
-              </div>
-            )}
             {filtered.length === 0 ? (
               <div style={{ padding: '13px 14px', fontSize: 14, color: '#656464', fontFamily: SF }}>No players found</div>
             ) : (
-              filtered.map(opt => {
+              filtered.map((opt, idx) => {
                 const isSelected = opt.value === value
+                const isLast = idx === filtered.length - 1
                 return (
                   <button
                     key={opt.value}
@@ -111,7 +112,7 @@ export default function ComboBox({ value, onChange, options, placeholder, hint, 
                       padding: '13px 14px',
                       background: isSelected ? C.limeDarker : 'transparent',
                       border: 'none',
-                      borderBottom: `1px solid ${C.border}`,
+                      borderBottom: isLast ? 'none' : `1px solid ${C.border}`,
                       fontFamily: SF,
                       fontSize: 14,
                       color: isSelected ? C.lime : C.white,

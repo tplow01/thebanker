@@ -3,6 +3,8 @@
 import { useState, useRef } from 'react'
 import { C, SF } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
+import SelectDropdown from '@/components/ui/SelectDropdown'
+import ComboBox from '@/components/ui/ComboBox'
 import { calcMultiplier } from '@/lib/helpers'
 import type {
   Leg,
@@ -759,98 +761,58 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
               <Label style={{ display: 'block', marginBottom: 6 }}>
                 Team from {match.homeCode} vs {match.awayCode}
               </Label>
-              <select
+              <SelectDropdown
                 value={newLeg.teamSide}
-                onChange={e => setNewLeg(p => ({
+                onChange={value => setNewLeg(p => ({
                   ...p,
-                  teamSide: e.target.value as MatchTeamSide,
+                  teamSide: value as MatchTeamSide,
                   playerId: '',
                   playerName: '',
                 }))}
-                style={{
-                  background: C.card,
-                  border: `1px solid ${C.border}`,
-                  borderRadius: 4,
-                  padding: '10px 12px',
-                  fontFamily: SF,
-                  fontSize: 14,
-                  color: C.white,
-                  outline: 'none',
-                  width: '100%',
-                  boxSizing: 'border-box',
-                }}
-              >
-                <option value="home">{match.homeName} ({match.homeCode})</option>
-                <option value="away">{match.awayName} ({match.awayCode})</option>
-              </select>
+                options={[
+                  { value: 'home', label: `${match.homeName} (${match.homeCode})` },
+                  { value: 'away', label: `${match.awayName} (${match.awayCode})` },
+                ]}
+              />
             </div>
           )}
           {newLeg.pickType === 'player' && (
             <>
               <div>
                 <Label style={{ display: 'block', marginBottom: 6 }}>Player</Label>
-                <select
+                <ComboBox
                   value={newLeg.playerId}
-                  onChange={e => {
-                    const player = teamPlayers.find(candidate => String(candidate.id) === e.target.value)
+                  onChange={value => {
+                    const player = teamPlayers.find(candidate => String(candidate.id) === value)
                     setNewLeg(p => ({
                       ...p,
-                      playerId: e.target.value,
+                      playerId: value,
                       playerName: player?.name ?? '',
                     }))
                   }}
                   disabled={!playerRosterReady}
-                  style={{
-                    background: C.card,
-                    border: `1px solid ${C.border}`,
-                    borderRadius: 4,
-                    padding: '10px 12px',
-                    fontFamily: SF,
-                    fontSize: 14,
-                    color: C.white,
-                    outline: 'none',
-                    minWidth: 0,
-                    boxSizing: 'border-box',
-                    opacity: playerRosterReady ? 1 : 0.55,
-                    width: '100%',
-                  }}
-                >
-                  <option value="">
-                    {playerRosterReady
-                      ? `Select ${newLeg.teamSide === 'home' ? match.homeCode : match.awayCode} player`
-                      : 'Players unavailable'}
-                  </option>
-                  {teamPlayers.map(player => (
-                    <option key={`${player.teamSide}-${player.id}`} value={String(player.id)}>
-                      {player.name}{player.position ? ` — ${player.position}` : ''}
-                    </option>
-                  ))}
-                </select>
+                  placeholder={playerRosterReady
+                    ? `Search ${newLeg.teamSide === 'home' ? match.homeCode : match.awayCode} players…`
+                    : 'Players unavailable'}
+                  hint={playerRosterReady
+                    ? `${newLeg.teamSide === 'home' ? match.homeCode : match.awayCode} players — type to filter`
+                    : undefined}
+                  options={teamPlayers.map(player => ({
+                    value: String(player.id),
+                    label: `${player.name}${player.position ? ` — ${player.position}` : ''}`,
+                  }))}
+                />
               </div>
               <div>
                 <Label style={{ display: 'block', marginBottom: 6 }}>Action</Label>
-                <select
+                <SelectDropdown
                   value={newLeg.market}
-                  onChange={e => setNewLeg(p => ({ ...p, market: e.target.value as TrackableMarket }))}
-                  style={{
-                    background: C.card,
-                    border: `1px solid ${C.border}`,
-                    borderRadius: 4,
-                    padding: '10px 12px',
-                    fontFamily: SF,
-                    fontSize: 14,
-                    color: C.white,
-                    outline: 'none',
-                    width: '100%',
-                    boxSizing: 'border-box',
-                  }}
-                >
-                  {MARKET_OPTIONS.map(option => (
-                    <option key={option.value} value={option.value}>
-                      {option.label} — {option.helper}
-                    </option>
-                  ))}
-                </select>
+                  onChange={value => setNewLeg(p => ({ ...p, market: value as TrackableMarket }))}
+                  options={MARKET_OPTIONS.map(option => ({
+                    value: option.value,
+                    label: `${option.label} — ${option.helper}`,
+                  }))}
+                />
               </div>
               {newLeg.market === 'custom' && (
                 <div>
@@ -886,42 +848,23 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
               )}
               <div>
                 <Label style={{ display: 'block', marginBottom: 6 }}>Target</Label>
-                <select
+                <SelectDropdown
                   value={newLeg.target ? `${newLeg.overUnder}:${newLeg.target}` : ''}
-                  onChange={e => {
-                    if (!e.target.value) {
-                      setNewLeg(p => ({ ...p, target: '' }))
-                      return
-                    }
-                    const [overUnder, target] = e.target.value.split(':')
-                    setNewLeg(p => ({
-                      ...p,
-                      overUnder: overUnder as LegOverUnder,
-                      target,
-                    }))
+                  onChange={value => {
+                    if (!value) { setNewLeg(p => ({ ...p, target: '' })); return }
+                    const [overUnder, target] = value.split(':')
+                    setNewLeg(p => ({ ...p, overUnder: overUnder as LegOverUnder, target }))
                   }}
-                  style={{
-                    background: C.card,
-                    border: `1px solid ${C.border}`,
-                    borderRadius: 4,
-                    padding: '10px 12px',
-                    fontFamily: SF,
-                    fontSize: 14,
-                    color: C.white,
-                    outline: 'none',
-                    width: '100%',
-                    boxSizing: 'border-box',
-                  }}
-                >
-                  <option value="">Select over/under target</option>
-                  {(['over', 'under'] as LegOverUnder[]).flatMap(overUnder =>
-                    TARGET_LINES.map(line => (
-                      <option key={`${overUnder}-${line}`} value={`${overUnder}:${line}`}>
-                        {getOverUnderLabel(overUnder)} {line}
-                      </option>
-                    ))
-                  )}
-                </select>
+                  options={[
+                    { value: '', label: 'Select over/under target' },
+                    ...(['over', 'under'] as LegOverUnder[]).flatMap(overUnder =>
+                      TARGET_LINES.map(line => ({
+                        value: `${overUnder}:${line}`,
+                        label: `${getOverUnderLabel(overUnder)} ${line}`,
+                      }))
+                    ),
+                  ]}
+                />
               </div>
             </>
           )}
@@ -929,34 +872,20 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
             <>
               <div>
                 <Label style={{ display: 'block', marginBottom: 6 }}>Team Action</Label>
-                <select
+                <SelectDropdown
                   value={newLeg.teamAction}
-                  onChange={e => setNewLeg(p => ({
+                  onChange={value => setNewLeg(p => ({
                     ...p,
-                    teamAction: e.target.value,
+                    teamAction: value,
                     customAction: '',
                     target: '',
                     outcome: '',
                   }))}
-                  style={{
-                    background: C.card,
-                    border: `1px solid ${C.border}`,
-                    borderRadius: 4,
-                    padding: '10px 12px',
-                    fontFamily: SF,
-                    fontSize: 14,
-                    color: C.white,
-                    outline: 'none',
-                    width: '100%',
-                    boxSizing: 'border-box',
-                  }}
-                >
-                  {TEAM_ACTION_OPTIONS.map(option => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+                  options={TEAM_ACTION_OPTIONS.map(option => ({
+                    value: option.value,
+                    label: option.label,
+                  }))}
+                />
               </div>
               {newLeg.teamAction === 'custom' && (
                 <div>
@@ -983,92 +912,57 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
               {getTeamTargetKind(newLeg.teamAction) === 'over_under' && (
                 <div>
                   <Label style={{ display: 'block', marginBottom: 6 }}>Team Target</Label>
-                  <select
+                  <SelectDropdown
                     value={newLeg.target ? `${newLeg.overUnder}:${newLeg.target}` : ''}
-                    onChange={e => {
-                      if (!e.target.value) {
-                        setNewLeg(p => ({ ...p, target: '' }))
-                        return
-                      }
-                      const [overUnder, target] = e.target.value.split(':')
+                    onChange={value => {
+                      if (!value) { setNewLeg(p => ({ ...p, target: '' })); return }
+                      const [overUnder, target] = value.split(':')
                       setNewLeg(p => ({ ...p, overUnder: overUnder as LegOverUnder, target }))
                     }}
-                    style={{
-                      background: C.card,
-                      border: `1px solid ${C.border}`,
-                      borderRadius: 4,
-                      padding: '10px 12px',
-                      fontFamily: SF,
-                      fontSize: 14,
-                      color: C.white,
-                      outline: 'none',
-                      width: '100%',
-                      boxSizing: 'border-box',
-                    }}
-                  >
-                    <option value="">Select over/under target</option>
-                    {(['over', 'under'] as LegOverUnder[]).flatMap(overUnder =>
-                      TARGET_LINES.map(line => (
-                        <option key={`team-${overUnder}-${line}`} value={`${overUnder}:${line}`}>
-                          {getOverUnderLabel(overUnder)} {line}
-                        </option>
-                      ))
-                    )}
-                  </select>
+                    options={[
+                      { value: '', label: 'Select over/under target' },
+                      ...(['over', 'under'] as LegOverUnder[]).flatMap(overUnder =>
+                        TARGET_LINES.map(line => ({
+                          value: `${overUnder}:${line}`,
+                          label: `${getOverUnderLabel(overUnder)} ${line}`,
+                        }))
+                      ),
+                    ]}
+                  />
                 </div>
               )}
               {getTeamTargetKind(newLeg.teamAction) === 'handicap' && (
                 <div>
                   <Label style={{ display: 'block', marginBottom: 6 }}>Handicap</Label>
-                  <select
+                  <SelectDropdown
                     value={newLeg.target}
-                    onChange={e => setNewLeg(p => ({ ...p, target: e.target.value, overUnder: 'over' }))}
-                    style={{
-                      background: C.card,
-                      border: `1px solid ${C.border}`,
-                      borderRadius: 4,
-                      padding: '10px 12px',
-                      fontFamily: SF,
-                      fontSize: 14,
-                      color: C.white,
-                      outline: 'none',
-                      width: '100%',
-                      boxSizing: 'border-box',
-                    }}
-                  >
-                    <option value="">Select handicap</option>
-                    {HANDICAP_LINES.map(line => (
-                      <option key={`handicap-${line}`} value={String(line)}>
-                        {line > 0 ? `+${line}` : line}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={value => setNewLeg(p => ({ ...p, target: value, overUnder: 'over' }))}
+                    options={[
+                      { value: '', label: 'Select handicap' },
+                      ...HANDICAP_LINES.map(line => ({
+                        value: String(line),
+                        label: line > 0 ? `+${line}` : String(line),
+                      })),
+                    ]}
+                  />
                 </div>
               )}
               {getTeamTargetKind(newLeg.teamAction) === 'ht_ft' && (
                 <div>
                   <Label style={{ display: 'block', marginBottom: 6 }}>HT / FT Outcome</Label>
-                  <select
+                  <SelectDropdown
                     value={newLeg.outcome}
-                    onChange={e => setNewLeg(p => ({ ...p, outcome: e.target.value }))}
-                    style={{
-                      background: C.card,
-                      border: `1px solid ${C.border}`,
-                      borderRadius: 4,
-                      padding: '10px 12px',
-                      fontFamily: SF,
-                      fontSize: 14,
-                      color: C.white,
-                      outline: 'none',
-                      width: '100%',
-                      boxSizing: 'border-box',
-                    }}
-                  >
-                    <option value="">Select HT / FT</option>
-                    <option value={`Draw / ${newLeg.teamSide === 'home' ? match.homeName : match.awayName}`}>Draw / {newLeg.teamSide === 'home' ? match.homeName : match.awayName}</option>
-                    <option value={`${newLeg.teamSide === 'home' ? match.homeName : match.awayName} / ${newLeg.teamSide === 'home' ? match.homeName : match.awayName}`}>{newLeg.teamSide === 'home' ? match.homeName : match.awayName} / {newLeg.teamSide === 'home' ? match.homeName : match.awayName}</option>
-                    <option value={`${newLeg.teamSide === 'home' ? match.homeName : match.awayName} / Draw`}>{newLeg.teamSide === 'home' ? match.homeName : match.awayName} / Draw</option>
-                  </select>
+                    onChange={value => setNewLeg(p => ({ ...p, outcome: value }))}
+                    options={(() => {
+                      const team = newLeg.teamSide === 'home' ? match.homeName : match.awayName
+                      return [
+                        { value: '', label: 'Select HT / FT' },
+                        { value: `Draw / ${team}`, label: `Draw / ${team}` },
+                        { value: `${team} / ${team}`, label: `${team} / ${team}` },
+                        { value: `${team} / Draw`, label: `${team} / Draw` },
+                      ]
+                    })()}
+                  />
                 </div>
               )}
             </>
@@ -1077,34 +971,20 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
             <>
               <div>
                 <Label style={{ display: 'block', marginBottom: 6 }}>Game Action</Label>
-                <select
+                <SelectDropdown
                   value={newLeg.gameAction}
-                  onChange={e => setNewLeg(p => ({
+                  onChange={value => setNewLeg(p => ({
                     ...p,
-                    gameAction: e.target.value,
+                    gameAction: value,
                     customAction: '',
                     target: '',
                     outcome: '',
                   }))}
-                  style={{
-                    background: C.card,
-                    border: `1px solid ${C.border}`,
-                    borderRadius: 4,
-                    padding: '10px 12px',
-                    fontFamily: SF,
-                    fontSize: 14,
-                    color: C.white,
-                    outline: 'none',
-                    width: '100%',
-                    boxSizing: 'border-box',
-                  }}
-                >
-                  {GAME_ACTION_OPTIONS.map(option => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+                  options={GAME_ACTION_OPTIONS.map(option => ({
+                    value: option.value,
+                    label: option.label,
+                  }))}
+                />
               </div>
               {newLeg.gameAction === 'custom' && (
                 <div>
@@ -1131,63 +1011,37 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
               {getGameTargetKind(newLeg.gameAction) === 'over_under' && (
                 <div>
                   <Label style={{ display: 'block', marginBottom: 6 }}>Game Target</Label>
-                  <select
+                  <SelectDropdown
                     value={newLeg.target ? `${newLeg.overUnder}:${newLeg.target}` : ''}
-                    onChange={e => {
-                      if (!e.target.value) {
-                        setNewLeg(p => ({ ...p, target: '' }))
-                        return
-                      }
-                      const [overUnder, target] = e.target.value.split(':')
+                    onChange={value => {
+                      if (!value) { setNewLeg(p => ({ ...p, target: '' })); return }
+                      const [overUnder, target] = value.split(':')
                       setNewLeg(p => ({ ...p, overUnder: overUnder as LegOverUnder, target }))
                     }}
-                    style={{
-                      background: C.card,
-                      border: `1px solid ${C.border}`,
-                      borderRadius: 4,
-                      padding: '10px 12px',
-                      fontFamily: SF,
-                      fontSize: 14,
-                      color: C.white,
-                      outline: 'none',
-                      width: '100%',
-                      boxSizing: 'border-box',
-                    }}
-                  >
-                    <option value="">Select over/under target</option>
-                    {(['over', 'under'] as LegOverUnder[]).flatMap(overUnder =>
-                      getGameTargetLines(newLeg.gameAction).map(line => (
-                        <option key={`game-${newLeg.gameAction}-${overUnder}-${line}`} value={`${overUnder}:${line}`}>
-                          {getOverUnderLabel(overUnder)} {line}
-                        </option>
-                      ))
-                    )}
-                  </select>
+                    options={[
+                      { value: '', label: 'Select over/under target' },
+                      ...(['over', 'under'] as LegOverUnder[]).flatMap(overUnder =>
+                        getGameTargetLines(newLeg.gameAction).map(line => ({
+                          value: `${overUnder}:${line}`,
+                          label: `${getOverUnderLabel(overUnder)} ${line}`,
+                        }))
+                      ),
+                    ]}
+                  />
                 </div>
               )}
               {getGameTargetKind(newLeg.gameAction) === 'yes_no' && (
                 <div>
                   <Label style={{ display: 'block', marginBottom: 6 }}>Outcome</Label>
-                  <select
+                  <SelectDropdown
                     value={newLeg.outcome}
-                    onChange={e => setNewLeg(p => ({ ...p, outcome: e.target.value }))}
-                    style={{
-                      background: C.card,
-                      border: `1px solid ${C.border}`,
-                      borderRadius: 4,
-                      padding: '10px 12px',
-                      fontFamily: SF,
-                      fontSize: 14,
-                      color: C.white,
-                      outline: 'none',
-                      width: '100%',
-                      boxSizing: 'border-box',
-                    }}
-                  >
-                    <option value="">Select outcome</option>
-                    <option value="Yes">Yes</option>
-                    <option value="No">No</option>
-                  </select>
+                    onChange={value => setNewLeg(p => ({ ...p, outcome: value }))}
+                    options={[
+                      { value: '', label: 'Select outcome' },
+                      { value: 'Yes', label: 'Yes' },
+                      { value: 'No', label: 'No' },
+                    ]}
+                  />
                 </div>
               )}
             </>
