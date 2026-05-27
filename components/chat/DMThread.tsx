@@ -86,6 +86,7 @@ export default function DMThread({ partner, messages, reactions, myMemberId, onS
       <div style={{ padding: '8px 16px 12px', borderTop: `1px solid ${C.border}`, display: 'flex', gap: 8, alignItems: 'center' }}>
         <input
           type="text"
+          aria-label={`Message ${partner.name}`}
           value={input}
           onChange={e => setInput(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend() } }}

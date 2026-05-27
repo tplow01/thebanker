@@ -1,5 +1,6 @@
 'use client'
 
+import { useMemo } from 'react'
 import { C, SF, memberColor } from '@/lib/tokens'
 import type { Message, Member } from '@/types'
 
@@ -14,15 +15,24 @@ interface DMInboxProps {
 export default function DMInbox({ members, myMemberId, messages, lastReadAt, onOpenThread }: DMInboxProps) {
   const others = members.filter(m => m.id !== myMemberId)
 
+  const dmsByPartner = useMemo(() => {
+    const map = new Map<string, Message[]>()
+    for (const m of messages) {
+      if (m.recipient_member_id === null) continue
+      const partnerId = m.sender_member_id === myMemberId
+        ? m.recipient_member_id
+        : m.sender_member_id
+      const list = map.get(partnerId) ?? []
+      list.push(m)
+      map.set(partnerId, list)
+    }
+    return map
+  }, [messages, myMemberId])
+
   return (
     <div style={{ overflowY: 'auto', flex: 1 }}>
       {others.map(member => {
-        const thread = messages.filter(m =>
-          m.recipient_member_id !== null && (
-            (m.sender_member_id === myMemberId && m.recipient_member_id === member.id) ||
-            (m.sender_member_id === member.id && m.recipient_member_id === myMemberId)
-          )
-        )
+        const thread = dmsByPartner.get(member.id) ?? []
         const last = thread[thread.length - 1]
         const cutoff = lastReadAt ?? new Date(0)
         const hasUnread = thread.some(
