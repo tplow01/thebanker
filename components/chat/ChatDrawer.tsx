@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { C, SF } from '@/lib/tokens'
 import GroupChat from './GroupChat'
 import DMInbox from './DMInbox'
@@ -23,24 +23,25 @@ export default function ChatDrawer({ members, myMemberId, messages, reactions, o
   const [drawerState, setDrawerState] = useState<DrawerState>('closed')
   const [tab, setTab] = useState<Tab>('group')
   const [dmPartnerId, setDmPartnerId] = useState<string | null>(null)
-  const lastReadAtRef = useRef<Date>(new Date(0))
+  const [lastReadAt, setLastReadAt] = useState<Date>(new Date(0))
 
   const isOpen = drawerState !== 'closed'
 
-  useEffect(() => { if (isOpen) lastReadAtRef.current = new Date() }, [isOpen])
+  useEffect(() => { if (!isOpen) setLastReadAt(new Date()) }, [isOpen])
 
-  const relevantMessages = messages.filter(m =>
+  const relevantMessages = useMemo(() => messages.filter(m =>
     m.sender_member_id !== myMemberId && (
       m.recipient_member_id === null || m.recipient_member_id === myMemberId
     )
-  )
+  ), [messages, myMemberId])
+
+  const dmUnread = useMemo(() => messages.filter(
+    m => m.sender_member_id !== myMemberId && m.recipient_member_id === myMemberId && new Date(m.created_at) > lastReadAt
+  ).length, [messages, myMemberId, lastReadAt])
+
   const unreadCount = isOpen
     ? 0
-    : relevantMessages.filter(m => new Date(m.created_at) > lastReadAtRef.current).length
-
-  const dmUnread = messages.filter(
-    m => m.sender_member_id !== myMemberId && m.recipient_member_id === myMemberId && new Date(m.created_at) > lastReadAtRef.current
-  ).length
+    : relevantMessages.filter(m => new Date(m.created_at) > lastReadAt).length
 
   const handleIconClick = () => setDrawerState(prev => prev === 'closed' ? 'half' : prev === 'half' ? 'full' : 'closed')
   const handleHandleClick = () => setDrawerState(prev => prev === 'half' ? 'full' : prev === 'full' ? 'half' : 'half')
@@ -61,7 +62,7 @@ export default function ChatDrawer({ members, myMemberId, messages, reactions, o
       >
         <span style={{ fontSize: 22, lineHeight: 1 }}>💬</span>
         {unreadCount > 0 && (
-          <div style={{ position: 'absolute', top: -4, right: -4, background: '#ff4444', borderRadius: '50%', minWidth: 16, height: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: SF, fontSize: 9, fontWeight: 700, color: '#fff', padding: '0 3px' }}>
+          <div style={{ position: 'absolute', top: -4, right: -4, background: C.red, borderRadius: '50%', minWidth: 16, height: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: SF, fontSize: 9, fontWeight: 700, color: C.white, padding: '0 3px' }}>
             {unreadCount > 99 ? '99+' : unreadCount}
           </div>
         )}
@@ -95,7 +96,11 @@ export default function ChatDrawer({ members, myMemberId, messages, reactions, o
       >
         {/* Handle */}
         <div
+          role="button"
+          tabIndex={0}
+          aria-label="Toggle drawer size"
           onClick={handleHandleClick}
+          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') handleHandleClick() }}
           style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '10px 0 6px', cursor: 'pointer', flexShrink: 0 }}
         >
           <div style={{ width: 36, height: 4, background: C.surface2, borderRadius: 2 }} />
@@ -112,7 +117,7 @@ export default function ChatDrawer({ members, myMemberId, messages, reactions, o
             >
               {t === 'group' ? 'GROUP' : 'DMS'}
               {t === 'dms' && dmUnread > 0 && (
-                <span style={{ position: 'absolute', top: 6, right: -2, background: '#ff4444', borderRadius: '50%', width: 7, height: 7, display: 'block' }} />
+                <span style={{ position: 'absolute', top: 6, right: -2, background: C.red, borderRadius: '50%', width: 7, height: 7, display: 'block' }} />
               )}
             </button>
           ))}
@@ -135,7 +140,7 @@ export default function ChatDrawer({ members, myMemberId, messages, reactions, o
               members={members}
               myMemberId={myMemberId}
               messages={messages}
-              lastReadAt={lastReadAtRef.current}
+              lastReadAt={lastReadAt}
               onOpenThread={setDmPartnerId}
             />
           )}
