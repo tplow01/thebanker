@@ -202,6 +202,50 @@ export default function RoomHome({
           gap: 12,
         }}
       >
+        {/* Leave */}
+        <button
+          type="button"
+          onClick={() => setLeaveOpen(true)}
+          style={{
+            flexShrink: 0,
+            background: 'transparent',
+            border: `1px solid ${C.border}`,
+            borderRadius: 4,
+            padding: '10px 12px',
+            cursor: 'pointer',
+            fontFamily: SF,
+            fontSize: 10,
+            fontWeight: 700,
+            color: C.red,
+            letterSpacing: '0.6px',
+            textTransform: 'uppercase',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          LEAVE
+        </button>
+
+        {/* Room name — absolutely centered */}
+        <span
+          style={{
+            position: 'absolute',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            fontFamily: SF,
+            fontWeight: 700,
+            fontSize: 24,
+            color: C.white,
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            maxWidth: 'calc(100% - 200px)',
+            pointerEvents: 'none',
+          }}
+        >
+          {room.name}
+        </span>
+        <div style={{ flex: 1 }} />
+
         {/* Share */}
         <button
           type="button"
@@ -226,51 +270,6 @@ export default function RoomHome({
             {String(room.code)}
           </span>
         </button>
-
-        {/* Room name — absolutely centered so button width differences don't shift it */}
-        <span
-          style={{
-            position: 'absolute',
-            left: '50%',
-            transform: 'translateX(-50%)',
-            fontFamily: SF,
-            fontWeight: 700,
-            fontSize: 24,
-            color: C.white,
-            whiteSpace: 'nowrap',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            maxWidth: 'calc(100% - 200px)',
-            pointerEvents: 'none',
-          }}
-        >
-          {room.name}
-        </span>
-        <div style={{ flex: 1 }} />
-
-        {/* Leave */}
-        <div style={{ flexShrink: 0, display: 'flex', justifyContent: 'flex-end' }}>
-          <button
-            type="button"
-            onClick={() => setLeaveOpen(true)}
-            style={{
-              background: 'transparent',
-              border: `1px solid ${C.border}`,
-              borderRadius: 4,
-              padding: '10px 12px',
-              cursor: 'pointer',
-              fontFamily: SF,
-              fontSize: 10,
-              fontWeight: 700,
-              color: C.red,
-              letterSpacing: '0.6px',
-              textTransform: 'uppercase',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            LEAVE
-          </button>
-        </div>
       </div>
 
       <LiveGameCard match={match} onOpenStats={() => setStatsOpen(true)} />
