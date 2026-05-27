@@ -226,7 +226,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Search teams or competitions..."
-              style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', fontFamily: SF, fontSize: 14, color: C.white }}
+              style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', fontFamily: SF, fontSize: 16, color: C.white }}
             />
             {search && (
               <button
