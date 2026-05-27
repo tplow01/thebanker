@@ -7,6 +7,8 @@ import LiveGameCard from '@/components/ui/LiveGameCard'
 import MatchStatsSheet from '@/components/ui/MatchStatsSheet'
 import { calcMultiplier, calcStatus } from '@/lib/helpers'
 import type { Room, Member, Slip, Leg } from '@/types'
+import ChatDrawer from '@/components/chat/ChatDrawer'
+import type { ChatDrawerProps } from '@/components/chat/ChatDrawer'
 
 interface LeaderboardEntry {
   member: Member
@@ -28,6 +30,7 @@ interface RoomHomeProps {
   onLegToggle: (slipId: string, legIndex: number) => Promise<void>
   onLeave: () => void
   settling: boolean
+  chatProps: ChatDrawerProps
 }
 
 function TrackingProgress({ leg }: { leg: Leg }) {
@@ -144,6 +147,7 @@ export default function RoomHome({
   onLegToggle,
   onLeave,
   settling,
+  chatProps,
 }: RoomHomeProps) {
   const { match } = room
   const [statsOpen, setStatsOpen] = useState(false)
@@ -260,7 +264,7 @@ export default function RoomHome({
               whiteSpace: 'nowrap',
             }}
           >
-            Leave
+            LEAVE
           </button>
         </div>
       </div>
@@ -424,6 +428,7 @@ export default function RoomHome({
                       style={{
                         width: 24,
                         height: 8,
+                        borderRadius: 2,
                         background: l.status === 'hit' ? C.lime : l.status === 'miss' ? C.red : C.card,
                         border: l.status === 'pending' ? `1px solid ${C.borderAccent}` : 'none',
                       }}
@@ -481,7 +486,9 @@ export default function RoomHome({
           bottom: 0,
           left: 0,
           right: 0,
-          background: C.bg,
+          background: 'rgba(19,19,19,0.94)',
+          backdropFilter: 'blur(12px)',
+          WebkitBackdropFilter: 'blur(12px)',
           borderTop: `1px solid ${C.border}`,
           padding: '16px 24px',
           zIndex: 100,
@@ -511,6 +518,8 @@ export default function RoomHome({
           </button>
         </div>
       </div>
+
+      <ChatDrawer {...chatProps} />
 
       <MatchStatsSheet match={match} open={statsOpen} onClose={() => setStatsOpen(false)} />
 
@@ -568,7 +577,7 @@ export default function RoomHome({
                   textTransform: 'uppercase',
                 }}
               >
-                Stay in
+                STAY
               </button>
               <button
                 type="button"
@@ -588,7 +597,7 @@ export default function RoomHome({
                   textTransform: 'uppercase',
                 }}
               >
-                Leave
+                LEAVE
               </button>
             </div>
           </div>

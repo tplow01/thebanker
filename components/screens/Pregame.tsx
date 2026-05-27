@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react'
 import { C, SF } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
 import type { Room, Member } from '@/types'
+import ChatDrawer from '@/components/chat/ChatDrawer'
+import type { ChatDrawerProps } from '@/components/chat/ChatDrawer'
 
 interface PregameProps {
   room: Room
@@ -13,6 +15,7 @@ interface PregameProps {
   onCancel: () => void
   onAddSlip: () => void
   starting: boolean
+  chatProps: ChatDrawerProps
 }
 
 function formatKickoff(startDate?: string): string {
@@ -33,7 +36,7 @@ function formLetterColor(letter: string, colors: { lime: string; mutedAlt: strin
   return colors.mutedAlt
 }
 
-export default function Pregame({ room, members, myUserId, onStartSession, onCancel, onAddSlip, starting }: PregameProps) {
+export default function Pregame({ room, members, myUserId, onStartSession, onCancel, onAddSlip, starting, chatProps }: PregameProps) {
   const canStart = members.length >= 2
   const isHost = room.host_user_id === myUserId
   const match = room.match
@@ -54,11 +57,7 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
           setAwayForm(data.awayForm ?? '')
         }
       })
-      .catch((err) => {
-        if (!cancelled) {
-          console.warn('Failed to load team form:', err)
-        }
-      })
+      .catch(() => { /* form data unavailable — non-critical */ })
 
     return () => {
       cancelled = true
@@ -353,6 +352,8 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
         )}
       </div>
 
+      <ChatDrawer {...chatProps} />
+
       {/* Leave confirmation */}
       {leaveOpen && (
         <div
@@ -407,7 +408,7 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
                   textTransform: 'uppercase',
                 }}
               >
-                Stay in
+                STAY
               </button>
               <button
                 type="button"
@@ -427,7 +428,7 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
                   textTransform: 'uppercase',
                 }}
               >
-                Leave
+                LEAVE
               </button>
             </div>
           </div>
