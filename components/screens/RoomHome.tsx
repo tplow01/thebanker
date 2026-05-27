@@ -31,6 +31,8 @@ interface RoomHomeProps {
   onLeave: () => void
   settling: boolean
   chatProps: ChatDrawerProps
+  chatUnreadCount: number
+  onOpenChat: () => void
 }
 
 function TrackingProgress({ leg }: { leg: Leg }) {
@@ -148,6 +150,8 @@ export default function RoomHome({
   onLeave,
   settling,
   chatProps,
+  chatUnreadCount,
+  onOpenChat,
 }: RoomHomeProps) {
   const { match } = room
   const [statsOpen, setStatsOpen] = useState(false)
@@ -494,12 +498,36 @@ export default function RoomHome({
           zIndex: 100,
         }}
       >
-        <div style={{ maxWidth: 430, margin: '0 auto' }}>
+        <div style={{ maxWidth: 430, margin: '0 auto', display: 'flex', gap: 8 }}>
+          <button
+            type="button"
+            onClick={onOpenChat}
+            style={{
+              flex: 1,
+              height: 48,
+              background: 'transparent',
+              border: `1px solid ${C.border}`,
+              borderRadius: 4,
+              cursor: 'pointer',
+              fontFamily: SF,
+              fontWeight: 700,
+              fontSize: 12,
+              letterSpacing: '0.8px',
+              color: C.white,
+              textTransform: 'uppercase',
+              position: 'relative',
+            }}
+          >
+            CHAT
+            {chatUnreadCount > 0 && (
+              <span style={{ position: 'absolute', top: 8, right: 10, background: C.red, borderRadius: '50%', width: 7, height: 7, display: 'block' }} />
+            )}
+          </button>
           <button
             type="button"
             onClick={onAddSlip}
             style={{
-              width: '100%',
+              flex: 1,
               height: 48,
               background: C.lime,
               border: 'none',
@@ -519,7 +547,7 @@ export default function RoomHome({
         </div>
       </div>
 
-      <ChatDrawer {...chatProps} />
+      <ChatDrawer {...chatProps} onLeave={() => setLeaveOpen(true)} onShareCode={handleShare} />
 
       <MatchStatsSheet match={match} open={statsOpen} onClose={() => setStatsOpen(false)} />
 

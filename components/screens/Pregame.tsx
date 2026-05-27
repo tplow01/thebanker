@@ -16,6 +16,8 @@ interface PregameProps {
   onAddSlip: () => void
   starting: boolean
   chatProps: ChatDrawerProps
+  chatUnreadCount: number
+  onOpenChat: () => void
 }
 
 function formatKickoff(startDate?: string): string {
@@ -36,7 +38,7 @@ function formLetterColor(letter: string, colors: { lime: string; mutedAlt: strin
   return colors.mutedAlt
 }
 
-export default function Pregame({ room, members, myUserId, onStartSession, onCancel, onAddSlip, starting, chatProps }: PregameProps) {
+export default function Pregame({ room, members, myUserId, onStartSession, onCancel, onAddSlip, starting, chatProps, chatUnreadCount, onOpenChat }: PregameProps) {
   const canStart = members.length >= 2
   const isHost = room.host_user_id === myUserId
   const match = room.match
@@ -79,14 +81,21 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
       {/* Header */}
       <div style={{
         flexShrink: 0,
+        position: 'relative',
         height: 56,
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'center',
         padding: '0 16px',
         borderBottom: `1px solid ${C.border}`,
       }}>
-        <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white }}>
+        <button
+          type="button"
+          onClick={() => setLeaveOpen(true)}
+          style={{ background: 'transparent', border: `1px solid ${C.border}`, borderRadius: 4, padding: '8px 12px', cursor: 'pointer', fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.red, letterSpacing: '0.6px', textTransform: 'uppercase', flexShrink: 0 }}
+        >
+          LEAVE
+        </button>
+        <span style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 'calc(100% - 140px)', pointerEvents: 'none' }}>
           {room.name}
         </span>
       </div>
@@ -282,7 +291,8 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
       }}>
         <div style={{ display: 'flex', gap: 8 }}>
           <button
-            onClick={() => setLeaveOpen(true)}
+            type="button"
+            onClick={onOpenChat}
             style={{
               flex: 1,
               padding: '13px 0',
@@ -294,11 +304,15 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
               fontWeight: 700,
               fontSize: 12,
               letterSpacing: '0.8px',
-              color: C.mutedAlt,
+              color: C.white,
               textTransform: 'uppercase',
+              position: 'relative',
             }}
           >
-            LEAVE
+            CHAT
+            {chatUnreadCount > 0 && (
+              <span style={{ position: 'absolute', top: 8, right: 10, background: C.red, borderRadius: '50%', width: 7, height: 7, display: 'block' }} />
+            )}
           </button>
           <button
             onClick={onAddSlip}
@@ -352,7 +366,7 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
         )}
       </div>
 
-      <ChatDrawer {...chatProps} />
+      <ChatDrawer {...chatProps} onLeave={() => setLeaveOpen(true)} onShareCode={handleShare} />
 
       {/* Leave confirmation */}
       {leaveOpen && (

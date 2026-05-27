@@ -82,6 +82,8 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
   const [settling, setSettling] = useState(false)
   const [messages, setMessages] = useState<Message[]>([])
   const [reactions, setReactions] = useState<MessageReaction[]>([])
+  const [chatOpen, setChatOpen] = useState(false)
+  const [lastReadAt, setLastReadAt] = useState<Date>(new Date(0))
 
   // Keep a stable ref to current slips/members so the polling closure is always fresh
   const slipsRef = useRef(slips)
@@ -102,6 +104,17 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
     () => members.find(m => m.user_id === myUserId)?.id ?? '',
     [myUserId, members]
   )
+
+  useEffect(() => { if (!chatOpen) setLastReadAt(new Date()) }, [chatOpen])
+
+  const chatUnreadCount = useMemo(() => {
+    if (chatOpen || !myMemberId) return 0
+    return messages.filter(m =>
+      m.sender_member_id !== myMemberId && (
+        m.recipient_member_id === null || m.recipient_member_id === myMemberId
+      ) && new Date(m.created_at) > lastReadAt
+    ).length
+  }, [chatOpen, messages, myMemberId, lastReadAt])
 
   useEffect(() => {
     if (!myMemberId) return
@@ -442,6 +455,9 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
     myMemberId,
     messages,
     reactions,
+    isOpen: chatOpen,
+    onClose: () => setChatOpen(false),
+    lastReadAt,
     onSendMessage: handleSendMessage,
     onToggleReaction: handleToggleReaction,
   }
@@ -466,6 +482,8 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
         onAddSlip={() => setView('upload')}
         starting={starting}
         chatProps={chatProps}
+        chatUnreadCount={chatUnreadCount}
+        onOpenChat={() => setChatOpen(true)}
       />
     )
   }
@@ -483,6 +501,8 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
         onLeave={() => router.push('/')}
         settling={settling}
         chatProps={chatProps}
+        chatUnreadCount={chatUnreadCount}
+        onOpenChat={() => setChatOpen(true)}
       />
     )
   }
