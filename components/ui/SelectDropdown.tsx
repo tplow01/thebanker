@@ -14,6 +14,7 @@ interface SelectDropdownProps {
   options: SelectOption[]
   disabled?: boolean
   style?: React.CSSProperties
+  label?: string
 }
 
 export default function SelectDropdown({ value, onChange, options, disabled, style }: SelectDropdownProps) {
@@ -31,8 +32,15 @@ export default function SelectDropdown({ value, onChange, options, disabled, sty
     const handler = (e: MouseEvent) => {
       if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false)
     }
+    const keyHandler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
     document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
+    document.addEventListener('keydown', keyHandler)
+    return () => {
+      document.removeEventListener('mousedown', handler)
+      document.removeEventListener('keydown', keyHandler)
+    }
   }, [open])
 
   return (
@@ -86,6 +94,7 @@ export default function SelectDropdown({ value, onChange, options, disabled, sty
             boxShadow: '0 8px 28px rgba(0,0,0,0.7)',
             maxHeight: 240,
             overflowY: 'auto',
+            overflow: 'hidden',
           }}
         >
           {visibleOptions.map(opt => {
@@ -94,7 +103,7 @@ export default function SelectDropdown({ value, onChange, options, disabled, sty
               <button
                 key={opt.value}
                 type="button"
-                onClick={() => { onChange(opt.value); setOpen(false) }}
+                onClick={() => { try { onChange(opt.value) } finally { setOpen(false) } }}
                 style={{
                   width: '100%',
                   padding: '13px 14px',
