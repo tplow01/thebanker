@@ -1,0 +1,53 @@
+'use client'
+
+import { C, SF, memberColor } from '@/lib/tokens'
+import type { Message, Member } from '@/types'
+
+interface DMInboxProps {
+  members: Member[]
+  myMemberId: string
+  messages: Message[]
+  onOpenThread: (memberId: string) => void
+}
+
+export default function DMInbox({ members, myMemberId, messages, onOpenThread }: DMInboxProps) {
+  const others = members.filter(m => m.id !== myMemberId)
+
+  return (
+    <div style={{ overflowY: 'auto', flex: 1 }}>
+      {others.map(member => {
+        const thread = messages.filter(m =>
+          m.recipient_member_id !== null && (
+            (m.sender_member_id === myMemberId && m.recipient_member_id === member.id) ||
+            (m.sender_member_id === member.id && m.recipient_member_id === myMemberId)
+          )
+        )
+        const last = thread[thread.length - 1]
+        const hasUnread = thread.some(m => m.sender_member_id === member.id)
+        const color = memberColor(member.id)
+
+        return (
+          <button
+            key={member.id}
+            type="button"
+            onClick={() => onOpenThread(member.id)}
+            style={{ width: '100%', background: 'none', border: 'none', cursor: 'pointer', padding: '10px 16px', display: 'flex', alignItems: 'center', gap: 12, borderBottom: `1px solid ${C.border}` }}
+          >
+            <div style={{ width: 36, height: 36, borderRadius: '50%', background: color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: SF, fontWeight: 700, fontSize: 14, color: C.bg, flexShrink: 0 }}>
+              {member.name[0].toUpperCase()}
+            </div>
+            <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
+              <div style={{ fontFamily: SF, fontSize: 13, fontWeight: 600, color: C.text }}>{member.name}</div>
+              <div style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 2, opacity: last ? 1 : 0.5 }}>
+                {last ? last.content : 'No messages yet'}
+              </div>
+            </div>
+            {hasUnread && (
+              <div style={{ width: 8, height: 8, borderRadius: '50%', background: C.lime, flexShrink: 0 }} />
+            )}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
