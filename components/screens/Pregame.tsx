@@ -76,7 +76,7 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
   }
 
   return (
-    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: C.bg, overflow: 'hidden' }}>
+    <div className="h-dvh" style={{ display: 'flex', flexDirection: 'column', background: C.bg, overflow: 'hidden' }}>
 
       {/* Header */}
       <div style={{
@@ -311,7 +311,28 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
           >
             CHAT
             {chatUnreadCount > 0 && (
-              <span style={{ position: 'absolute', top: 8, right: 10, background: C.red, borderRadius: '50%', width: 7, height: 7, display: 'block' }} />
+              <span
+                style={{
+                  position: 'absolute',
+                  top: -6,
+                  right: -6,
+                  background: C.lime,
+                  color: C.limeDark,
+                  borderRadius: '50%',
+                  width: 18,
+                  height: 18,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontFamily: SF,
+                  fontSize: 9,
+                  fontWeight: 800,
+                  animation: 'chatBadgePulse 1.4s ease-in-out infinite',
+                  pointerEvents: 'none',
+                }}
+              >
+                {chatUnreadCount}
+              </span>
             )}
           </button>
           <button
