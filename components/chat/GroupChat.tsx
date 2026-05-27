@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { C, SF } from '@/lib/tokens'
 import MessageBubble from './MessageBubble'
 import type { Message, MessageReaction, Member } from '@/types'
@@ -18,7 +18,27 @@ export default function GroupChat({ messages, reactions, members, myMemberId, on
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
-  const groupMessages = messages.filter(m => m.recipient_member_id === null)
+
+  const groupMessages = useMemo(
+    () => messages.filter(m => m.recipient_member_id === null),
+    [messages]
+  )
+
+  const reactionsByMessageId = useMemo(() => {
+    const map = new Map<string, MessageReaction[]>()
+    for (const r of reactions) {
+      const list = map.get(r.message_id) ?? []
+      list.push(r)
+      map.set(r.message_id, list)
+    }
+    return map
+  }, [reactions])
+
+  const membersById = useMemo(() => {
+    const map = new Map<string, Member>()
+    for (const m of members) map.set(m.id, m)
+    return map
+  }, [members])
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [groupMessages.length])
 
@@ -42,9 +62,9 @@ export default function GroupChat({ messages, reactions, members, myMemberId, on
           <MessageBubble
             key={msg.id}
             message={msg}
-            sender={members.find(m => m.id === msg.sender_member_id)}
+            sender={membersById.get(msg.sender_member_id)}
             isMe={msg.sender_member_id === myMemberId}
-            reactions={reactions.filter(r => r.message_id === msg.id)}
+            reactions={reactionsByMessageId.get(msg.id) ?? []}
             myMemberId={myMemberId}
             onToggleReaction={onToggleReaction}
           />
@@ -65,7 +85,8 @@ export default function GroupChat({ messages, reactions, members, myMemberId, on
           type="button"
           onClick={handleSend}
           disabled={!input.trim() || sending}
-          style={{ width: 36, height: 36, background: input.trim() ? C.lime : C.surface, border: 'none', borderRadius: 8, cursor: input.trim() ? 'pointer' : 'default', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, flexShrink: 0, transition: 'background 120ms' }}
+          aria-label="Send message"
+          style={{ width: 36, height: 36, background: (input.trim() && !sending) ? C.lime : C.surface, border: 'none', borderRadius: 8, cursor: (input.trim() && !sending) ? 'pointer' : 'default', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, flexShrink: 0, transition: 'background 120ms' }}
         >
           ↑
         </button>
