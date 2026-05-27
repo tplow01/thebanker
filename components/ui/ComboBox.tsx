@@ -86,54 +86,54 @@ export default function ComboBox({ value, onChange, options, placeholder, hint, 
             borderTop: 'none',
             borderRadius: '0 0 8px 8px',
             boxShadow: '0 8px 28px rgba(0,0,0,0.7)',
-            maxHeight: 240,
-            overflowY: 'auto',
             overflow: 'hidden',
           }}
         >
-          {hint && (
-            <div style={{ padding: '6px 12px', fontSize: 11, color: '#656464', borderBottom: `1px solid ${C.border}`, fontFamily: SF }}>
-              {hint}
-            </div>
-          )}
-          {filtered.length === 0 ? (
-            <div style={{ padding: '13px 14px', fontSize: 14, color: '#656464', fontFamily: SF }}>No players found</div>
-          ) : (
-            filtered.map(opt => {
-              const isSelected = opt.value === value
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onMouseDown={e => e.preventDefault()}
-                  onClick={() => { try { onChange(opt.value) } finally { setOpen(false); setQuery('') } }}
-                  style={{
-                    width: '100%',
-                    padding: '13px 14px',
-                    background: isSelected ? C.limeDarker : 'transparent',
-                    border: 'none',
-                    borderBottom: `1px solid ${C.border}`,
-                    fontFamily: SF,
-                    fontSize: 14,
-                    color: isSelected ? C.lime : C.white,
-                    textAlign: 'left',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    boxSizing: 'border-box',
-                  }}
-                >
-                  <span>{opt.label}</span>
-                  {isSelected && (
-                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style={{ flexShrink: 0 }}>
-                      <path d="M3 8L6.5 12L13 4" stroke={C.lime} strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  )}
-                </button>
-              )
-            })
-          )}
+          <div style={{ maxHeight: 240, overflowY: 'auto' }}>
+            {hint && (
+              <div style={{ padding: '6px 12px', fontSize: 11, color: '#656464', borderBottom: `1px solid ${C.border}`, fontFamily: SF }}>
+                {hint}
+              </div>
+            )}
+            {filtered.length === 0 ? (
+              <div style={{ padding: '13px 14px', fontSize: 14, color: '#656464', fontFamily: SF }}>No players found</div>
+            ) : (
+              filtered.map(opt => {
+                const isSelected = opt.value === value
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onMouseDown={e => e.preventDefault()}
+                    onClick={() => { try { onChange(opt.value) } finally { setOpen(false); setQuery('') } }}
+                    style={{
+                      width: '100%',
+                      padding: '13px 14px',
+                      background: isSelected ? C.limeDarker : 'transparent',
+                      border: 'none',
+                      borderBottom: `1px solid ${C.border}`,
+                      fontFamily: SF,
+                      fontSize: 14,
+                      color: isSelected ? C.lime : C.white,
+                      textAlign: 'left',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      boxSizing: 'border-box',
+                    }}
+                  >
+                    <span>{opt.label}</span>
+                    {isSelected && (
+                      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" style={{ flexShrink: 0 }}>
+                        <path d="M3 8L6.5 12L13 4" stroke={C.lime} strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    )}
+                  </button>
+                )
+              })
+            )}
+          </div>
         </div>
       )}
     </div>
