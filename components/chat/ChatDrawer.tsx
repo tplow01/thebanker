@@ -37,7 +37,7 @@ export default function ChatDrawer({
     m => m.sender_member_id !== myMemberId && m.recipient_member_id === myMemberId && new Date(m.created_at) > lastReadAt
   ).length, [messages, myMemberId, lastReadAt])
 
-  const drawerHeight = isOpen ? (snap === 'full' ? '92vh' : '55vh') : '0px'
+  const drawerHeight = isOpen ? (snap === 'full' ? '92dvh' : '55dvh') : '0px'
   const partner = dmPartnerId ? members.find(m => m.id === dmPartnerId) : null
 
   const handleHandleClick = () => setSnap(prev => prev === 'half' ? 'full' : 'half')
