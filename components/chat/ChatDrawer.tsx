@@ -39,7 +39,7 @@ export default function ChatDrawer({ members, myMemberId, messages, reactions, o
     : relevantMessages.filter(m => new Date(m.created_at) > lastReadAtRef.current).length
 
   const dmUnread = messages.filter(
-    m => m.sender_member_id !== myMemberId && m.recipient_member_id === myMemberId
+    m => m.sender_member_id !== myMemberId && m.recipient_member_id === myMemberId && new Date(m.created_at) > lastReadAtRef.current
   ).length
 
   const handleIconClick = () => setDrawerState(prev => prev === 'closed' ? 'half' : prev === 'half' ? 'full' : 'closed')
