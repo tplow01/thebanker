@@ -8,7 +8,7 @@ import RoomHome from '@/components/screens/RoomHome'
 import RoomSettle from '@/components/screens/RoomSettle'
 import UploadBet from '@/components/screens/UploadBet'
 import { C, SF } from '@/lib/tokens'
-import type { Room, Member, Slip, Leg, Message, MessageReaction } from '@/types'
+import type { Room, Member, Slip, Leg, Message, MessageReaction, SlipReaction } from '@/types'
 import type { PlayerMatchStats } from '@/lib/sportmonks'
 import { resolveTrackedLegs } from '@/lib/legTracking'
 
@@ -82,6 +82,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
   const [settling, setSettling] = useState(false)
   const [messages, setMessages] = useState<Message[]>([])
   const [reactions, setReactions] = useState<MessageReaction[]>([])
+  const [slipReactions, setSlipReactions] = useState<SlipReaction[]>([])
   const [chatOpen, setChatOpen] = useState(false)
   const [lastReadAt, setLastReadAt] = useState<Date>(new Date(0))
 
@@ -140,6 +141,12 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
           .in('message_id', ids)
           .then(({ data: rData }) => { if (rData) setReactions(rData as MessageReaction[]) })
       })
+
+    supabase
+      .from('slip_reactions')
+      .select('*')
+      .eq('room_id', room.id)
+      .then(({ data }) => { if (data) setSlipReactions(data as SlipReaction[]) })
   }, [myMemberId, room.id])
 
   // Realtime subscriptions
@@ -213,6 +220,23 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
         { event: 'DELETE', schema: 'public', table: 'message_reactions', filter: `room_id=eq.${room.id}` },
         payload => {
           setReactions(prev => prev.filter(r => r.id !== (payload.old as { id: string }).id))
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'slip_reactions', filter: `room_id=eq.${room.id}` },
+        payload => {
+          setSlipReactions(prev => {
+            if (prev.find(r => r.id === (payload.new as SlipReaction).id)) return prev
+            return [...prev, payload.new as SlipReaction]
+          })
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'DELETE', schema: 'public', table: 'slip_reactions', filter: `room_id=eq.${room.id}` },
+        payload => {
+          setSlipReactions(prev => prev.filter(r => r.id !== (payload.old as { id: string }).id))
         }
       )
       .subscribe()
@@ -450,6 +474,24 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
     }
   }
 
+  async function handleToggleSlipReaction(slipId: string, emoji: string) {
+    if (!myMemberId) return
+    const supabase = createClient()
+    const existing = slipReactions.find(r => r.slip_id === slipId && r.member_id === myMemberId && r.emoji === emoji)
+    if (existing) {
+      const { error } = await supabase.from('slip_reactions').delete().eq('id', existing.id)
+      if (error) throw new Error(error.message)
+    } else {
+      const { error } = await supabase.from('slip_reactions').insert({
+        slip_id: slipId,
+        room_id: room.id,
+        member_id: myMemberId,
+        emoji,
+      })
+      if (error) throw new Error(error.message)
+    }
+  }
+
   const chatProps = {
     members,
     myMemberId,
@@ -503,6 +545,8 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
         chatProps={chatProps}
         chatUnreadCount={chatUnreadCount}
         onOpenChat={() => setChatOpen(true)}
+        slipReactions={slipReactions}
+        onToggleSlipReaction={handleToggleSlipReaction}
       />
     )
   }

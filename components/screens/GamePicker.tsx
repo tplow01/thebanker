@@ -436,14 +436,14 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
 
             {/* Header */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px 0' }}>
-              <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white }}>Filters</span>
+              <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white }}>FILTERS</span>
               <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                 {filterCount > 0 && (
                   <button
                     onClick={clearFilters}
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: SF, fontSize: 12, color: C.mutedAlt, padding: 0 }}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 10, letterSpacing: '0.8px', color: C.mutedAlt, padding: 0, textTransform: 'uppercase' }}
                   >
-                    Clear all
+                    CLEAR ALL
                   </button>
                 )}
                 <button

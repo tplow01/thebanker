@@ -108,7 +108,7 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
           />
           <div
             style={{
-              background: '#201f1f',
+              background: C.card,
               border: `1px solid ${C.lime}`,
               borderRadius: 4,
               padding: 9,
@@ -216,7 +216,9 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
           bottom: 0,
           left: 0,
           right: 0,
-          background: C.bg,
+          background: 'rgba(19,19,19,0.94)',
+          backdropFilter: 'blur(12px)',
+          WebkitBackdropFilter: 'blur(12px)',
           borderTop: `1px solid ${C.border}`,
           padding: '16px 24px',
         }}

@@ -463,17 +463,6 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
 
   return (
     <div style={{ minHeight: '100vh', background: C.bg, paddingBottom: 96 }}>
-      <style>{`
-        @keyframes spin { to { transform: rotate(360deg); } }
-        select {
-          appearance: none;
-          background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%23A0A0A0' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
-          background-repeat: no-repeat !important;
-          background-position: right 14px center !important;
-          background-size: 12px 8px !important;
-          padding-right: 38px !important;
-        }
-      `}</style>
 
       {/* Header */}
       <div
@@ -1495,7 +1484,9 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
           bottom: 0,
           left: 0,
           right: 0,
-          background: C.bg,
+          background: 'rgba(19,19,19,0.94)',
+          backdropFilter: 'blur(12px)',
+          WebkitBackdropFilter: 'blur(12px)',
           borderTop: `1px solid ${C.border}`,
           padding: '16px 24px',
         }}

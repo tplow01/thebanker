@@ -8,3 +8,29 @@ input::placeholder, textarea::placeholder { color: #656464; }
 ::-webkit-scrollbar { width: 4px; }
 ::-webkit-scrollbar-track { background: #131313; }
 ::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 2px; }
+
+/* Remove tap flash on mobile */
+button, a, select { -webkit-tap-highlight-color: transparent; }
+
+/* Press feedback */
+button:not(:disabled):active { opacity: 0.78; }
+
+/* Keyboard focus rings */
+input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline: 2px solid rgba(195, 244, 0, 0.4);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Custom select arrow (shared across all selects in the app) */
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%23A0A0A0' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 12px 8px;
+  padding-right: 38px;
+}
+
+/* Loading spinner used in UploadBet */
+@keyframes spin { to { transform: rotate(360deg); } }

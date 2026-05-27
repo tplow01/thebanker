@@ -181,3 +181,12 @@ export interface MessageReaction {
   emoji: string
   created_at: string
 }
+
+export interface SlipReaction {
+  id: string
+  slip_id: string
+  room_id: string
+  member_id: string
+  emoji: string
+  created_at: string
+}
