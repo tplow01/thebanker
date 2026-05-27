@@ -8,6 +8,7 @@ import RoomHome from '@/components/screens/RoomHome'
 import RoomSettle from '@/components/screens/RoomSettle'
 import UploadBet from '@/components/screens/UploadBet'
 import { C, SF } from '@/lib/tokens'
+import ChatToast from '@/components/chat/ChatToast'
 import type { Room, Member, Slip, Leg, Message, MessageReaction, SlipReaction } from '@/types'
 import type { PlayerMatchStats } from '@/lib/sportmonks'
 import { resolveTrackedLegs } from '@/lib/legTracking'
@@ -85,6 +86,9 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
   const [slipReactions, setSlipReactions] = useState<SlipReaction[]>([])
   const [chatOpen, setChatOpen] = useState(false)
   const [lastReadAt, setLastReadAt] = useState<Date>(new Date(0))
+  const [toastMessage, setToastMessage] = useState<{ senderName: string; content: string } | null>(null)
+  const chatOpenRef = useRef(chatOpen)
+  useEffect(() => { chatOpenRef.current = chatOpen }, [chatOpen])
 
   // Keep a stable ref to current slips/members so the polling closure is always fresh
   const slipsRef = useRef(slips)
@@ -199,10 +203,20 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'messages', filter: `room_id=eq.${room.id}` },
         payload => {
+          const msg = payload.new as Message
           setMessages(prev => {
-            if (prev.find(m => m.id === (payload.new as Message).id)) return prev
-            return [...prev, payload.new as Message]
+            if (prev.find(m => m.id === msg.id)) return prev
+            return [...prev, msg]
           })
+          if (!chatOpenRef.current) {
+            const myMemberEntry = membersRef.current.find(m => m.user_id === myUserIdRef.current)
+            if (myMemberEntry?.id !== msg.sender_member_id) {
+              const sender = membersRef.current.find(m => m.id === msg.sender_member_id)
+              if (sender) {
+                setToastMessage({ senderName: sender.name, content: msg.content })
+              }
+            }
+          }
         }
       )
       .on(
@@ -248,7 +262,8 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
   useEffect(() => {
     if (room.status !== 'pregame') return
     if (!room.match.fixtureId) return
-    if (room.match.rosterStatus === 'ready') return
+    // Keep polling when squad is loaded (rosterError set) — stops once confirmed lineup arrives (rosterError null)
+    if (room.match.rosterStatus === 'ready' && !room.match.rosterError) return
 
     let cancelled = false
     const pollLineup = async () => {
@@ -515,39 +530,59 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
 
   if (room.status === 'pregame') {
     return (
-      <Pregame
-        room={room}
-        members={members}
-        myUserId={myUserId}
-        onStartSession={handleStartSession}
-        onCancel={() => router.push('/')}
-        onAddSlip={() => setView('upload')}
-        starting={starting}
-        chatProps={chatProps}
-        chatUnreadCount={chatUnreadCount}
-        onOpenChat={() => setChatOpen(true)}
-      />
+      <>
+        <Pregame
+          room={room}
+          members={members}
+          myUserId={myUserId}
+          onStartSession={handleStartSession}
+          onCancel={() => router.push('/')}
+          onAddSlip={() => setView('upload')}
+          starting={starting}
+          chatProps={chatProps}
+          chatUnreadCount={chatUnreadCount}
+          onOpenChat={() => setChatOpen(true)}
+        />
+        {toastMessage && (
+          <ChatToast
+            key={`${toastMessage.senderName}-${toastMessage.content}`}
+            {...toastMessage}
+            onTap={() => setChatOpen(true)}
+            onDismiss={() => setToastMessage(null)}
+          />
+        )}
+      </>
     )
   }
 
   if (room.status === 'live') {
     return (
-      <RoomHome
-        room={room}
-        members={members}
-        slips={slips}
-        myUserId={myUserId}
-        onAddSlip={() => setView('upload')}
-        onSettle={handleSettle}
-        onLegToggle={handleLegToggle}
-        onLeave={() => router.push('/')}
-        settling={settling}
-        chatProps={chatProps}
-        chatUnreadCount={chatUnreadCount}
-        onOpenChat={() => setChatOpen(true)}
-        slipReactions={slipReactions}
-        onToggleSlipReaction={handleToggleSlipReaction}
-      />
+      <>
+        <RoomHome
+          room={room}
+          members={members}
+          slips={slips}
+          myUserId={myUserId}
+          onAddSlip={() => setView('upload')}
+          onSettle={handleSettle}
+          onLegToggle={handleLegToggle}
+          onLeave={() => router.push('/')}
+          settling={settling}
+          chatProps={chatProps}
+          chatUnreadCount={chatUnreadCount}
+          onOpenChat={() => setChatOpen(true)}
+          slipReactions={slipReactions}
+          onToggleSlipReaction={handleToggleSlipReaction}
+        />
+        {toastMessage && (
+          <ChatToast
+            key={`${toastMessage.senderName}-${toastMessage.content}`}
+            {...toastMessage}
+            onTap={() => setChatOpen(true)}
+            onDismiss={() => setToastMessage(null)}
+          />
+        )}
+      </>
     )
   }
 
