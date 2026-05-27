@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { C, SF } from '@/lib/tokens'
 import GroupChat from './GroupChat'
 import DMInbox from './DMInbox'
@@ -32,12 +32,28 @@ export default function ChatDrawer({
   const [snap, setSnap] = useState<'half' | 'full'>('half')
   const [tab, setTab] = useState<Tab>('group')
   const [dmPartnerId, setDmPartnerId] = useState<string | null>(null)
+  const [kbOffset, setKbOffset] = useState(0)
+
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!vv) return
+    const update = () => {
+      const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop)
+      setKbOffset(kb)
+    }
+    vv.addEventListener('resize', update)
+    vv.addEventListener('scroll', update)
+    return () => {
+      vv.removeEventListener('resize', update)
+      vv.removeEventListener('scroll', update)
+    }
+  }, [])
 
   const dmUnread = useMemo(() => messages.filter(
     m => m.sender_member_id !== myMemberId && m.recipient_member_id === myMemberId && new Date(m.created_at) > lastReadAt
   ).length, [messages, myMemberId, lastReadAt])
 
-  const drawerHeight = isOpen ? (snap === 'full' ? '92dvh' : '55dvh') : '0px'
+  const drawerHeight = isOpen ? (snap === 'full' ? '92dvh' : '55dvh') : 0
   const partner = dmPartnerId ? members.find(m => m.id === dmPartnerId) : null
 
   const handleHandleClick = () => setSnap(prev => prev === 'half' ? 'full' : 'half')
@@ -58,7 +74,7 @@ export default function ChatDrawer({
       <div
         style={{
           position: 'fixed',
-          bottom: 0, left: 0, right: 0,
+          bottom: kbOffset, left: 0, right: 0,
           height: drawerHeight,
           background: C.surface,
           borderRadius: '16px 16px 0 0',
