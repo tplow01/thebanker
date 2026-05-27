@@ -22,14 +22,14 @@ input:focus-visible, textarea:focus-visible, select:focus-visible {
   border-radius: 4px;
 }
 
-/* Custom select arrow (shared across all selects in the app) */
+/* Custom select arrow — !important on padding-right beats the inline padding shorthand so the arrow never overlaps the text */
 select {
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%23A0A0A0' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%23c8c6c5' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 14px center;
+  background-position: right 12px center;
   background-size: 12px 8px;
-  padding-right: 38px;
+  padding-right: 36px !important;
 }
 
 /* Loading spinner used in UploadBet */
@@ -50,3 +50,15 @@ select {
   0%,  100% { transform: scale(1);    box-shadow: 0 0 0 0   rgba(200, 255, 0, 0.45); }
   60%        { transform: scale(1.18); box-shadow: 0 0 0 6px rgba(200, 255, 0, 0);    }
 }
+
+/* SelectSheet animations */
+@keyframes slideUpSheet { from { transform: translateY(100%) } to { transform: translateY(0) } }
+@keyframes slideDownSheet { from { transform: translateY(0) } to { transform: translateY(100%) } }
+@keyframes fadeInBackdrop { from { opacity: 0 } to { opacity: 1 } }
+@keyframes fadeOutBackdrop { from { opacity: 1 } to { opacity: 0 } }
+
+/* iOS Safari: inputs <16px trigger auto-zoom on focus — set per-input rather than !important to avoid overriding large display inputs */
+
+/* dvh = dynamic viewport height — excludes browser chrome on iOS Safari.
+   100vh fallback for browsers that don't support dvh. */
+.h-dvh { height: 100vh; height: 100dvh; }
