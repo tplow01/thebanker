@@ -4,14 +4,13 @@ import { useEffect, useState } from 'react'
 import { C, SF } from '@/lib/tokens'
 
 interface ChatToastProps {
-  id: string
   senderName: string
   content: string
   onTap: () => void
   onDismiss: () => void
 }
 
-export default function ChatToast({ id, senderName, content, onTap, onDismiss }: ChatToastProps) {
+export default function ChatToast({ senderName, content, onTap, onDismiss }: ChatToastProps) {
   const [leaving, setLeaving] = useState(false)
 
   useEffect(() => {
@@ -59,10 +58,10 @@ export default function ChatToast({ id, senderName, content, onTap, onDismiss }:
           flexShrink: 0,
         }}
       >
-        {senderName[0].toUpperCase()}
+        {(senderName?.[0] ?? '?').toUpperCase()}
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontFamily: SF, fontSize: 12, fontWeight: 700, color: C.white, marginBottom: 1 }}>
+        <div style={{ fontFamily: SF, fontSize: 12, fontWeight: 700, color: C.white, marginBottom: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {senderName}
         </div>
         <div
