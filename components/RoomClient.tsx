@@ -187,7 +187,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
       )
       .on(
         'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'message_reactions' },
+        { event: 'INSERT', schema: 'public', table: 'message_reactions', filter: `room_id=eq.${room.id}` },
         payload => {
           setReactions(prev => {
             if (prev.find(r => r.id === (payload.new as MessageReaction).id)) return prev
@@ -197,7 +197,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
       )
       .on(
         'postgres_changes',
-        { event: 'DELETE', schema: 'public', table: 'message_reactions' },
+        { event: 'DELETE', schema: 'public', table: 'message_reactions', filter: `room_id=eq.${room.id}` },
         payload => {
           setReactions(prev => prev.filter(r => r.id !== (payload.old as { id: string }).id))
         }
