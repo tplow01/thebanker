@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useCallback, useRef } from 'react'
+import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import Pregame from '@/components/screens/Pregame'
@@ -82,7 +82,6 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
   const [settling, setSettling] = useState(false)
   const [messages, setMessages] = useState<Message[]>([])
   const [reactions, setReactions] = useState<MessageReaction[]>([])
-  const [myMemberId, setMyMemberId] = useState('')
 
   // Keep a stable ref to current slips/members so the polling closure is always fresh
   const slipsRef = useRef(slips)
@@ -99,10 +98,10 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
     })
   }, [])
 
-  useEffect(() => {
-    const m = members.find(m => m.user_id === myUserId)
-    setMyMemberId(m?.id ?? '')
-  }, [myUserId, members])
+  const myMemberId = useMemo(
+    () => members.find(m => m.user_id === myUserId)?.id ?? '',
+    [myUserId, members]
+  )
 
   useEffect(() => {
     if (!myMemberId) return
@@ -411,12 +410,13 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
   async function handleSendMessage(content: string, recipientMemberId?: string) {
     if (!myMemberId) return
     const supabase = createClient()
-    await supabase.from('messages').insert({
+    const { error } = await supabase.from('messages').insert({
       room_id: room.id,
       sender_member_id: myMemberId,
       recipient_member_id: recipientMemberId ?? null,
       content,
     })
+    if (error) throw new Error(error.message)
   }
 
   async function handleToggleReaction(messageId: string, emoji: string) {
@@ -424,14 +424,16 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
     const supabase = createClient()
     const existing = reactions.find(r => r.message_id === messageId && r.member_id === myMemberId && r.emoji === emoji)
     if (existing) {
-      await supabase.from('message_reactions').delete().eq('id', existing.id)
+      const { error } = await supabase.from('message_reactions').delete().eq('id', existing.id)
+      if (error) throw new Error(error.message)
     } else {
-      await supabase.from('message_reactions').insert({
+      const { error } = await supabase.from('message_reactions').insert({
         message_id: messageId,
         room_id: room.id,
         member_id: myMemberId,
         emoji,
       })
+      if (error) throw new Error(error.message)
     }
   }
 
