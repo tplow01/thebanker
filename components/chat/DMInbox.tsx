@@ -7,10 +7,11 @@ interface DMInboxProps {
   members: Member[]
   myMemberId: string
   messages: Message[]
+  lastReadAt?: Date
   onOpenThread: (memberId: string) => void
 }
 
-export default function DMInbox({ members, myMemberId, messages, onOpenThread }: DMInboxProps) {
+export default function DMInbox({ members, myMemberId, messages, lastReadAt, onOpenThread }: DMInboxProps) {
   const others = members.filter(m => m.id !== myMemberId)
 
   return (
@@ -23,7 +24,10 @@ export default function DMInbox({ members, myMemberId, messages, onOpenThread }:
           )
         )
         const last = thread[thread.length - 1]
-        const hasUnread = thread.some(m => m.sender_member_id === member.id)
+        const cutoff = lastReadAt ?? new Date(0)
+        const hasUnread = thread.some(
+          m => m.sender_member_id === member.id && new Date(m.created_at) > cutoff
+        )
         const color = memberColor(member.id)
 
         return (
