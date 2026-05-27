@@ -210,7 +210,8 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
           })
           if (!chatOpenRef.current) {
             const myMemberEntry = membersRef.current.find(m => m.user_id === myUserIdRef.current)
-            if (myMemberEntry?.id !== msg.sender_member_id) {
+            const isForMe = msg.recipient_member_id === null || msg.recipient_member_id === myMemberEntry?.id
+            if (myMemberEntry && myMemberEntry.id !== msg.sender_member_id && isForMe) {
               const sender = membersRef.current.find(m => m.id === msg.sender_member_id)
               if (sender) {
                 setToastMessage({ id: msg.id, senderName: sender.name, content: msg.content })
