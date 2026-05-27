@@ -86,7 +86,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
   const [slipReactions, setSlipReactions] = useState<SlipReaction[]>([])
   const [chatOpen, setChatOpen] = useState(false)
   const [lastReadAt, setLastReadAt] = useState<Date>(new Date(0))
-  const [toastMessage, setToastMessage] = useState<{ senderName: string; content: string } | null>(null)
+  const [toastMessage, setToastMessage] = useState<{ id: string; senderName: string; content: string } | null>(null)
   const chatOpenRef = useRef(chatOpen)
   useEffect(() => { chatOpenRef.current = chatOpen }, [chatOpen])
 
@@ -213,7 +213,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
             if (myMemberEntry?.id !== msg.sender_member_id) {
               const sender = membersRef.current.find(m => m.id === msg.sender_member_id)
               if (sender) {
-                setToastMessage({ senderName: sender.name, content: msg.content })
+                setToastMessage({ id: msg.id, senderName: sender.name, content: msg.content })
               }
             }
           }
@@ -545,7 +545,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
         />
         {toastMessage && (
           <ChatToast
-            key={`${toastMessage.senderName}-${toastMessage.content}`}
+            key={toastMessage.id}
             {...toastMessage}
             onTap={() => setChatOpen(true)}
             onDismiss={() => setToastMessage(null)}
@@ -576,7 +576,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
         />
         {toastMessage && (
           <ChatToast
-            key={`${toastMessage.senderName}-${toastMessage.content}`}
+            key={toastMessage.id}
             {...toastMessage}
             onTap={() => setChatOpen(true)}
             onDismiss={() => setToastMessage(null)}
