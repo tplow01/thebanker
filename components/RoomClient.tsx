@@ -8,7 +8,7 @@ import RoomHome from '@/components/screens/RoomHome'
 import RoomSettle from '@/components/screens/RoomSettle'
 import UploadBet from '@/components/screens/UploadBet'
 import { C, SF } from '@/lib/tokens'
-import type { Room, Member, Slip, Leg } from '@/types'
+import type { Room, Member, Slip, Leg, Message, MessageReaction } from '@/types'
 import type { PlayerMatchStats } from '@/lib/sportmonks'
 import { resolveTrackedLegs } from '@/lib/legTracking'
 
@@ -80,6 +80,9 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
   const [myUserId, setMyUserId] = useState('')
   const [starting, setStarting] = useState(false)
   const [settling, setSettling] = useState(false)
+  const [messages, setMessages] = useState<Message[]>([])
+  const [reactions, setReactions] = useState<MessageReaction[]>([])
+  const [myMemberId, setMyMemberId] = useState('')
 
   // Keep a stable ref to current slips/members so the polling closure is always fresh
   const slipsRef = useRef(slips)
@@ -95,6 +98,37 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
       if (data.user) setMyUserId(data.user.id)
     })
   }, [])
+
+  useEffect(() => {
+    const m = members.find(m => m.user_id === myUserId)
+    setMyMemberId(m?.id ?? '')
+  }, [myUserId, members])
+
+  useEffect(() => {
+    if (!myMemberId) return
+    const supabase = createClient()
+
+    supabase
+      .from('messages')
+      .select('*')
+      .eq('room_id', room.id)
+      .order('created_at', { ascending: true })
+      .then(({ data }) => { if (data) setMessages(data as Message[]) })
+
+    supabase
+      .from('messages')
+      .select('id')
+      .eq('room_id', room.id)
+      .then(({ data }) => {
+        if (!data || data.length === 0) return
+        const ids = data.map(m => m.id)
+        supabase
+          .from('message_reactions')
+          .select('*')
+          .in('message_id', ids)
+          .then(({ data: rData }) => { if (rData) setReactions(rData as MessageReaction[]) })
+      })
+  }, [myMemberId, room.id])
 
   // Realtime subscriptions
   useEffect(() => {
@@ -140,6 +174,33 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
           } else if (payload.eventType === 'UPDATE') {
             setSlips(prev => prev.map(s => s.id === (payload.new as Slip).id ? payload.new as Slip : s))
           }
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'messages', filter: `room_id=eq.${room.id}` },
+        payload => {
+          setMessages(prev => {
+            if (prev.find(m => m.id === (payload.new as Message).id)) return prev
+            return [...prev, payload.new as Message]
+          })
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'message_reactions' },
+        payload => {
+          setReactions(prev => {
+            if (prev.find(r => r.id === (payload.new as MessageReaction).id)) return prev
+            return [...prev, payload.new as MessageReaction]
+          })
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'DELETE', schema: 'public', table: 'message_reactions' },
+        payload => {
+          setReactions(prev => prev.filter(r => r.id !== (payload.old as { id: string }).id))
         }
       )
       .subscribe()
@@ -347,6 +408,42 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
       .eq('id', slipId)
   }, [slips])
 
+  async function handleSendMessage(content: string, recipientMemberId?: string) {
+    if (!myMemberId) return
+    const supabase = createClient()
+    await supabase.from('messages').insert({
+      room_id: room.id,
+      sender_member_id: myMemberId,
+      recipient_member_id: recipientMemberId ?? null,
+      content,
+    })
+  }
+
+  async function handleToggleReaction(messageId: string, emoji: string) {
+    if (!myMemberId) return
+    const supabase = createClient()
+    const existing = reactions.find(r => r.message_id === messageId && r.member_id === myMemberId && r.emoji === emoji)
+    if (existing) {
+      await supabase.from('message_reactions').delete().eq('id', existing.id)
+    } else {
+      await supabase.from('message_reactions').insert({
+        message_id: messageId,
+        room_id: room.id,
+        member_id: myMemberId,
+        emoji,
+      })
+    }
+  }
+
+  const chatProps = {
+    members,
+    myMemberId,
+    messages,
+    reactions,
+    onSendMessage: handleSendMessage,
+    onToggleReaction: handleToggleReaction,
+  }
+
   if (!hasValidMatch(room)) {
     return <MissingMatchScreen onGoHome={() => router.push('/')} />
   }
@@ -366,6 +463,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
         onCancel={() => router.push('/')}
         onAddSlip={() => setView('upload')}
         starting={starting}
+        chatProps={chatProps}
       />
     )
   }
@@ -382,6 +480,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
         onLegToggle={handleLegToggle}
         onLeave={() => router.push('/')}
         settling={settling}
+        chatProps={chatProps}
       />
     )
   }
