@@ -345,18 +345,15 @@ async function enrichGamesWithFixtures(games: Game[]): Promise<Game[]> {
       (game.live ? findMatchInSchedule(liveFixtures, game.homeName, game.awayName) : null)
 
     if (!match) {
-      return { ...game, rosterStatus: 'unavailable', rosterError: 'No Sportmonks fixture matched this game.' }
+      return { ...game, rosterStatus: 'unavailable', rosterError: 'No fixture matched this game.' }
     }
-
-    const homeTeam = match.participants?.find((p) => p.meta.location === 'home')
-    const awayTeam = match.participants?.find((p) => p.meta.location === 'away')
 
     return {
       ...game,
-      provider: 'sportmonks' as const,
-      fixtureId: String(match.id),
-      homeProviderId: homeTeam ? String(homeTeam.id) : null,
-      awayProviderId: awayTeam ? String(awayTeam.id) : null,
+      provider: 'thestatsapi' as const,
+      fixtureId: match.id,
+      homeProviderId: match.home_team.id,
+      awayProviderId: match.away_team.id,
       rosterStatus: 'pending',
       rosterError: null,
     }

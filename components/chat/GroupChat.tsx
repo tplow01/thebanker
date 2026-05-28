@@ -17,6 +17,7 @@ interface GroupChatProps {
 export default function GroupChat({ messages, reactions, members, myMemberId, onSendMessage, onToggleReaction }: GroupChatProps) {
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
+  const [sendError, setSendError] = useState<string | null>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
 
   const groupMessages = useMemo(
@@ -45,9 +46,16 @@ export default function GroupChat({ messages, reactions, members, myMemberId, on
   const handleSend = async () => {
     const text = input.trim()
     if (!text || sending) return
-    setInput('')
+    setSendError(null)
     setSending(true)
-    try { await onSendMessage(text) } finally { setSending(false) }
+    try {
+      await onSendMessage(text)
+      setInput('')
+    } catch (err) {
+      setSendError(err instanceof Error ? err.message : 'Failed to send message')
+    } finally {
+      setSending(false)
+    }
   }
 
   return (
@@ -71,6 +79,11 @@ export default function GroupChat({ messages, reactions, members, myMemberId, on
         ))}
         <div ref={bottomRef} />
       </div>
+      {sendError && (
+        <div style={{ padding: '6px 16px', background: '#3a1a1a', borderTop: `1px solid #7a2a2a` }}>
+          <span style={{ fontFamily: SF, fontSize: 12, color: '#ff6b6b' }}>{sendError}</span>
+        </div>
+      )}
       <div style={{ padding: '8px 16px 12px', borderTop: `1px solid ${C.border}`, display: 'flex', gap: 8, alignItems: 'center' }}>
         <input
           type="text"
@@ -79,7 +92,7 @@ export default function GroupChat({ messages, reactions, members, myMemberId, on
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend() } }}
           placeholder="Message group…"
           maxLength={500}
-          style={{ flex: 1, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 8, padding: '9px 12px', fontFamily: SF, fontSize: 13, color: C.text, outline: 'none' }}
+          style={{ flex: 1, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 8, padding: '9px 12px', fontFamily: SF, fontSize: 16, color: C.text, outline: 'none' }}
         />
         <button
           type="button"

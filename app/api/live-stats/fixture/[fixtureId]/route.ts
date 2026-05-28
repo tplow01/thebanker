@@ -39,7 +39,7 @@ export async function GET(request: Request, context: RouteContext) {
       return Response.json({ error: 'Event not found' }, { status: 404 })
     }
 
-    const stateStr = fixture.state?.state ?? 'NS'
+    const stateStr = fixture.status
     const final = isFinalState(stateStr)
     const notStarted = isNotStartedState(stateStr)
     const elapsed = getElapsedMinutes(fixture)

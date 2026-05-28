@@ -254,7 +254,11 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
           setSlipReactions(prev => prev.filter(r => r.id !== (payload.old as { id: string }).id))
         }
       )
-      .subscribe()
+      .subscribe((status, err) => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          console.error('[realtime] channel error:', status, err)
+        }
+      })
 
     return () => { supabase.removeChannel(channel) }
   }, [room.id])
@@ -461,7 +465,10 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
   }, [slips])
 
   async function handleSendMessage(content: string, recipientMemberId?: string) {
-    if (!myMemberId) return
+    if (!myMemberId) {
+      console.error('[handleSendMessage] myMemberId is empty — user not in members list')
+      throw new Error('You are not registered as a member of this room. Try refreshing.')
+    }
     const supabase = createClient()
     const { error } = await supabase.from('messages').insert({
       room_id: room.id,
@@ -469,7 +476,10 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
       recipient_member_id: recipientMemberId ?? null,
       content,
     })
-    if (error) throw new Error(error.message)
+    if (error) {
+      console.error('[handleSendMessage] Supabase error:', error)
+      throw new Error(error.message)
+    }
   }
 
   async function handleToggleReaction(messageId: string, emoji: string) {

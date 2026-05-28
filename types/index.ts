@@ -34,7 +34,7 @@ export interface LegTracking {
 }
 
 export type RosterStatus = 'ready' | 'pending' | 'unavailable'
-export type MatchProvider = 'api-football' | 'sportradar' | 'sportmonks'
+export type MatchProvider = 'api-football' | 'sportradar' | 'sportmonks' | 'thestatsapi'
 
 export interface MatchPlayer {
   id: string | number
