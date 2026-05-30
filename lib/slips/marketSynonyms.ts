@@ -1,28 +1,32 @@
 export const MARKET_SYNONYMS: Record<string, string[]> = {
   shots: [
     'shots', 'total shots', 'attempts', 'player shots', 'shots attempted',
+    'shot attempted', 'player shots taken', 'shots taken',
   ],
   shots_on_goal: [
     'shots on target', 'shots on goal', 'sot', 'on target',
-    'player shots on target', 'to have shots on target',
+    'player shots on target', 'player shots on goal',
+    'to have shots on target',
     'player to have a shot on target', 'to have a shot on target',
   ],
   saves: [
-    'saves', 'goalkeeper saves', 'keeper saves', 'gk saves',
+    'saves', 'goalkeeper saves', 'goalie saves', 'keeper saves', 'gk saves',
     'to make saves', 'player saves', 'to make a save',
   ],
   goals: [
-    'goals', 'goal scorer', 'anytime scorer', 'anytime goalscorer',
-    'to score anytime', 'goalscorer', 'player goals', 'player to score',
-    'to score a goal', 'scorer', 'to score at any time', 'player to score a goal',
-    'to score', 'player to score 2', 'player to score a hat', 'hat-trick', 'brace',
+    'goals', 'goals scored', 'goal scorer', 'anytime scorer', 'anytime goalscorer',
+    'anytime goal scorer', 'to score anytime', 'goalscorer', 'player goals',
+    'player to score', 'to score a goal', 'scorer', 'to score at any time',
+    'player to score a goal', 'to score', 'to net', 'player to score 2',
+    'player to score a hat', 'hat-trick', 'brace',
   ],
   assists: [
     'assists', 'assist', 'to assist', 'player assists',
     'to provide an assist', 'to get an assist',
   ],
   cards: [
-    'cards', 'bookings', 'yellow cards', 'red cards', 'to be carded',
+    'cards', 'bookings', 'yellow cards', 'red cards', 'player cards',
+    'player yellow cards', 'player red cards', 'to be carded',
     'to receive a card', 'to be booked', 'to get booked', 'booked',
     'player to be carded', 'player to receive a card',
     'to be shown a card', 'player shown a card', 'shown a card',
@@ -30,8 +34,8 @@ export const MARKET_SYNONYMS: Record<string, string[]> = {
     'red card', 'straight red', 'sent off',
   ],
   fouls_committed: [
-    'fouls committed', 'fouls given', 'commits fouls', 'player to commit',
-    'to commit a foul', 'to foul', 'fouls committed',
+    'fouls committed', 'fouls given', 'commits fouls', 'player fouls',
+    'player to commit', 'to commit a foul', 'to foul',
   ],
   fouls_drawn: [
     'fouls drawn', 'fouls received', 'to be fouled', 'player to be fouled',
@@ -39,18 +43,20 @@ export const MARKET_SYNONYMS: Record<string, string[]> = {
   ],
   both_teams_to_score: [
     'both teams to score', 'btts', 'both score', 'both teams score',
-    'g/g', 'btts - yes', 'btts yes', 'btts - no', 'btts no',
+    'both to score', 'g/g', 'gg', 'btts - yes', 'btts yes', 'btts - no', 'btts no',
     'neither team to score', 'no goals', 'both teams to score - yes', 'both teams to score - no',
   ],
   total_goals: [
     'total goals', 'goals over', 'goals under', 'o/u goals',
-    'match goals', 'number of goals', 'goals in match',
-    'over/under goals', 'goal line', 'total match goals',
+    'match goals', 'number of goals', 'goals in match', 'goals scored in match',
+    'over/under goals', 'goal line', 'total match goals', 'match total goals',
+    'total goals over', 'total goals under',
   ],
   total_corners: [
     'total corners', 'corners over', 'corners under', 'corner kicks',
     'number of corners', 'corners in match', 'match corners',
-    'total match corners', 'multi corners', 'race to corners',
+    'total match corners', 'multi corners', 'total corner kicks',
+    'corner line', 'asian corners', 'race to corners',
     'first team to', 'corners race',
   ],
   total_cards: [
@@ -65,10 +71,11 @@ export const MARKET_SYNONYMS: Record<string, string[]> = {
     'double chance', 'dc -', '1x ', 'x2 ', '12 ',
   ],
   match_result: [
-    'moneyline', 'match result', 'to win', 'match odds', '1x2', 'match winner',
-    'full time result', 'home win', 'away win', 'to beat', 'win the match',
-    'win the game', 'result', 'ft result', 'match betting', 'win only',
-    'regular time result', '90 mins', 'full time', '1 x 2', 'to win (90 mins)', '1 x2',
+    'moneyline', 'money line', 'ml', 'match result', 'to win', 'to win match',
+    'match odds', '1x2', 'match winner', 'full time result', 'home win', 'away win',
+    'to beat', 'win the match', 'win the game', 'result', 'ft result', 'match betting',
+    'win only', 'regular time result', '90 mins', 'full time', '1 x 2',
+    'to win (90 mins)', '1 x2',
   ],
   team_total_goals: [
     'team total', 'team total goals', 'team goals',
@@ -84,10 +91,11 @@ export const MARKET_SYNONYMS: Record<string, string[]> = {
     'cs -', 'score to be',
   ],
   asian_handicap: [
-    'asian handicap', 'asian h/cap', 'asian hcap', 'asian line',
+    'asian handicap', 'asian h/cap', 'asian hcap', 'asian line', 'ah', 'spread',
   ],
   european_handicap: [
     'european handicap', 'handicap draw', 'eh -', 'eh +', 'handicap result',
+    'eh', '3-way handicap',
   ],
   half_time_full_time: [
     'half time full time', 'ht/ft', 'ht ft', 'half-time/full-time',
@@ -95,8 +103,8 @@ export const MARKET_SYNONYMS: Record<string, string[]> = {
     'half-time full-time', 'ht / ft',
   ],
   win_either_half: [
-    'win either half', 'to win either half', 'win a half',
-    'to win a half', 'either half', 'win either',
+    'win either half', 'to win either half', 'team to win either half',
+    'win a half', 'to win a half', 'either half', 'win either',
   ],
   team_to_score_first: [
     'to score first', 'team to score first', 'score first goal',
@@ -132,7 +140,8 @@ export const MARKET_SYNONYMS: Record<string, string[]> = {
   ],
   // Section 4 — Player Props (new / refined)
   first_scorer: [
-    'first goalscorer', 'first scorer', 'to score first',
+    'first goalscorer', 'first scorer', 'first goal scorer',
+    'first player to score', 'to score first',
     'opening scorer', 'first to score', 'score first',
   ],
   last_scorer: [
@@ -142,11 +151,11 @@ export const MARKET_SYNONYMS: Record<string, string[]> = {
   score_or_assist: [
     'to score or assist', 'score or assist', 'goal or assist',
     'to score or provide an assist', 'score/assist',
-    'to score or get an assist',
+    'to score or get an assist', 'goals + assists', 'goals and assists', 'g+a',
   ],
   passes: [
     'passes', 'total passes', 'player passes', 'to make passes',
-    'pass attempts',
+    'pass attempts', 'passes completed', 'pass completions', 'passes attempted',
   ],
   tackles: [
     'tackles', 'total tackles', 'player tackles', 'to make tackles',
@@ -156,16 +165,35 @@ export const MARKET_SYNONYMS: Record<string, string[]> = {
     'clearances', 'total clearances', 'player clearances',
     'defensive clearances',
   ],
+  offsides: [
+    'offsides', 'offside', 'player offsides', 'caught offside',
+    'to be caught offside', 'total offsides', 'player to be offside',
+  ],
+  interceptions: [
+    'interceptions', 'player interceptions', 'to make an interception',
+    'total interceptions', 'player to intercept',
+  ],
+  key_passes: [
+    'key passes', 'player key passes', 'key pass',
+  ],
+  dribbles: [
+    'dribbles', 'dribbles completed', 'player dribbles', 'successful dribbles',
+  ],
 }
 
 export const SPORTSBOOK_FILTERS: Record<string, string[]> = {
   commonNoise: [
-    'cash out', 'open bets', 'my bets', 'placed', 'share slip',
-    'bet builder', 'acca', 'accumulator', 'my account', 'balance',
-    'odds boost', 'cashout available', 'early payout', 'best odds guaranteed',
-    'bog', 'free bet', 'in-play', 'settled bets', 'request a bet',
-    'request bet', 'live betting', 'promotions', 'view slip',
-    'edit acca', 'each way terms', 'tap to',
+    'cash out', 'open bets', 'my bets', 'your bets', 'bet history', 'placed',
+    'share slip', 'bet builder', 'build a bet', 'acca', 'accumulator',
+    'my account', 'balance', 'odds boost', 'price boost', 'enhanced price',
+    'power price', 'cashout available', 'partial cash out', 'early payout',
+    'best odds guaranteed', 'bog', 'free bet', 'in-play', 'settled',
+    'settled bets', 'void', 'voided', 'request a bet', 'request bet',
+    'live betting', 'promotions', 'view slip', 'edit acca', 'each way terms',
+    'tap to', 'place bet', 'add to betslip', 'betslip',
+    'sign in', 'sign up', 'log in', 'deposit', 'withdraw',
+    'refer a friend', 'terms apply', '18+', 'gamble responsibly',
+    'begambleaware', 'insurance', '© 20',
     // Bet reference / receipt identifiers — never a leg
     'bet id', 'bet ref', 'bet reference', 'ticket id', 'ticket no',
     'receipt no', 'receipt number', 'booking ref', 'booking number',

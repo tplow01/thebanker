@@ -49,6 +49,10 @@ type Action =
   | 'passes'
   | 'tackles'
   | 'clearances'
+  | 'offsides'
+  | 'interceptions'
+  | 'key_passes'
+  | 'dribbles'
   | 'custom'
 
 type ParseLegResult = {
@@ -154,6 +158,26 @@ function detectSportsbook(text: string): string {
   if (source.includes('bwin')) return 'Bwin'
   if (source.includes('boylesports')) return 'BoyleSports'
   if (source.includes('betvictor') || source.includes('bet victor')) return 'BetVictor'
+  // US books
+  if (source.includes('espn bet') || source.includes('espnbet')) return 'ESPN Bet'
+  if (source.includes('betrivers') || source.includes('bet rivers') || source.includes('sugarhouse')) return 'BetRivers'
+  if (source.includes('hard rock bet') || source.includes('hardrock bet')) return 'Hard Rock Bet'
+  if (source.includes('ballybet') || source.includes('bally bet')) return 'BallyBet'
+  if (source.includes('wynnbet') || source.includes('wynn bet')) return 'WynnBET'
+  if (source.includes('fliff')) return 'Fliff'
+  if (source.includes('underdog')) return 'Underdog'
+  // International / EU
+  if (source.includes('novibet') || source.includes('novi bet')) return 'Novibet'
+  if (source.includes('betano')) return 'Betano'
+  if (source.includes('1xbet') || source.includes('1x bet') || source.includes('1хbet')) return '1xBet'
+  if (source.includes('pinnacle')) return 'Pinnacle'
+  if (source.includes('tipico')) return 'Tipico'
+  if (source.includes('winamax')) return 'Winamax'
+  if (source.includes('betsson')) return 'Betsson'
+  if (source.includes('nordicbet') || source.includes('nordic bet')) return 'NordicBet'
+  if (source.includes('marathonbet') || source.includes('marathon bet')) return 'MarathonBet'
+  if (source.includes('livescore bet') || source.includes('livescorebet')) return 'LiveScore Bet'
+  if (source.includes('superbets') || source.includes('superbet')) return 'Superbet'
   return 'Unknown'
 }
 
@@ -167,8 +191,11 @@ function detectBetType(text: string): 'parlay' | 'single' | 'teaser' | 'round ro
     source.includes('acca') ||
     source.includes('accumulator') ||
     source.includes('bet builder') ||
+    source.includes('build a bet') ||
     /\b(double|treble|fourfold|fivefold|sixfold|sevenfold|eightfold)\b/.test(source)
   ) return 'parlay'
+  // UK system bets — treat as parlay (multiple selections, multiple bets)
+  if (/\b(lucky\s*15|lucky\s*31|lucky\s*63|patent|heinz|super\s*heinz|goliath|canadian|yankee|trixie)\b/.test(source)) return 'parlay'
   return 'single'
 }
 
@@ -176,7 +203,7 @@ function detectWager(text: string): number | null {
   const lines = text.split('\n').map(compactText).filter(Boolean)
   for (const line of lines) {
     const lowered = line.toLowerCase()
-    if (!/(wager|stake|risk|bet amount|amount wagered|total stake|to risk)/.test(lowered)) continue
+    if (!/(wager|stake|risk|bet amount|amount wagered|total stake|to risk|total bet|your stake|to pay)/.test(lowered)) continue
     const match = line.match(/[$£€]?\s*([0-9]+(?:[.,][0-9]{1,2})?)/)
     if (!match) continue
     const parsed = Number.parseFloat(match[1].replace(',', '.'))
@@ -328,6 +355,10 @@ function detectAction(text: string, options?: SlipParserOptions): Action {
   if (contains('draw_no_bet')) return 'draw_no_bet'
   if (contains('double_chance')) return 'double_chance'
   if (contains('match_result')) return 'match_result'
+  if (contains('offsides')) return 'offsides'
+  if (contains('interceptions')) return 'interceptions'
+  if (contains('key_passes')) return 'key_passes'
+  if (contains('dribbles')) return 'dribbles'
   if (contains('shots_on_goal')) return 'shots_on_goal'
   if (contains('shots')) return 'shots'
   if (contains('saves')) return 'saves'

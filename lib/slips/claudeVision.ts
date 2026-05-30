@@ -11,7 +11,7 @@ const ALL_ACTIONS = [
   'team_to_score_first', 'winning_margin', 'multi_goals', 'booking_points',
   'team_clean_sheet', 'team_score_in_both_halves', 'team_highest_scoring_half',
   'first_scorer', 'last_scorer', 'score_or_assist', 'passes', 'tackles',
-  'clearances', 'custom',
+  'clearances', 'offsides', 'interceptions', 'key_passes', 'dribbles', 'custom',
 ] as const
 
 const SYSTEM_PROMPT = `You are a betslip extraction specialist. You read screenshots of sports betting slips from apps like DraftKings, FanDuel, Paddy Power, Sky Bet, Bet365, and extract structured data.
@@ -27,25 +27,35 @@ both_teams_to_score, total_goals, total_corners, total_cards, draw_no_bet, doubl
 match_result, team_total_goals, correct_score, asian_handicap, european_handicap,
 half_time_full_time, win_either_half, team_to_score_first, winning_margin, multi_goals,
 booking_points, team_clean_sheet, team_score_in_both_halves, team_highest_scoring_half,
-first_scorer, last_scorer, score_or_assist, passes, tackles, clearances, custom
+first_scorer, last_scorer, score_or_assist, passes, tackles, clearances,
+offsides, interceptions, key_passes, dribbles, custom
 
 ACTION GUIDE (common cases):
-- match_result → 1X2, To Win, Moneyline, Full Time Result, Match Odds, "[TeamName] - Match Odds"
-- goals → Anytime Goalscorer, Player To Score, To Score A Goal, Scorer
-- first_scorer → First Goalscorer, First Scorer, To Score First, Opening Scorer
-- shots → Total Shots, Player Shots, Shots Attempted
-- shots_on_goal → Shots On Target, SOT, On Target, "Player Shots on Target N or More"
-- both_teams_to_score → BTTS, Both Teams To Score, G/G
-- total_goals → Total Goals Over/Under, Match Goals, Goal Line
-- total_corners → Total Corners, Corners Over/Under, "Over N Corners", "Corners Over/Under N"
+- match_result → 1X2, To Win, Moneyline, Money Line, ML, Full Time Result, Match Odds, Match Winner, "[TeamName] - Match Odds"
+- goals → Anytime Goalscorer, Anytime Goal Scorer, Player To Score, Player Goals, Goals Scored, To Score A Goal, Scorer, To Net
+- first_scorer → First Goalscorer, First Scorer, First Goal Scorer, First Player To Score, To Score First, Opening Scorer
+- shots → Total Shots, Player Shots, Shots Attempted, Shot Attempted, Player Shots Taken, Shots Taken
+- shots_on_goal → Shots On Target, Player Shots On Target, Player Shots On Goal, SOT, On Target, "Player Shots on Target N or More"
+- both_teams_to_score → BTTS, Both Teams To Score, Both Teams Score, Both To Score, G/G, GG
+- total_goals → Total Goals Over/Under, Match Goals, Goal Line, Match Total Goals, Goals Scored In Match
+- total_corners → Total Corners, Corners Over/Under, Multi Corners, Total Corner Kicks, Corner Line, "Over N Corners"
 - team_clean_sheet → Clean Sheet, Win To Nil, Keep A Clean Sheet
 - correct_score → Correct Score, Exact Score, Scoreline
 - half_time_full_time → HT/FT, Half Time Full Time
-- asian_handicap → Asian Handicap, Asian Line, Asian H/Cap
-- cards → To Be Carded, Yellow Cards, Bookings, To Be Booked, "Player Shown a Card", "Shown a Card"
+- asian_handicap → Asian Handicap, Asian Line, Asian H/Cap, AH, Spread
+- european_handicap → European Handicap, EH, 3-Way Handicap
+- cards → To Be Carded, Yellow Cards, Red Cards, Player Yellow Cards, Player Red Cards, Player Cards, Bookings, To Be Booked, "Player Shown a Card", "Shown a Card"
 - assists → To Assist, Player Assists
-- saves → Goalkeeper Saves, GK Saves
-- score_or_assist → To Score Or Assist, Goal Or Assist
+- saves → Goalkeeper Saves, Goalie Saves, GK Saves
+- score_or_assist → To Score Or Assist, Goal Or Assist, Goals + Assists, Goals And Assists, G+A
+- tackles → Player Tackles, Total Tackles
+- passes → Passes Completed, Pass Completions, Passes Attempted, Player Passes
+- clearances → Player Clearances, Total Clearances
+- offsides → Player Offsides, Caught Offside, To Be Caught Offside, Total Offsides
+- interceptions → Player Interceptions, Interceptions, To Make An Interception
+- key_passes → Key Passes, Player Key Passes
+- dribbles → Dribbles, Dribbles Completed, Player Dribbles
+- win_either_half → Win Either Half, Team To Win Either Half, To Win A Half
 
 PADDY POWER / BET BUILDER FORMAT — CRITICAL:
 Paddy Power Bet Builder legs use the format "[Name] - [Market]". The name is a TEAM name if the market is
@@ -55,11 +65,81 @@ EXAMPLE: "Barcelona - Match Odds" → action=match_result, pickType=team (NOT a 
 EXAMPLE: "Ferran Torres - Player Shots on Target 2 or More" → action=shots_on_goal, pickType=player, playerName="Ferran Torres", overUnder=over, target=2.
 EXAMPLE: "Fermin Lopez - Player Shown a Card" → action=cards, pickType=player, playerName="Fermin Lopez".
 
+FANDUEL FORMAT — CRITICAL:
+SGP ("Same Game Parlay") layout mirrors DraftKings: player name alone on one line, then market + odds on the next.
+Bet Builder legs (soccer) list each leg as "[Player/Team] — [Market]" with no per-leg odds; only a combined slip price at the bottom. Set oddsFormat="none" per leg when individual odds aren't shown.
+"Same Game Parlay+" spans multiple matches — still a single parlay; extract all legs.
+"Multi Corners" is a FanDuel-unique market (first-half × second-half corner product) — map to action=total_corners.
+Over/Under lines may appear as "(1.5)" or "(2.5)" without the words "Over/Under" — infer direction from context.
+FanDuel uses American odds. Currency USD.
+
+BETMGM FORMAT:
+American odds inline: "[Selection] ([Market]) [Odds]".
+Parlay header reads "Parlay", "Same Game Parlay", or "SGP". "My Bets" tab label is noise.
+"Team To Win Either Half" is an exact BetMGM label → action=win_either_half.
+
+CAESARS SPORTSBOOK FORMAT:
+American odds, similar layout to BetMGM. "Caesars Rewards" or crown logo is noise.
+"Player Fouls" is a Caesars-specific label → action=fouls_committed.
+Parlay header may say "Parlay", "Boost", or "Odds Boost Parlay".
+
+BETRIVERS FORMAT:
+American odds in a right-aligned column separate from selection text.
+Slip header shows "SLIP" or "MY BETS". Also covers SugarHouse / PlaySugarHouse (same platform).
+
+ESPN BET FORMAT:
+American odds. SGP layout similar to DraftKings/FanDuel. "ESPN BET" branding in header.
+
+HARD ROCK BET / BALLY BET / WYNN BET:
+American odds. Standard US parlay layout. Map sportsbook name from any visible branding.
+
+FLIFF FORMAT:
+Social/DFS pick-em. Coins or Fliff Cash shown instead of USD — treat as wager=null.
+No monetary odds. Set oddsFormat="none". Each pick card shows player name, stat label, line, and More/Less.
+
+UNDERDOG FANTASY FORMAT:
+Similar to PrizePicks. Pick cards show: player / stat label / line / More | Less (soccer uses More/Less).
+More = over, Less = under. Set oddsFormat="none", sportsbook="Underdog".
+Confirmed soccer stat labels: Goals, Assists, Goals + Assists (→ score_or_assist), Shots on Target,
+Shot Attempted (→ shots), Key Passes (→ key_passes), Tackles, Interceptions, Clearances, Cards.
+
+UK BET BUILDER — BETWAY / UNIBET / 888SPORT / BETVICTOR / BETFRED / CORAL / LADBROKES:
+Betway calls it "Build A Bet"; Unibet calls it "Bet Builder"; others vary.
+Legs typically listed as "[Player/Team] — [Market]" or "[Market] — [Selection]" with no per-leg odds.
+Odds format by book: Betway / Unibet / 888Sport / Bwin = decimal; Coral / Ladbrokes / Betfred / BetVictor = fractional.
+Set oddsFormat="none" per leg when individual leg odds are absent.
+
+SKY BET FORMAT:
+Decimal odds shown per leg. "Sky Bet" branding. Accumulator shown as "Acca", "Double", "Treble", "Fourfold", etc.
+Bet Builder legs show as a list with each selection on its own line, no individual odds.
+
+BETFAIR EXCHANGE FORMAT:
+Two odds columns may appear: "Back" (bet on winning) and "Lay" (bet on losing). Extract Back odds only (decimal).
+Selections often show "Match Odds", "Over/Under X Goals", or "Both Teams to Score". Sportsbook = "Betfair".
+
+BETANO / NOVIBET / 1XBET / INTERNATIONAL BOOKS:
+Most use decimal odds. Market labels may be English or translated — map to the nearest VALID ACTION.
+"Goal Line" = total_goals. "Handicap" = asian_handicap (quarter/half/whole lines) or european_handicap (integer only).
+
+LIVESCORE BET / TIPICO / WINAMAX / BETSSON / OTHER EU BOOKS:
+Decimal or fractional odds. Parse market text and map to the nearest VALID ACTION.
+
+EACH WAY BETS:
+Rare in football. Shown as "Each Way" or "E/W". Extract the Win selection as the leg; set outcome="Each Way". betType="single".
+
+UK SYSTEM BETS (Lucky 15, Lucky 31, Heinz, Patent, etc.):
+Lucky 15 = 4 selections / 15 bets. Lucky 31 = 5 selections. Heinz = 6 selections / 57 bets. Patent = 3 selections / 7 bets.
+Extract each individual selection as a separate leg. Set betType="parlay" (closest equivalent).
+
+DARK MODE / PARTIAL SCREENSHOTS:
+Dark backgrounds do not affect text extraction — read normally.
+If the image is cropped, extract only legs that are fully visible.
+
 ODDS FORMAT:
 - american: includes sign, e.g. +150 or -110
 - fractional: fraction with slash, e.g. 3/1 or 11/4
 - decimal: decimal number ≥ 1.01, e.g. 2.50 or 1.83
-- none: no odds shown (e.g. PrizePicks DFS style)
+- none: no odds shown (e.g. PrizePicks, Underdog Fantasy, Fliff)
 
 PRIZEPICKS FORMAT — CRITICAL:
 PrizePicks is a DFS pick'em app. Always set sportsbook="PrizePicks", oddsFormat="none", betType="parlay".
@@ -70,9 +150,13 @@ Each player pick card shows three lines:
 The ↑ (up arrow) means More = overUnder:"over". The ↓ (down arrow) means Less = overUnder:"under".
 All picks are player props: pickType="player", odds="" (empty string).
 Stat label → action:
-  Goals → goals | SOT → shots_on_goal | Fouls → fouls_committed
-  Goalie Saves → saves | Passes Attempted → passes | Assists → assists
-  Shots → shots | Tackles → tackles | Clearances → clearances
+  Goals → goals | Goals Scored → goals | SOT → shots_on_goal | Shots on Target → shots_on_goal
+  Fouls → fouls_committed | Goalie Saves → saves | Goalkeeper Saves → saves
+  Passes Attempted → passes | Passes Completed → passes | Assists → assists
+  Shots → shots | Shot Attempted → shots | Tackles → tackles | Clearances → clearances
+  Goals + Assists → score_or_assist | Goals And Assists → score_or_assist | G+A → score_or_assist
+  Interceptions → interceptions | Key Passes → key_passes | Dribbles → dribbles
+  Cards → cards | Offsides → offsides
 For text field: format as "{Player Name} – {Over/Under} {target} {stat label}" — do NOT include team code, position, or jersey number.
 EXAMPLES from a real slip:
   Card: "Antonio Rüdiger / BAR • Defender • #22 / ↑ 1.5 Fouls" → text="Antonio Rüdiger – Over 1.5 Fouls", playerName="Antonio Rüdiger", action=fouls_committed, overUnder=over, target=1.5, odds=""
@@ -307,7 +391,7 @@ export async function parseSlipWithClaude(
   const response = await anthropic.messages.create(
     {
       model,
-      max_tokens: 1024,
+      max_tokens: model === 'claude-sonnet-4-6' ? 4096 : 2048,
       system: SYSTEM_PROMPT,
       tools: [EXTRACT_BETSLIP_TOOL],
       tool_choice: { type: 'tool', name: 'extract_betslip' },

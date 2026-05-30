@@ -105,6 +105,82 @@ test('parses PaddyPower fractional and "or more" player phrases', () => {
   assert.ok(Boolean(playerLeg?.odds))
 })
 
+test('detects new US sportsbooks', () => {
+  assert.equal(parseSlipFromOcrText('ESPN BET\nArsenal Win +120\nStake $10', match).sportsbook, 'ESPN Bet')
+  assert.equal(parseSlipFromOcrText('BetRivers\nArsenal Win +120\nStake $10', match).sportsbook, 'BetRivers')
+  assert.equal(parseSlipFromOcrText('SugarHouse\nArsenal Win +120\nStake $10', match).sportsbook, 'BetRivers')
+  assert.equal(parseSlipFromOcrText('Hard Rock Bet\nArsenal Win +120\nStake $10', match).sportsbook, 'Hard Rock Bet')
+  assert.equal(parseSlipFromOcrText('WynnBet\nArsenal Win +120\nStake $10', match).sportsbook, 'WynnBET')
+})
+
+test('detects international sportsbooks', () => {
+  assert.equal(parseSlipFromOcrText('Betano\nArsenal Win 2.50\nStake €10', match).sportsbook, 'Betano')
+  assert.equal(parseSlipFromOcrText('LiveScore Bet\nArsenal Win 2.50\nStake £10', match).sportsbook, 'LiveScore Bet')
+})
+
+test('detects UK system bets as parlay', () => {
+  const parsed = parseSlipFromOcrText('Lucky 15\nArsenal Win +120\nStake $10', match)
+  assert.equal(parsed.betType, 'parlay')
+})
+
+test('detects wager from "Your Stake" pattern', () => {
+  const parsed = parseSlipFromOcrText('Arsenal Win +120\nYour Stake £5.00\nReturns £11.00', match)
+  assert.equal(parsed.wager, 5)
+})
+
+test('detects wager from "Total bet" pattern', () => {
+  const parsed = parseSlipFromOcrText('Arsenal Win +120\nTotal bet $10.00', match)
+  assert.equal(parsed.wager, 10)
+})
+
+test('parses offsides market', () => {
+  const parsed = parseSlipFromOcrText('Bukayo Saka Over 0.5 Offsides +200', match)
+  assert.equal(parsed.legs.length, 1)
+  assert.equal(parsed.legs[0].action, 'offsides')
+})
+
+test('parses interceptions market', () => {
+  const parsed = parseSlipFromOcrText('Declan Rice Over 0.5 Interceptions +150', match)
+  assert.equal(parsed.legs.length, 1)
+  assert.equal(parsed.legs[0].action, 'interceptions')
+})
+
+test('parses key passes market', () => {
+  const parsed = parseSlipFromOcrText('Cole Palmer Over 2.5 Key Passes +130', match)
+  assert.equal(parsed.legs.length, 1)
+  assert.equal(parsed.legs[0].action, 'key_passes')
+})
+
+test('parses Goals + Assists combined market', () => {
+  const parsed = parseSlipFromOcrText('Cole Palmer Goals + Assists More 0.5', match)
+  assert.equal(parsed.legs.length, 1)
+  assert.equal(parsed.legs[0].action, 'score_or_assist')
+})
+
+test('parses Shot Attempted (Underdog label)', () => {
+  const parsed = parseSlipFromOcrText('Bukayo Saka Shot Attempted 1.5 More', match)
+  assert.equal(parsed.legs.length, 1)
+  assert.equal(parsed.legs[0].action, 'shots')
+})
+
+test('noise filter blocks common UI strings', () => {
+  const noise = [
+    'Odds Boost',
+    'Build A Bet',
+    'Gamble Responsibly',
+    'Bet Placed',
+    'Betslip',
+    'Add To Betslip',
+    'Sign In',
+  ]
+  for (const line of noise) {
+    const parsed = parseSlipFromOcrText(`Arsenal Win +120\nStake $10\n${line}`, match)
+    const legs = parsed.legs
+    const noiseLeg = legs.find(l => l.text.toLowerCase().includes(line.toLowerCase()))
+    assert.ok(!noiseLeg, `Expected "${line}" to be filtered but it appeared as a leg`)
+  }
+})
+
 test('parses PrizePicks "More" props without odds', () => {
   const text = [
     'PRIZEPICKS',
