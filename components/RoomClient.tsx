@@ -267,6 +267,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
   useEffect(() => {
     if (room.status !== 'pregame') return
     if (!room.match.fixtureId) return
+    if (room.match.sport === 'basketball') return  // NBA rosters fetched via live-stats polling
     // Keep polling when squad is loaded (rosterError set) — stops once confirmed lineup arrives (rosterError null)
     if (room.match.rosterStatus === 'ready' && !room.match.rosterError) return
 
@@ -332,7 +333,11 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
       if (room.match.awayProviderId != null) params.set('awayProviderId', String(room.match.awayProviderId))
 
       try {
-        const res = await fetch(`/api/live-stats/fixture/${encodeURIComponent(room.match.fixtureId ?? '')}?${params.toString()}`)
+        const isBasketball = room.match.sport === 'basketball'
+        const statsUrl = isBasketball
+          ? `/api/live-stats/nba/${encodeURIComponent(room.match.fixtureId ?? '')}`
+          : `/api/live-stats/fixture/${encodeURIComponent(room.match.fixtureId ?? '')}?${params.toString()}`
+        const res = await fetch(statsUrl)
         if (!res.ok) return
         const payload = (await res.json()) as {
           matchPatch?: Partial<Room['match']> | null
@@ -553,6 +558,8 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
           chatProps={chatProps}
           chatUnreadCount={chatUnreadCount}
           onOpenChat={() => setChatOpen(true)}
+          hostHasSlip={slips.some(s => s.member_id === myMemberId)}
+          myMemberId={myMemberId}
         />
         {toastMessage && (
           <ChatToast

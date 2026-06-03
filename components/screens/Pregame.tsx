@@ -18,6 +18,8 @@ interface PregameProps {
   chatProps: ChatDrawerProps
   chatUnreadCount: number
   onOpenChat: () => void
+  hostHasSlip: boolean
+  myMemberId: string
 }
 
 function formatKickoff(startDate?: string): string {
@@ -38,7 +40,7 @@ function formLetterColor(letter: string, colors: { lime: string; mutedAlt: strin
   return colors.mutedAlt
 }
 
-export default function Pregame({ room, members, myUserId, onStartSession, onCancel, onAddSlip, starting, chatProps, chatUnreadCount, onOpenChat }: PregameProps) {
+export default function Pregame({ room, members, myUserId, onStartSession, onCancel, onAddSlip, starting, chatProps, chatUnreadCount, onOpenChat, hostHasSlip, myMemberId }: PregameProps) {
   const canStart = members.length >= 2
   const isHost = room.host_user_id === myUserId
   const match = room.match
