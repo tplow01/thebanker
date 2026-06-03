@@ -297,13 +297,39 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
                   display: 'flex',
                   alignItems: 'center',
                   padding: '0 14px',
-                  opacity: 0.6,
+                  gap: 12,
+                  overflow: 'hidden',
+                  position: 'relative',
                 }}
               >
-                <div style={{ width: 36, height: 36, borderRadius: 4, background: C.surface, marginRight: 12, flexShrink: 0 }} />
-                <span style={{ fontFamily: SF, fontSize: 13, color: C.border }}>Waiting for member...</span>
+                <div style={{ width: 36, height: 36, borderRadius: 4, background: C.surface, flexShrink: 0 }} />
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <div style={{ height: 10, borderRadius: 3, background: C.surface, width: '55%' }} />
+                  <div style={{ height: 8, borderRadius: 3, background: C.surface, width: '35%', opacity: 0.6 }} />
+                </div>
               </div>
             ))}
+
+            {members.length < 2 && (
+              <div style={{ display: 'flex', justifyContent: 'center', marginTop: 8 }}>
+                <div
+                  style={{
+                    background: C.surface2,
+                    border: `1px solid ${C.borderAccent}`,
+                    borderRadius: 99,
+                    padding: '6px 14px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                  }}
+                >
+                  <div style={{ width: 6, height: 6, borderRadius: '50%', background: C.mutedAlt, opacity: 0.7 }} />
+                  <span style={{ fontFamily: SF, fontSize: 12, color: C.mutedAlt, fontWeight: 600 }}>
+                    Waiting for {Math.max(0, 2 - members.length)} more to join
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

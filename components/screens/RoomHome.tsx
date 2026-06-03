@@ -1,15 +1,17 @@
 'use client'
 
 import { useState, useRef } from 'react'
-import { C, SF } from '@/lib/tokens'
+import { C, SF, memberColor } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
 import LiveGameCard from '@/components/ui/LiveGameCard'
 import MatchStatsSheet from '@/components/ui/MatchStatsSheet'
+import GroupChat from '@/components/chat/GroupChat'
 import { calcMultiplier, calcStatus } from '@/lib/helpers'
 import type { Room, Member, Slip, Leg, SlipReaction } from '@/types'
-import ChatDrawer from '@/components/chat/ChatDrawer'
 import type { ChatDrawerProps } from '@/components/chat/ChatDrawer'
-import ReactionPicker from '@/components/chat/ReactionPicker'
+
+type ActiveTab = 'slips' | 'stats' | 'chat'
+const QUICK_REACTS = ['🔥', '💀', '😬', '🎉', '🤞'] as const
 
 interface LeaderboardEntry {
   member: Member
@@ -61,46 +63,11 @@ function TrackingProgress({ leg }: { leg: Leg }) {
           {current} / {target}
         </span>
       </div>
-      <div
-        style={{
-          height: 3,
-          background: C.border,
-          borderRadius: 2,
-          overflow: 'hidden',
-        }}
-      >
-        <div
-          style={{
-            height: '100%',
-            width: `${fraction * 100}%`,
-            background: barColor,
-            borderRadius: 2,
-            transition: 'width 0.4s ease',
-          }}
-        />
+      <div style={{ height: 3, background: C.border, borderRadius: 2, overflow: 'hidden' }}>
+        <div style={{ height: '100%', width: `${fraction * 100}%`, background: barColor, borderRadius: 2, transition: 'width 0.4s ease' }} />
       </div>
     </div>
   )
-}
-
-function formatLegDetail(leg: Leg): string | null {
-  if (leg.tracking) {
-    const label = leg.tracking.market.replace(/_/g, ' ')
-    const ou = leg.tracking.overUnder ? `${leg.tracking.overUnder} ` : ''
-    return `${ou}${leg.tracking.target} ${label} · ${leg.tracking.current ?? 0} current`
-  }
-  if (leg.action) {
-    const action = leg.action.replace(/_/g, ' ')
-    const team = leg.teamCode ? `${leg.teamCode} ` : ''
-    const target = leg.target != null
-      ? leg.overUnder
-        ? `${leg.overUnder} ${leg.target}`
-        : String(leg.target)
-      : ''
-    const outcome = leg.outcome ?? ''
-    return [team + action, target, outcome].filter(Boolean).join(' · ')
-  }
-  return null
 }
 
 function LegRow({ leg }: { leg: Leg }) {
@@ -113,13 +80,7 @@ function LegRow({ leg }: { leg: Leg }) {
         {icons[leg.status]}
       </span>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div
-          style={{
-            fontFamily: SF,
-            fontSize: 14,
-            color: leg.status === 'miss' ? C.red : leg.status === 'pending' ? C.mutedAlt : C.white,
-          }}
-        >
+        <div style={{ fontFamily: SF, fontSize: 14, color: leg.status === 'miss' ? C.red : leg.status === 'pending' ? C.mutedAlt : C.white }}>
           {leg.text}
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 3 }}>
@@ -128,14 +89,6 @@ function LegRow({ leg }: { leg: Leg }) {
           {leg.teamCode && <Label style={{ color: C.mutedAlt }}>{leg.teamCode}</Label>}
           {leg.locked && <Label style={{ color: C.lime }}>LOCKED</Label>}
         </div>
-        {(() => {
-          const detail = formatLegDetail(leg)
-          return detail ? (
-            <div style={{ marginTop: 6, fontFamily: SF, fontSize: 10, color: C.mutedAlt, letterSpacing: '0.4px', textTransform: 'uppercase' }}>
-              {detail}
-            </div>
-          ) : null
-        })()}
         {leg.tracking && <TrackingProgress leg={leg} />}
       </div>
     </div>
@@ -151,11 +104,7 @@ interface LeaderboardCardProps {
 }
 
 function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onToggleSlipReaction }: LeaderboardCardProps) {
-  const [pickerOpen, setPickerOpen] = useState(false)
-  const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  const handleTouchStart = () => { pressTimer.current = setTimeout(() => setPickerOpen(true), 420) }
-  const handleTouchEnd = () => { if (pressTimer.current) clearTimeout(pressTimer.current) }
+  const isBusted = entry.status === 'busted'
 
   const groups: Record<string, string[]> = {}
   for (const r of slipReactions.filter(r => r.slip_id === entry.slip.id)) {
@@ -170,90 +119,85 @@ function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onTogg
         background: C.surface2,
         border: `1px solid ${C.borderAccent}`,
         borderRadius: 4,
-        padding: 16,
-        opacity: entry.status === 'busted' ? 0.6 : 1,
+        padding: 14,
+        opacity: isBusted ? 0.6 : 1,
         boxShadow: entry.isMe ? '0 0 15px rgba(195,244,0,0.15)' : 'none',
         overflow: 'visible',
         transition: 'opacity 300ms ease',
-        userSelect: 'none',
       }}
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
-      onTouchCancel={handleTouchEnd}
-      onContextMenu={e => { e.preventDefault(); setPickerOpen(true) }}
     >
+      {/* left accent bar */}
       <div
         style={{
           position: 'absolute',
           left: 0, top: 0, bottom: 0,
           width: 4,
-          background: entry.status === 'busted' ? C.red : entry.isMe ? C.lime : 'transparent',
+          borderRadius: '4px 0 0 4px',
+          background: isBusted ? C.red : entry.isMe ? C.lime : 'transparent',
         }}
       />
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div
+      {/* Header: name + dashes + multiplier on one row */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, paddingLeft: 4 }}>
+        <span
+          style={{
+            fontFamily: SF,
+            fontWeight: 700,
+            fontSize: 17,
+            color: isBusted ? C.mutedAlt : C.white,
+            textDecoration: isBusted ? 'line-through' : 'none',
+            flex: 1,
+            minWidth: 0,
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {entry.member.name}
+        </span>
+
+        {entry.rank === 1 && !isBusted && (
+          <span
             style={{
-              width: 40, height: 40,
-              background: C.card,
-              border: `1px solid ${entry.isMe ? C.lime : C.borderAccent}`,
-              borderRadius: 2,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontFamily: SF, fontWeight: 700, fontSize: 9,
+              color: C.limeDarker, background: C.lime,
+              borderRadius: 2, padding: '2px 5px', letterSpacing: '0.8px',
               flexShrink: 0,
             }}
           >
-            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: entry.isMe ? C.lime : C.white }}>
-              {entry.rank ?? '–'}
-            </span>
-          </div>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
-              <span
-                style={{
-                  fontFamily: SF, fontWeight: 700, fontSize: 24,
-                  color: entry.status === 'busted' ? C.mutedAlt : C.white,
-                  textDecoration: entry.status === 'busted' ? 'line-through' : 'none',
-                }}
-              >
-                {entry.member.name}
-              </span>
-              {entry.rank === 1 && entry.status !== 'busted' && (
-                <div style={{ background: C.lime, borderRadius: 2, padding: '2px 8px' }}>
-                  <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.limeDarker, letterSpacing: '0.96px' }}>
-                    LEADER
-                  </span>
-                </div>
-              )}
-            </div>
-            {entry.status === 'busted' ? (
-              <span style={{ fontFamily: SF, fontSize: 14, color: C.red }}>Busted</span>
-            ) : (
-              <span style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt }}>
-                Potential: ${entry.potential.toFixed(2)}
-              </span>
-            )}
-          </div>
+            LEADER
+          </span>
+        )}
+
+        {/* leg dashes */}
+        <div style={{ display: 'flex', gap: 3, flexShrink: 0 }}>
+          {entry.slip.legs.map((l, i) => (
+            <div
+              key={i}
+              style={{
+                width: 20, height: 7, borderRadius: 2,
+                background: l.status === 'hit' ? C.lime : l.status === 'miss' ? C.red : C.card,
+                border: l.status === 'pending' ? `1px solid ${C.borderAccent}` : 'none',
+              }}
+            />
+          ))}
         </div>
-        <div style={{ textAlign: 'right' }}>
-          <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 32, color: entry.status === 'busted' ? C.mutedAlt : entry.isMe ? C.lime : C.white }}>
-            x{entry.mult.toFixed(2)}
-          </div>
-          <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end', marginTop: 4 }}>
-            {entry.slip.legs.map((l, i) => (
-              <div
-                key={i}
-                style={{
-                  width: 24, height: 8, borderRadius: 2,
-                  background: l.status === 'hit' ? C.lime : l.status === 'miss' ? C.red : C.card,
-                  border: l.status === 'pending' ? `1px solid ${C.borderAccent}` : 'none',
-                }}
-              />
-            ))}
-          </div>
-        </div>
+
+        {/* multiplier */}
+        <span
+          style={{
+            fontFamily: SF, fontWeight: 700, fontSize: 17,
+            color: isBusted ? C.mutedAlt : entry.isMe ? C.lime : C.white,
+            flexShrink: 0,
+            minWidth: 44,
+            textAlign: 'right',
+          }}
+        >
+          {isBusted ? 'Bust' : `x${entry.mult.toFixed(2)}`}
+        </span>
       </div>
 
+      {/* Legs — always expanded */}
       <div
         style={{
           background: C.card,
@@ -283,6 +227,7 @@ function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onTogg
         </div>
       )}
 
+      {/* Existing reactions */}
       {Object.keys(groups).length > 0 && (
         <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 10 }}>
           {Object.entries(groups).map(([emoji, memberIds]) => {
@@ -291,7 +236,6 @@ function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onTogg
               <button
                 key={emoji}
                 type="button"
-                onPointerDown={e => e.stopPropagation()}
                 onClick={() => onToggleSlipReaction(entry.slip.id, emoji)}
                 style={{
                   background: mine ? C.limeDarker : C.surface2,
@@ -311,13 +255,6 @@ function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onTogg
           })}
         </div>
       )}
-
-      {pickerOpen && (
-        <ReactionPicker
-          onPick={async emoji => { setPickerOpen(false); await onToggleSlipReaction(entry.slip.id, emoji) }}
-          onDismiss={() => setPickerOpen(false)}
-        />
-      )}
     </div>
   )
 }
@@ -334,15 +271,16 @@ export default function RoomHome({
   settling,
   chatProps,
   chatUnreadCount,
-  onOpenChat,
   slipReactions,
   onToggleSlipReaction,
 }: RoomHomeProps) {
   const { match } = room
-  const [statsOpen, setStatsOpen] = useState(false)
+  const [activeTab, setActiveTab] = useState<ActiveTab>('slips')
   const [leaveOpen, setLeaveOpen] = useState(false)
   const isHost = room.host_user_id === myUserId
-  const myMemberId = members.find(m => m.user_id === myUserId)?.id ?? ''
+  const myMember = members.find(m => m.user_id === myUserId)
+  const myMemberId = myMember?.id ?? ''
+  const hasMySlip = slips.some(s => s.member_id === myMemberId)
 
   const leaderboard: LeaderboardEntry[] = members
     .reduce<Omit<LeaderboardEntry, 'rank'>[]>((acc, m) => {
@@ -354,16 +292,15 @@ export default function RoomHome({
       return acc
     }, [])
     .sort((a, b) =>
-      a.status === 'busted' && b.status !== 'busted'
-        ? 1
-        : b.status === 'busted' && a.status !== 'busted'
-        ? -1
-        : b.mult - a.mult
+      a.status === 'busted' && b.status !== 'busted' ? 1
+      : b.status === 'busted' && a.status !== 'busted' ? -1
+      : b.mult - a.mult
     )
     .map((e, i) => ({ ...e, rank: e.status === 'busted' ? null : i + 1 }))
 
   const squadPot = slips.reduce((s, slip) => s + slip.wager, 0)
   const activeRunners = slips.filter(s => calcStatus(s.legs) !== 'busted').length
+  const topSlipId = leaderboard[0]?.slip.id ?? null
 
   const handleShare = () => {
     const url = `${window.location.origin}/?code=${room.code}`
@@ -375,7 +312,7 @@ export default function RoomHome({
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: C.bg, paddingBottom: 96 }}>
+    <div style={{ minHeight: '100vh', background: C.bg, paddingBottom: activeTab === 'chat' ? 0 : 96 }}>
       {/* Header */}
       <div
         style={{
@@ -388,7 +325,6 @@ export default function RoomHome({
           gap: 12,
         }}
       >
-        {/* Leave */}
         <button
           type="button"
           onClick={() => setLeaveOpen(true)}
@@ -411,7 +347,6 @@ export default function RoomHome({
           LEAVE
         </button>
 
-        {/* Room name — absolutely centered */}
         <span
           style={{
             position: 'absolute',
@@ -432,7 +367,6 @@ export default function RoomHome({
         </span>
         <div style={{ flex: 1 }} />
 
-        {/* Share */}
         <button
           type="button"
           onClick={handleShare}
@@ -458,7 +392,7 @@ export default function RoomHome({
         </button>
       </div>
 
-      <LiveGameCard match={match} onOpenStats={() => setStatsOpen(true)} />
+      <LiveGameCard match={match} onOpenStats={() => setActiveTab('stats')} />
 
       {/* Squad pot */}
       <div
@@ -485,170 +419,280 @@ export default function RoomHome({
         </div>
       </div>
 
-      {/* Leaderboard */}
+      {/* Pill tabs */}
       <div
         style={{
-          margin: '24px 24px 8px',
+          margin: '16px 24px 0',
           display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
+          background: C.surface2,
+          border: `1px solid ${C.borderAccent}`,
+          borderRadius: 6,
+          padding: 3,
+          gap: 3,
         }}
       >
-        <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.white, textTransform: 'uppercase' }}>
-          LIVE STANDINGS
-        </span>
-        {isHost && (
-          <button
-            onClick={onSettle}
-            disabled={settling}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', opacity: settling ? 0.5 : 1 }}
-          >
-            <Label style={{ color: C.lime }}>{settling ? 'SETTLING...' : 'SETTLE →'}</Label>
-          </button>
-        )}
+        {(['slips', 'stats', 'chat'] as ActiveTab[]).map(tab => {
+          const isActive = activeTab === tab
+          const label = tab === 'slips' ? 'SLIPS' : tab === 'stats' ? 'STATS' : `CHAT${chatUnreadCount > 0 && tab === 'chat' ? ` (${chatUnreadCount})` : ''}`
+          return (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setActiveTab(tab)}
+              style={{
+                flex: 1,
+                padding: '8px 0',
+                background: isActive ? C.lime : 'transparent',
+                border: 'none',
+                borderRadius: 4,
+                cursor: 'pointer',
+                fontFamily: SF,
+                fontWeight: 700,
+                fontSize: 11,
+                letterSpacing: '0.8px',
+                color: isActive ? C.limeDark : C.mutedAlt,
+                textTransform: 'uppercase',
+                transition: 'background 150ms, color 150ms',
+                position: 'relative',
+              }}
+            >
+              {label}
+              {chatUnreadCount > 0 && tab === 'chat' && !isActive && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: 4, right: 8,
+                    width: 7, height: 7,
+                    borderRadius: '50%',
+                    background: C.lime,
+                  }}
+                />
+              )}
+            </button>
+          )
+        })}
       </div>
 
-      <div style={{ margin: '0 24px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {leaderboard.length === 0 && (
-          <div
-            style={{
-              background: C.surface,
-              border: `1px dashed ${C.border}`,
-              borderRadius: 4,
-              padding: 24,
-              textAlign: 'center',
-            }}
-          >
-            <span style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt }}>No slips yet — add yours!</span>
-          </div>
-        )}
-
-        {leaderboard.map(entry => (
-          <LeaderboardCard
-            key={entry.member.id}
-            entry={entry}
-            slipReactions={slipReactions}
-            myMemberId={myMemberId}
-            onLegToggle={onLegToggle}
-            onToggleSlipReaction={onToggleSlipReaction}
-          />
-        ))}
-      </div>
-
-      <div
-        style={{
-          position: 'fixed',
-          bottom: 0,
-          left: 0,
-          right: 0,
-          background: 'rgba(19,19,19,0.94)',
-          backdropFilter: 'blur(12px)',
-          WebkitBackdropFilter: 'blur(12px)',
-          borderTop: `1px solid ${C.border}`,
-          padding: '16px 24px',
-          zIndex: 100,
-        }}
-      >
-        <div style={{ maxWidth: 430, margin: '0 auto', display: 'flex', gap: 8 }}>
-          <button
-            type="button"
-            onClick={onOpenChat}
-            style={{
-              flex: 1,
-              height: 48,
-              background: 'transparent',
-              border: `1px solid ${C.border}`,
-              borderRadius: 4,
-              cursor: 'pointer',
-              fontFamily: SF,
-              fontWeight: 700,
-              fontSize: 12,
-              letterSpacing: '0.8px',
-              color: C.white,
-              textTransform: 'uppercase',
-              position: 'relative',
-            }}
-          >
-            CHAT
-            {chatUnreadCount > 0 && (
-              <span
+      {/* Tab content */}
+      {activeTab === 'slips' && (
+        <div style={{ margin: '16px 24px 0', display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {leaderboard.length === 0 ? (
+            <div
+              style={{
+                background: C.surface2,
+                border: `1px dashed ${C.borderAccent}`,
+                borderRadius: 4,
+                padding: '32px 24px',
+                textAlign: 'center',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 12,
+              }}
+            >
+              <div style={{ fontFamily: SF, fontSize: 32 }}>👀</div>
+              <div>
+                <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 16, color: C.white, marginBottom: 4 }}>
+                  You&apos;re watching empty-handed
+                </div>
+                <div style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>
+                  Add your slip to get in the game.
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onAddSlip}
                 style={{
-                  position: 'absolute',
-                  top: -6,
-                  right: -6,
+                  padding: '12px 24px',
                   background: C.lime,
-                  color: C.limeDark,
-                  borderRadius: '50%',
-                  width: 18,
-                  height: 18,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
+                  border: 'none',
+                  borderRadius: 4,
+                  cursor: 'pointer',
                   fontFamily: SF,
-                  fontSize: 9,
-                  fontWeight: 800,
-                  animation: 'chatBadgePulse 1.4s ease-in-out infinite',
-                  pointerEvents: 'none',
+                  fontWeight: 700,
+                  fontSize: 12,
+                  letterSpacing: '0.96px',
+                  color: C.limeDark,
+                  textTransform: 'uppercase',
                 }}
               >
-                {chatUnreadCount}
-              </span>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={onAddSlip}
-            style={{
-              flex: 1,
-              height: 48,
-              background: C.lime,
-              border: 'none',
-              borderRadius: 4,
-              cursor: 'pointer',
-              fontFamily: SF,
-              fontWeight: 700,
-              fontSize: 12,
-              letterSpacing: '0.96px',
-              color: C.limeDark,
-              textTransform: 'uppercase',
-              transition: 'opacity 150ms ease',
-            }}
-          >
-            ADD SLIP →
-          </button>
+                + ADD SLIP
+              </button>
+            </div>
+          ) : (
+            leaderboard.map(entry => (
+              <LeaderboardCard
+                key={entry.member.id}
+                entry={entry}
+                slipReactions={slipReactions}
+                myMemberId={myMemberId}
+                onLegToggle={onLegToggle}
+                onToggleSlipReaction={onToggleSlipReaction}
+              />
+            ))
+          )}
+
+          {isHost && leaderboard.length > 0 && (
+            <button
+              onClick={onSettle}
+              disabled={settling}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', opacity: settling ? 0.5 : 1, padding: '8px 0', textAlign: 'right' }}
+            >
+              <Label style={{ color: C.lime }}>{settling ? 'SETTLING...' : 'SETTLE →'}</Label>
+            </button>
+          )}
         </div>
-      </div>
+      )}
 
-      <ChatDrawer {...chatProps} onLeave={() => setLeaveOpen(true)} onShareCode={handleShare} />
+      {activeTab === 'stats' && (
+        <div style={{ margin: '12px 0 0' }}>
+          <MatchStatsSheet match={match} open inline onClose={() => setActiveTab('slips')} />
+        </div>
+      )}
 
-      <MatchStatsSheet match={match} open={statsOpen} onClose={() => setStatsOpen(false)} />
+      {activeTab === 'chat' && (
+        <div style={{ height: 'calc(100vh - 260px)', display: 'flex', flexDirection: 'column' }}>
+          <GroupChat
+            messages={chatProps.messages}
+            reactions={chatProps.reactions}
+            members={chatProps.members}
+            myMemberId={chatProps.myMemberId}
+            onSendMessage={chatProps.onSendMessage}
+            onToggleReaction={chatProps.onToggleReaction}
+          />
+        </div>
+      )}
+
+      {/* Fixed bottom bar */}
+      {activeTab !== 'chat' && (
+        <div
+          style={{
+            position: 'fixed',
+            bottom: 0,
+            left: 0,
+            right: 0,
+            background: 'rgba(19,19,19,0.94)',
+            backdropFilter: 'blur(12px)',
+            WebkitBackdropFilter: 'blur(12px)',
+            borderTop: `1px solid ${C.border}`,
+            padding: '14px 24px',
+            zIndex: 100,
+          }}
+        >
+          <div style={{ maxWidth: 430, margin: '0 auto', display: 'flex', gap: 8 }}>
+            {/* CHAT button always on left */}
+            <button
+              type="button"
+              onClick={() => setActiveTab('chat')}
+              style={{
+                height: 48,
+                flex: hasMySlip ? '0 0 80px' : 1,
+                background: 'transparent',
+                border: `1px solid ${C.border}`,
+                borderRadius: 4,
+                cursor: 'pointer',
+                fontFamily: SF,
+                fontWeight: 700,
+                fontSize: 12,
+                letterSpacing: '0.8px',
+                color: C.white,
+                textTransform: 'uppercase',
+                position: 'relative',
+              }}
+            >
+              CHAT
+              {chatUnreadCount > 0 && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: -6, right: -6,
+                    background: C.lime,
+                    color: C.limeDark,
+                    borderRadius: '50%',
+                    width: 18, height: 18,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    fontFamily: SF, fontSize: 9, fontWeight: 800,
+                    pointerEvents: 'none',
+                  }}
+                >
+                  {chatUnreadCount}
+                </span>
+              )}
+            </button>
+
+            {/* Right side: quick-react strip (has slip) or ADD SLIP NOW (no slip) */}
+            {activeTab === 'slips' && !hasMySlip && (
+              <button
+                type="button"
+                onClick={onAddSlip}
+                style={{
+                  flex: 1,
+                  height: 48,
+                  background: C.lime,
+                  border: 'none',
+                  borderRadius: 4,
+                  cursor: 'pointer',
+                  fontFamily: SF,
+                  fontWeight: 700,
+                  fontSize: 12,
+                  letterSpacing: '0.96px',
+                  color: C.limeDark,
+                  textTransform: 'uppercase',
+                }}
+              >
+                + ADD SLIP NOW
+              </button>
+            )}
+
+            {activeTab === 'slips' && hasMySlip && topSlipId && (
+              <>
+                {QUICK_REACTS.map(emoji => (
+                  <button
+                    key={emoji}
+                    type="button"
+                    onClick={() => onToggleSlipReaction(topSlipId, emoji)}
+                    style={{
+                      flex: 1,
+                      height: 48,
+                      background: C.surface2,
+                      border: `1px solid ${C.borderAccent}`,
+                      borderRadius: 4,
+                      cursor: 'pointer',
+                      fontSize: 18,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Leave confirmation */}
       {leaveOpen && (
         <div
           style={{
-            position: 'fixed',
-            inset: 0,
+            position: 'fixed', inset: 0,
             background: 'rgba(0,0,0,0.6)',
             zIndex: 300,
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'flex-end',
-            alignItems: 'center',
+            display: 'flex', flexDirection: 'column',
+            justifyContent: 'flex-end', alignItems: 'center',
           }}
           onClick={() => setLeaveOpen(false)}
         >
           <div
             style={{
-              width: '100%',
-              maxWidth: 430,
+              width: '100%', maxWidth: 430,
               background: C.surface,
               borderTop: `1px solid ${C.border}`,
               borderRadius: '8px 8px 0 0',
               padding: 24,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 12,
+              display: 'flex', flexDirection: 'column', gap: 12,
             }}
             onClick={e => e.stopPropagation()}
           >
@@ -663,18 +707,11 @@ export default function RoomHome({
                 type="button"
                 onClick={() => setLeaveOpen(false)}
                 style={{
-                  flex: 1,
-                  padding: '14px 0',
-                  background: 'transparent',
-                  border: `1px solid ${C.border}`,
-                  borderRadius: 4,
-                  cursor: 'pointer',
-                  fontFamily: SF,
-                  fontWeight: 700,
-                  fontSize: 12,
-                  letterSpacing: '0.8px',
-                  color: C.mutedAlt,
-                  textTransform: 'uppercase',
+                  flex: 1, padding: '14px 0',
+                  background: 'transparent', border: `1px solid ${C.border}`,
+                  borderRadius: 4, cursor: 'pointer',
+                  fontFamily: SF, fontWeight: 700, fontSize: 12,
+                  letterSpacing: '0.8px', color: C.mutedAlt, textTransform: 'uppercase',
                 }}
               >
                 STAY
@@ -683,18 +720,11 @@ export default function RoomHome({
                 type="button"
                 onClick={onLeave}
                 style={{
-                  flex: 1,
-                  padding: '14px 0',
-                  background: C.red,
-                  border: 'none',
-                  borderRadius: 4,
-                  cursor: 'pointer',
-                  fontFamily: SF,
-                  fontWeight: 700,
-                  fontSize: 12,
-                  letterSpacing: '0.8px',
-                  color: '#1a0000',
-                  textTransform: 'uppercase',
+                  flex: 1, padding: '14px 0',
+                  background: C.red, border: 'none',
+                  borderRadius: 4, cursor: 'pointer',
+                  fontFamily: SF, fontWeight: 700, fontSize: 12,
+                  letterSpacing: '0.8px', color: '#1a0000', textTransform: 'uppercase',
                 }}
               >
                 LEAVE

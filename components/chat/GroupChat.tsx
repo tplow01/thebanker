@@ -62,8 +62,10 @@ export default function GroupChat({ messages, reactions, members, myMemberId, on
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <div style={{ flex: 1, overflowY: 'auto', padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
         {groupMessages.length === 0 && (
-          <div style={{ textAlign: 'center', padding: '32px 0' }}>
-            <span style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>No messages yet. Say something.</span>
+          <div style={{ textAlign: 'center', padding: '48px 24px' }}>
+            <div style={{ fontFamily: SF, fontSize: 28, marginBottom: 8 }}>🦗</div>
+            <div style={{ fontFamily: SF, fontSize: 15, color: C.white, fontWeight: 700, marginBottom: 4 }}>Dead silent in here</div>
+            <div style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>Say something to your squad.</div>
           </div>
         )}
         {groupMessages.map(msg => (
