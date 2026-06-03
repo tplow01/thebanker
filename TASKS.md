@@ -36,16 +36,16 @@ Decisions locked 2026-06-03. Work through sprints in order — each is shippable
 
 ## Sprint 3 · Score Card & Navigation
 
-- [ ] Score update micro-interaction: new digit scales 1.3× + turns lime, settles to white ~600ms
-- [ ] Score card border flashes once on goal
-- [ ] Goal toast: "⚽ Goal — Saka 32' · Thomas leg hits" — slides from top, 4s dismiss
-- [ ] Leg hit: card border pulses lime → holds lime tint; header dash flips grey→lime
-- [ ] Leg miss: same pattern in red
-- [ ] Miss toast: slides from top in red, 4s dismiss
-- [ ] Transforming bottom bar pattern across all screens
-- [ ] SETTLE button appears inline in score card when match hits FINAL — not before
-- [ ] Host LEAVE button → confirmation sheet: "End the session? This will settle the lobby." → SETTLE & LEAVE / Cancel
-- [ ] Guest LEAVE → simple "Leave room?" confirmation only
+- [x] Score update micro-interaction: new digit scales 1.3× + turns lime, settles to white ~600ms
+- [x] Score card border flashes once on goal
+- [x] Goal toast: "⚽ Goal — ARS 1-0" — slides from top, 4s dismiss
+- [x] Leg hit: card border pulses lime → holds lime tint; header dash flips grey→lime
+- [x] Leg miss: same pattern in red
+- [x] Miss toast: slides from top in red, 4s dismiss
+- [x] Transforming bottom bar pattern across all screens
+- [x] SETTLE button appears inline in score card when match hits FINAL — not before
+- [x] Host LEAVE button → confirmation sheet: "End the session? This will settle the lobby." → SETTLE & LEAVE / Cancel
+- [x] Guest LEAVE → simple "Leave room?" confirmation only
 
 ---
 
@@ -59,6 +59,9 @@ Decisions locked 2026-06-03. Work through sprints in order — each is shippable
 
 ## Sprint 5 · Polish & Onboarding
 
+- [ ] Page loader: full lime screen, single centred letter cycling B→$→A→$→N→$→K→$→E→$→R→$ at 160ms — shown for min 1.5s when room transitions live→settled
+- [ ] Slip empty state: remove dashed box, float 👀 + text on dark bg (no container), matching chat empty state style
+- [ ] Bottom bar with slip (SLIPS tab): YOUR SLIP (¾ width, lime) + EDIT (¼ width, outline) — YOUR SLIP opens a sheet with full leg breakdown, EDIT calls existing onAddSlip
 - [ ] Reaction tap animation: emoji bounces 1.4×, lime tint on selected, count slides up
 - [ ] Sport icon on score card and game cards (⚽ soccer, 🏀 NBA) — no colour changes
 - [ ] "Game Stats" label for basketball rooms (already in code — verify it's consistent everywhere)
