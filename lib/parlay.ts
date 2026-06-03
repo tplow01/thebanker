@@ -70,6 +70,10 @@ export const EUROPEAN_SOCCER_SPORTS = [
   { competition: 'Primeira Liga', sportKey: 'soccer_portugal_primeira_liga' },
 ] as const
 
+export const NBA_SPORTS = [
+  { competition: 'NBA', sportKey: 'basketball_nba' },
+] as const
+
 const BASE_URL = 'https://parlay-api.com'
 const ODDS_CACHE_TTL_MS = 60_000
 const oddsCache = new Map<string, { expiresAt: number; data: ParlayOddsEvent[] }>()
@@ -148,5 +152,8 @@ export async function fetchParlayProps(options: {
 }
 
 export function getSportKeyForCompetition(competition: string): string | undefined {
-  return EUROPEAN_SOCCER_SPORTS.find((sport) => sport.competition === competition)?.sportKey
+  return (
+    EUROPEAN_SOCCER_SPORTS.find((sport) => sport.competition === competition)?.sportKey ??
+    NBA_SPORTS.find((sport) => sport.competition === competition)?.sportKey
+  )
 }

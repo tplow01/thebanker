@@ -158,31 +158,64 @@ export async function POST(request: Request) {
       enableExtendedMarkets: process.env.SLIP_ENABLE_EXTENDED_MARKETS !== 'false',
     }
 
-    // ── Step 1: Claude Vision (primary) ────────────────────────────────────────
+    // ── Step 1: Run OCR text extraction in parallel with Claude Vision ─────────
+    // OCR text is fed to Claude as a cross-reference — Claude Vision reads the
+    // image for structure and semantics, OCR text helps with player name accuracy.
+    const ocrTextPromise: Promise<{ text: string; provider: string }> = (async () => {
+      try {
+        const text = await parseImageWithLlamaParse(base64, mediaType)
+        return { text, provider: 'llama-parse' }
+      } catch {
+        try {
+          const text = await parseImageWithOcrSpace(base64, mediaType)
+          return { text, provider: 'ocr-space' }
+        } catch {
+          return { text: '', provider: 'none' }
+        }
+      }
+    })()
+
+    // ── Step 2: Claude Vision (primary) — waits for OCR text to augment prompt ─
+    let ocrText = ''
+    let ocrProvider = 'none'
     try {
-      const claudeResult = await parseSlipWithClaude(base64, mediaType, match, 'claude-sonnet-4-6', 8000)
+      const ocrResult = await ocrTextPromise
+      ocrText = ocrResult.text
+      ocrProvider = ocrResult.provider
+    } catch { /* non-fatal — Claude Vision can still run without OCR text */ }
+
+    try {
+      const claudeResult = await parseSlipWithClaude(base64, mediaType, match, 'claude-sonnet-4-6', 8000, ocrText || null)
       return Response.json(finalizeSlip(claudeResult))
     } catch (sonnetErr) {
       console.warn('Claude Sonnet failed; trying Haiku:', (sonnetErr as Error).message)
     }
 
     try {
-      const claudeResult = await parseSlipWithClaude(base64, mediaType, match, 'claude-haiku-4-5-20251001', 5000)
+      const claudeResult = await parseSlipWithClaude(base64, mediaType, match, 'claude-haiku-4-5-20251001', 5000, ocrText || null)
       return Response.json(finalizeSlip(claudeResult))
     } catch (haikuErr) {
-      console.warn('Claude Haiku failed; falling back to LlamaParse:', (haikuErr as Error).message)
+      console.warn('Claude Haiku failed; falling back to deterministic parser:', (haikuErr as Error).message)
     }
 
-    // ── Step 2: LlamaParse + deterministic parser (fallback) ────────────────────
-    let ocrText: string
-    let ocrProvider: string
-    try {
-      ocrText = await parseImageWithLlamaParse(base64, mediaType)
-      ocrProvider = 'llama-parse'
-    } catch (llamaErr) {
-      console.warn('LlamaParse failed; falling back to OCR.space')
-      ocrText = await parseImageWithOcrSpace(base64, mediaType)
-      ocrProvider = 'ocr-space'
+    // ── Step 3: Deterministic text parser (fallback) ───────────────────────────
+    // OCR text already extracted above — use it directly if available.
+    if (!ocrText) {
+      return Response.json(
+        {
+          error: 'Could not extract text from slip image',
+          legs: [],
+          ocrProvider,
+          diagnostics: {
+            reason: 'OCR extraction failed and Claude Vision was unavailable.',
+            confidence: 'low',
+            unmatchedLines: [],
+            legDiagnostics: [],
+            parsedLineCount: 0,
+          },
+        },
+        { status: 422 }
+      )
     }
 
     const quality = analyzeOcrTextQuality(ocrText, parseOptions)

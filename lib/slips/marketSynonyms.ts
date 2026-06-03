@@ -1,4 +1,79 @@
 export const MARKET_SYNONYMS: Record<string, string[]> = {
+  points: [
+    'points', 'pts', 'player points', 'points scored', 'to score points',
+    'pts+', 'points+', 'player pts',
+  ],
+  rebounds: [
+    'rebounds', 'reb', 'trb', 'total rebounds', 'player rebounds',
+    'boards', 'to grab rebounds',
+  ],
+  threes: [
+    'threes', '3pm', '3-pointers', '3 pointers', 'three-pointers',
+    'player threes', 'three point field goals made', '3pt made',
+    'three pointers made', 'to make 3', '3-pt made',
+  ],
+  blocks: [
+    'blocks', 'blk', 'player blocks', 'to block', 'blocked shots',
+    'player to block',
+  ],
+  steals: [
+    'steals', 'stl', 'player steals', 'to steal', 'steals recorded',
+  ],
+  turnovers: [
+    'turnovers', 'player turnovers', 'to turn it over', 'turnovers committed',
+  ],
+  pra: [
+    'pts+reb+ast', 'pts + reb + ast', 'points+rebounds+assists', 'points + rebounds + assists',
+    'pts reb ast', 'p+r+a', 'pra', 'points rebounds assists',
+  ],
+  points_rebounds: [
+    'pts+reb', 'pts + reb', 'points+rebounds', 'points + rebounds',
+    'p+r', 'pts reb', 'points rebounds',
+  ],
+  points_assists: [
+    'pts+ast', 'pts + ast', 'points+assists', 'points + assists',
+    'p+a', 'pts ast', 'points assists',
+  ],
+  rebounds_assists: [
+    'reb+ast', 'reb + ast', 'rebounds+assists', 'rebounds + assists',
+    'r+a', 'reb ast', 'rebounds assists',
+  ],
+  steals_blocks: [
+    'stl+blk', 'stl + blk', 'steals+blocks', 'steals + blocks',
+    'steals and blocks', 'blocks and steals', 'defensive stats',
+  ],
+  double_double: [
+    'double double', 'double-double', 'to record a double', 'to get a double',
+    'to record double double', 'player to record a double-double',
+    '10+ in two', 'double double yes', 'double double no',
+  ],
+  triple_double: [
+    'triple double', 'triple-double', 'to record a triple', 'to get a triple double',
+    'to record triple double', 'player to record a triple-double',
+    '10+ in three', 'triple double yes', 'triple double no',
+  ],
+  first_basket: [
+    'first basket', 'first field goal', 'first to score', 'first basket scorer',
+    'first points', 'score first points', 'first two', 'to score the first basket',
+    'first basket scorer of the game', 'first field goal scorer',
+  ],
+  point_spread: [
+    'spread', 'ats', 'against the spread', 'point spread', 'handicap',
+    'to win ats', 'cover the spread', '+points', '-points',
+  ],
+  match_winner: [
+    'match winner', 'game winner', 'to win the game', 'winner', 'win outright',
+    'outright winner', 'nba moneyline', 'nba winner',
+  ],
+  team_total_points: [
+    'team total points', 'team points', 'team pts', 'team score',
+    'team points o/u', 'team pts o/u',
+  ],
+  total_points: [
+    'total points', 'game total', 'points total', 'combined points',
+    'total score', 'over/under points', 'points o/u', 'pts o/u',
+    'game points', 'match points total',
+  ],
   shots: [
     'shots', 'total shots', 'attempts', 'player shots', 'shots attempted',
     'shot attempted', 'player shots taken', 'shots taken',

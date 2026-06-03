@@ -11,6 +11,12 @@ interface GamePickerProps {
 }
 
 type DayFilter = 'All' | 'Today'
+type SportFilter = 'All' | 'Soccer' | 'Basketball'
+
+const SPORT_MAP: Record<string, SportFilter> = {
+  soccer: 'Soccer',
+  basketball: 'Basketball',
+}
 
 function getDayLabel(game: Game): 'Today' | 'Tomorrow' | 'Later' {
   if (game.live) return 'Today'
@@ -45,6 +51,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
   const [fetchError, setFetchError] = useState(false)
   const [selectedGame, setSelectedGame] = useState<Game | null>(null)
   const [activeDay, setActiveDay] = useState<DayFilter>('All')
+  const [activeSport, setActiveSport] = useState<SportFilter>('All')
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [activeCompetitions, setActiveCompetitions] = useState<Set<string>>(new Set())
 
@@ -55,7 +62,8 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
       .catch(() => { setFetchError(true); setLoading(false) })
   }, [])
 
-  const competitions = Array.from(new Set(games.map(g => g.competition))).sort()
+  const sportGames = activeSport === 'All' ? games : games.filter(g => SPORT_MAP[g.sport] === activeSport)
+  const competitions = Array.from(new Set(sportGames.map(g => g.competition))).sort()
 
   const toggleCompetition = (comp: string) => {
     setActiveCompetitions(prev => {
@@ -73,7 +81,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
 
   const filterCount = activeCompetitions.size + (activeDay !== 'All' ? 1 : 0)
 
-  const filtered = games.filter(g => {
+  const filtered = sportGames.filter(g => {
     if (activeDay === 'Today' && getDayLabel(g) !== 'Today') return false
     if (activeCompetitions.size > 0 && !activeCompetitions.has(g.competition)) return false
     if (!search) return true
@@ -237,6 +245,35 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
               </button>
             )}
           </div>
+
+          {/* Sport tabs */}
+          <div style={{ display: 'flex', gap: 6, marginBottom: 14 }}>
+            {(['All', 'Soccer', 'Basketball'] as const).map(sport => {
+              const active = activeSport === sport
+              return (
+                <button
+                  key={sport}
+                  onClick={() => { setActiveSport(sport); setActiveCompetitions(new Set()) }}
+                  style={{
+                    flex: 1,
+                    padding: '9px 0',
+                    borderRadius: 4,
+                    border: `1px solid ${active ? C.lime : C.borderAccent}`,
+                    background: active ? C.limeDarker : C.surface2,
+                    cursor: 'pointer',
+                    fontFamily: SF,
+                    fontWeight: 700,
+                    fontSize: 10,
+                    letterSpacing: '0.6px',
+                    color: active ? C.lime : C.mutedAlt,
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  {sport}
+                </button>
+              )
+            })}
+          </div>
         </div>
       </div>
 
@@ -330,11 +367,17 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                     borderTop: `1px solid ${sel ? C.limeDark : C.borderAccent}`,
                     paddingTop: 10,
                   }}>
-                    {[
-                      { label: game.homeCode, val: homeOdds },
-                      { label: 'DRW', val: drawOdds || '—' },
-                      { label: game.awayCode, val: awayOdds },
-                    ].map(({ label, val }) => (
+                    {(game.sport === 'basketball'
+                      ? [
+                          { label: game.homeCode, val: homeOdds },
+                          { label: game.awayCode, val: awayOdds },
+                        ]
+                      : [
+                          { label: game.homeCode, val: homeOdds },
+                          { label: 'DRW', val: drawOdds || '—' },
+                          { label: game.awayCode, val: awayOdds },
+                        ]
+                    ).map(({ label, val }) => (
                       <div
                         key={label}
                         style={{

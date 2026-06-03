@@ -13,6 +13,8 @@ import { randomUUID } from 'crypto'
 import type { MatchPlayer, RosterStatus } from '@/types'
 
 interface GamePayload {
+  id: string
+  sport: string
   competition: string
   fixtureId?: string | null
   homeProviderId?: string | null
@@ -48,93 +50,98 @@ export async function POST(request: Request) {
       return Response.json({ error: authError ?? 'Unauthorized' }, { status: 401 })
     }
 
-    let fixtureId = game.fixtureId ?? null
+    const isBasketball = game.sport === 'basketball'
+
+    let fixtureId = isBasketball ? game.id : (game.fixtureId ?? null)
     let homeProviderId = game.homeProviderId ?? null
     let awayProviderId = game.awayProviderId ?? null
     let players = game.players ?? []
-    let rosterStatus: RosterStatus = game.rosterStatus ?? (players.length > 0 ? 'ready' : 'pending')
-    let rosterError = game.rosterError ?? null
+    let rosterStatus: RosterStatus = isBasketball ? 'unavailable' : (game.rosterStatus ?? (players.length > 0 ? 'ready' : 'pending'))
+    let rosterError: string | null = isBasketball ? null : (game.rosterError ?? null)
 
-    // Resolve fixture ID if not already set (fallback for any edge cases)
-    if (!fixtureId) {
-      try {
-        const fixture = await resolveFixtureForMatch({
-          startDate: game.startDate,
-          homeName: game.homeName,
-          awayName: game.awayName,
-        })
+    if (!isBasketball) {
+      // Resolve fixture ID if not already set (fallback for any edge cases)
+      if (!fixtureId) {
+        try {
+          const fixture = await resolveFixtureForMatch({
+            startDate: game.startDate,
+            homeName: game.homeName,
+            awayName: game.awayName,
+          })
 
-        if (fixture) {
-          fixtureId = fixture.fixtureId
-          homeProviderId = fixture.homeProviderId
-          awayProviderId = fixture.awayProviderId
-          rosterStatus = 'pending'
-          rosterError = null
+          if (fixture) {
+            fixtureId = fixture.fixtureId
+            homeProviderId = fixture.homeProviderId
+            awayProviderId = fixture.awayProviderId
+            rosterStatus = 'pending'
+            rosterError = null
+          }
+        } catch (err) {
+          rosterStatus = 'unavailable'
+          rosterError = err instanceof Error ? err.message : 'Roster provider unavailable'
         }
-      } catch (err) {
-        rosterStatus = 'unavailable'
-        rosterError = err instanceof Error ? err.message : 'Roster provider unavailable'
-      }
-    }
-
-    // Fetch squad and lineups in parallel so rooms created before lineup
-    // announcement always have players available immediately.
-    if (players.length === 0) {
-      const [squadRoster, lineupFixture] = await Promise.all([
-        homeProviderId && awayProviderId
-          ? getRosterFromTeamSquads(homeProviderId, awayProviderId, game.homeName, game.homeCode, game.awayName, game.awayCode)
-          : null,
-        fixtureId ? fetchFixtureLineups(fixtureId) : null,
-      ])
-
-      // Use full squad as baseline
-      if (squadRoster && squadRoster.players.length > 0) {
-        players = squadRoster.players
-        rosterStatus = squadRoster.rosterStatus
-        rosterError = squadRoster.rosterError ?? null
       }
 
-      // Override with confirmed lineup if already announced
-      if (lineupFixture) {
-        const lineupRoster = getRosterFromLineups(lineupFixture, game.homeName, game.homeCode, game.awayName, game.awayCode)
-        if (lineupRoster.players.length > 0) {
-          players = lineupRoster.players
-          rosterStatus = lineupRoster.rosterStatus
-          rosterError = lineupRoster.rosterError ?? null
-        } else if (players.length === 0) {
-          // No lineup yet and no squad — try summary (live/post-match)
-          const summaryFixture = await fetchFixtureSummary(fixtureId!)
-          if (summaryFixture) {
-            const summaryRoster = getRosterFromSummary(summaryFixture, game.homeName, game.homeCode, game.awayName, game.awayCode)
-            if (summaryRoster.players.length > 0) {
-              players = summaryRoster.players
-              rosterStatus = summaryRoster.rosterStatus
-              rosterError = summaryRoster.rosterError ?? null
+      // Fetch squad and lineups in parallel so rooms created before lineup
+      // announcement always have players available immediately.
+      if (players.length === 0) {
+        const [squadRoster, lineupFixture] = await Promise.all([
+          homeProviderId && awayProviderId
+            ? getRosterFromTeamSquads(homeProviderId, awayProviderId, game.homeName, game.homeCode, game.awayName, game.awayCode)
+            : null,
+          fixtureId ? fetchFixtureLineups(fixtureId) : null,
+        ])
+
+        // Use full squad as baseline
+        if (squadRoster && squadRoster.players.length > 0) {
+          players = squadRoster.players
+          rosterStatus = squadRoster.rosterStatus
+          rosterError = squadRoster.rosterError ?? null
+        }
+
+        // Override with confirmed lineup if already announced
+        if (lineupFixture) {
+          const lineupRoster = getRosterFromLineups(lineupFixture, game.homeName, game.homeCode, game.awayName, game.awayCode)
+          if (lineupRoster.players.length > 0) {
+            players = lineupRoster.players
+            rosterStatus = lineupRoster.rosterStatus
+            rosterError = lineupRoster.rosterError ?? null
+          } else if (players.length === 0) {
+            // No lineup yet and no squad — try summary (live/post-match)
+            const summaryFixture = await fetchFixtureSummary(fixtureId!)
+            if (summaryFixture) {
+              const summaryRoster = getRosterFromSummary(summaryFixture, game.homeName, game.homeCode, game.awayName, game.awayCode)
+              if (summaryRoster.players.length > 0) {
+                players = summaryRoster.players
+                rosterStatus = summaryRoster.rosterStatus
+                rosterError = summaryRoster.rosterError ?? null
+              }
             }
           }
         }
       }
-    }
 
-    // Last resort: static fallback squad
-    if (players.length === 0) {
-      const fallbackPlayers = getFallbackMatchPlayers({
-        homeName: game.homeName,
-        homeCode: game.homeCode,
-        awayName: game.awayName,
-        awayCode: game.awayCode,
-      })
+      // Last resort: static fallback squad
+      if (players.length === 0) {
+        const fallbackPlayers = getFallbackMatchPlayers({
+          homeName: game.homeName,
+          homeCode: game.homeCode,
+          awayName: game.awayName,
+          awayCode: game.awayCode,
+        })
 
-      if (fallbackPlayers.length > 0) {
-        players = fallbackPlayers
-        rosterStatus = 'ready'
-        rosterError = 'Using fallback squad list while live roster provider is unavailable.'
+        if (fallbackPlayers.length > 0) {
+          players = fallbackPlayers
+          rosterStatus = 'ready'
+          rosterError = 'Using fallback squad list while live roster provider is unavailable.'
+        }
       }
     }
 
     const match = {
+      sport: game.sport,
       competition: game.competition,
-      provider: 'thestatsapi' as const,
+      provider: isBasketball ? ('api-football' as const) : ('thestatsapi' as const),
       fixtureId,
       homeProviderId,
       awayProviderId,

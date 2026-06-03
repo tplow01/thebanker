@@ -201,6 +201,57 @@ export function resolveTrackedLegs(
       return leg
     }
 
+    if (leg.action === 'match_winner') {
+      if (!isFinal) return leg
+      const home = match?.homeScore ?? 0
+      const away = match?.awayScore ?? 0
+      if (home === away) return leg
+      const winner = home > away ? 'home' : 'away'
+      const pick = leg.teamSide === 'home' ? 'home' : leg.teamSide === 'away' ? 'away' : null
+      if (!pick) return leg
+      const status = winner === pick ? 'hit' : 'miss'
+      return status === leg.status ? leg : { ...leg, status }
+    }
+
+    if (leg.action === 'point_spread' && typeof leg.target === 'number') {
+      if (!isFinal) return leg
+      const home = match?.homeScore ?? 0
+      const away = match?.awayScore ?? 0
+      const pick = leg.teamSide === 'home' ? 'home' : leg.teamSide === 'away' ? 'away' : null
+      if (!pick) return leg
+      const adjusted = pick === 'home' ? home + leg.target : away + leg.target
+      const opponent = pick === 'home' ? away : home
+      const status = adjusted > opponent ? 'hit' : adjusted === opponent ? leg.status : 'miss'
+      return status === leg.status ? leg : { ...leg, status }
+    }
+
+    if (leg.overUnder && typeof leg.target === 'number') {
+      const totalPoints = (match?.homeScore ?? 0) + (match?.awayScore ?? 0)
+      if (leg.action === 'total_points') {
+        let status = leg.status
+        if (leg.overUnder === 'under') {
+          if (totalPoints > leg.target) status = 'miss'
+          else if (isFinal) status = 'hit'
+        } else {
+          if (totalPoints >= leg.target) status = 'hit'
+          else if (isFinal) status = 'miss'
+        }
+        return status === leg.status ? leg : { ...leg, status }
+      }
+      if (leg.action === 'team_total_points') {
+        const current = leg.teamSide === 'home' ? (match?.homeScore ?? 0) : (match?.awayScore ?? 0)
+        let status = leg.status
+        if (leg.overUnder === 'under') {
+          if (current > leg.target) status = 'miss'
+          else if (isFinal) status = 'hit'
+        } else {
+          if (current >= leg.target) status = 'hit'
+          else if (isFinal) status = 'miss'
+        }
+        return status === leg.status ? leg : { ...leg, status }
+      }
+    }
+
     if (leg.overUnder && typeof leg.target === 'number') {
       const current =
         leg.action === 'total_goals'

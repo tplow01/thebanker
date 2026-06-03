@@ -105,14 +105,14 @@ export default function DMThread({ partner, messages, reactions, myMemberId, onS
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend() } }}
           placeholder={`Reply to ${partner.name}…`}
           maxLength={500}
-          style={{ flex: 1, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 8, padding: '9px 12px', fontFamily: SF, fontSize: 16, color: C.text, outline: 'none' }}
+          style={{ flex: 1, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 4, padding: '9px 12px', fontFamily: SF, fontSize: 16, color: C.text, outline: 'none' }}
         />
         <button
           type="button"
           aria-label="Send message"
           onClick={handleSend}
           disabled={!input.trim() || sending}
-          style={{ width: 36, height: 36, background: (input.trim() && !sending) ? C.lime : C.surface, border: 'none', borderRadius: 8, cursor: (input.trim() && !sending) ? 'pointer' : 'default', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, flexShrink: 0, transition: 'background 120ms' }}
+          style={{ width: 36, height: 36, background: (input.trim() && !sending) ? C.lime : C.surface, border: 'none', borderRadius: 4, cursor: (input.trim() && !sending) ? 'pointer' : 'default', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, flexShrink: 0, transition: 'background 120ms' }}
         >
           ↑
         </button>

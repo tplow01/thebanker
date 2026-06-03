@@ -78,7 +78,7 @@ export default function MessageBubble({ message, sender, isMe, reactions, myMemb
                 style={{
                   background: mine ? C.limeDarker : C.surface2,
                   border: `1px solid ${mine ? C.lime : C.border}`,
-                  borderRadius: 8,
+                  borderRadius: 4,
                   padding: '2px 6px',
                   cursor: 'pointer',
                   fontFamily: SF,

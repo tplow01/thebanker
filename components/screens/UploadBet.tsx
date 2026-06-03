@@ -245,7 +245,6 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
   const [submitError, setSubmitError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
-
   const normalizedFinalOdds = finalOdds.trim() ? normalizeOddsInput(finalOdds) : ''
   const finalOddsMultiplier = normalizedFinalOdds ? oddsToMultiplier(normalizedFinalOdds) : null
   const mult = finalOddsMultiplier ?? calcMultiplier(legs)
@@ -489,12 +488,12 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
 
       {/* Drop zone */}
       <div
-        onClick={() => phase === 'idle' && fileInputRef.current?.click()}
+        onClick={() => { if (phase === 'idle') { fileInputRef.current?.click() } }}
         style={{
           margin: '16px 24px 0',
           background: C.surface,
           border: `2px dashed ${phase === 'parsing' ? C.lime : phase === 'error' ? C.red : '#393939'}`,
-          borderRadius: 8,
+          borderRadius: 4,
           minHeight: 200,
           display: 'flex',
           flexDirection: 'column',

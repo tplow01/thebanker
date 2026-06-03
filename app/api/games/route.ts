@@ -15,6 +15,8 @@ const LEAGUES = [
   { sport: 'soccer', league: 'por.1', competition: 'Primeira Liga' },
   { sport: 'soccer', league: 'uefa.europa', competition: 'Europa League' },
   { sport: 'soccer', league: 'uefa.europa.conf', competition: 'Conference League' },
+  { sport: 'soccer', league: 'fifa.world', competition: 'World Cup', daysAhead: 14 },
+  { sport: 'basketball', league: 'nba', competition: 'NBA' },
 ]
 
 type ESPNStatus = { type: { name: string; state?: string }; displayClock: string; period: number }
@@ -48,13 +50,13 @@ type ESPNComp = {
   odds?: ESPNOddsEntry[]
 }
 type ESPNEvent = { id: string; date: string; competitions: ESPNComp[] }
-type League = (typeof LEAGUES)[number]
+type League = (typeof LEAGUES)[number] & { daysAhead?: number }
 
-function getScoreboardDates(): string[] {
+function getScoreboardDates(daysAhead = 3): string[] {
   const dates: string[] = []
   const now = new Date()
 
-  for (let offset = 0; offset <= 3; offset += 1) {
+  for (let offset = 0; offset <= daysAhead; offset += 1) {
     const date = new Date(now)
     date.setDate(now.getDate() + offset)
     dates.push(date.toISOString().slice(0, 10).replace(/-/g, ''))
@@ -74,7 +76,8 @@ function formatTime(dateStr: string): string {
   return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }) + ` ${t}`
 }
 
-function liveLabel(status: ESPNStatus): string {
+function liveLabel(status: ESPNStatus, sport: string): string {
+  if (sport === 'basketball') return `Q${status.period} ${status.displayClock}`
   return `LIVE ${status.displayClock}'`
 }
 
@@ -277,6 +280,7 @@ async function fetchLeagueDate(sport: string, league: string, competition: strin
         const isLive = isLiveStatus(comp.status)
         return {
           id: e.id,
+          sport,
           competition,
           provider: 'api-football',
           fixtureId: null,
@@ -287,7 +291,7 @@ async function fetchLeagueDate(sport: string, league: string, competition: strin
           homeName: home.team.displayName,
           awayCode: getTeamCode(away.team),
           awayName: away.team.displayName,
-          time: isLive ? liveLabel(comp.status) : formatTime(e.date),
+          time: isLive ? liveLabel(comp.status, sport) : formatTime(e.date),
           live: isLive,
           homeScore: parseInt(home.score) || 0,
           awayScore: parseInt(away.score) || 0,
@@ -302,9 +306,9 @@ async function fetchLeagueDate(sport: string, league: string, competition: strin
   }
 }
 
-async function fetchLeague(sport: string, league: string, competition: string): Promise<Game[]> {
+async function fetchLeague(sport: string, league: string, competition: string, daysAhead?: number): Promise<Game[]> {
   const results = await Promise.all(
-    getScoreboardDates().map((date) => fetchLeagueDate(sport, league, competition, date))
+    getScoreboardDates(daysAhead).map((date) => fetchLeagueDate(sport, league, competition, date))
   )
   const gamesById = new Map<string, Game>()
 
@@ -363,7 +367,7 @@ async function enrichGamesWithFixtures(games: Game[]): Promise<Game[]> {
 export async function GET() {
   try {
     const results = await Promise.all(
-      LEAGUES.map(({ sport, league, competition }) => fetchLeague(sport, league, competition))
+      LEAGUES.map(({ sport, league, competition, daysAhead }) => fetchLeague(sport, league, competition, daysAhead))
     )
 
     const oddsResults = await Promise.all(
@@ -383,8 +387,15 @@ export async function GET() {
           odds: parlayData?.odds ?? game.odds,
         }
       })
+
+    const soccerGames = gamesWithOdds.filter(g => g.competition !== 'NBA')
+    const nbaGames = gamesWithOdds
+      .filter(g => g.competition === 'NBA')
+      .map(g => ({ ...g, rosterStatus: 'unavailable' as const }))
+
+    const enriched = await enrichGamesWithFixtures(soccerGames)
+    const games = [...enriched, ...nbaGames]
       .sort((a, b) => (a.live === b.live ? 0 : a.live ? -1 : 1))
-    const games = await enrichGamesWithFixtures(gamesWithOdds)
 
     return Response.json(games)
   } catch (err) {

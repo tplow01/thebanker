@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import Pregame from '@/components/screens/Pregame'
 import RoomHome from '@/components/screens/RoomHome'
 import RoomSettle from '@/components/screens/RoomSettle'
+import SettleLoader from '@/components/screens/SettleLoader'
 import UploadBet from '@/components/screens/UploadBet'
 import { C, SF } from '@/lib/tokens'
 import ChatToast from '@/components/chat/ChatToast'
@@ -84,6 +85,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
   const [messages, setMessages] = useState<Message[]>([])
   const [reactions, setReactions] = useState<MessageReaction[]>([])
   const [slipReactions, setSlipReactions] = useState<SlipReaction[]>([])
+  const [settleReady, setSettleReady] = useState(false)
   const [chatOpen, setChatOpen] = useState(false)
   const [lastReadAt, setLastReadAt] = useState<Date>(new Date(0))
   const [toastMessage, setToastMessage] = useState<{ id: string; senderName: string; content: string } | null>(null)
@@ -104,6 +106,12 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
       if (data.user) setMyUserId(data.user.id)
     })
   }, [])
+
+  useEffect(() => {
+    if (room.status !== 'settled') return
+    const t = setTimeout(() => setSettleReady(true), 1500)
+    return () => clearTimeout(t)
+  }, [room.status])
 
   const myMemberId = useMemo(
     () => members.find(m => m.user_id === myUserId)?.id ?? '',
@@ -267,6 +275,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
   useEffect(() => {
     if (room.status !== 'pregame') return
     if (!room.match.fixtureId) return
+    if (room.match.sport === 'basketball') return  // NBA rosters fetched via live-stats polling
     // Keep polling when squad is loaded (rosterError set) — stops once confirmed lineup arrives (rosterError null)
     if (room.match.rosterStatus === 'ready' && !room.match.rosterError) return
 
@@ -332,7 +341,11 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
       if (room.match.awayProviderId != null) params.set('awayProviderId', String(room.match.awayProviderId))
 
       try {
-        const res = await fetch(`/api/live-stats/fixture/${encodeURIComponent(room.match.fixtureId ?? '')}?${params.toString()}`)
+        const isBasketball = room.match.sport === 'basketball'
+        const statsUrl = isBasketball
+          ? `/api/live-stats/nba/${encodeURIComponent(room.match.fixtureId ?? '')}`
+          : `/api/live-stats/fixture/${encodeURIComponent(room.match.fixtureId ?? '')}?${params.toString()}`
+        const res = await fetch(statsUrl)
         if (!res.ok) return
         const payload = (await res.json()) as {
           matchPatch?: Partial<Room['match']> | null
@@ -553,6 +566,8 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
           chatProps={chatProps}
           chatUnreadCount={chatUnreadCount}
           onOpenChat={() => setChatOpen(true)}
+          hostHasSlip={slips.some(s => s.member_id === myMemberId)}
+          myMemberId={myMemberId}
         />
         {toastMessage && (
           <ChatToast
@@ -597,13 +612,16 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
     )
   }
 
-  return (
-    <RoomSettle
-      room={room}
-      members={members}
-      slips={slips}
-      myUserId={myUserId}
-      onGoHome={() => router.push('/')}
-    />
-  )
+  if (room.status === 'settled') {
+    if (!settleReady) return <SettleLoader />
+    return (
+      <RoomSettle
+        room={room}
+        members={members}
+        slips={slips}
+        myUserId={myUserId}
+        onGoHome={() => router.push('/')}
+      />
+    )
+  }
 }

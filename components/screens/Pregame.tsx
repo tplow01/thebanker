@@ -18,6 +18,8 @@ interface PregameProps {
   chatProps: ChatDrawerProps
   chatUnreadCount: number
   onOpenChat: () => void
+  hostHasSlip: boolean
+  myMemberId: string
 }
 
 function formatKickoff(startDate?: string): string {
@@ -38,11 +40,19 @@ function formLetterColor(letter: string, colors: { lime: string; mutedAlt: strin
   return colors.mutedAlt
 }
 
-export default function Pregame({ room, members, myUserId, onStartSession, onCancel, onAddSlip, starting, chatProps, chatUnreadCount, onOpenChat }: PregameProps) {
-  const canStart = members.length >= 2
+export default function Pregame({ room, members, myUserId, onStartSession, onCancel, onAddSlip, starting, chatProps, chatUnreadCount, onOpenChat, hostHasSlip, myMemberId }: PregameProps) {
   const isHost = room.host_user_id === myUserId
+  const canStart = members.length >= 2
   const match = room.match
   const [leaveOpen, setLeaveOpen] = useState(false)
+  const [copied, setCopied] = useState(false)
+
+  const handleCopy = () => {
+    void navigator.clipboard?.writeText(room.code).then(() => {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    })
+  }
   const [homeForm, setHomeForm] = useState('')
   const [awayForm, setAwayForm] = useState('')
 
@@ -103,6 +113,67 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
       {/* Scrollable content */}
       <div style={{ flex: 1, overflowY: 'auto', padding: '16px 16px 0', display: 'flex', flexDirection: 'column', gap: 12 }}>
 
+        {/* Session code */}
+        <div style={{
+          background: C.surface,
+          border: `1px solid ${C.border}`,
+          borderRadius: 4,
+          padding: '14px 16px',
+        }}>
+          <Label style={{ display: 'block', textAlign: 'center', marginBottom: 10 }}>SESSION CODE</Label>
+          <div style={{
+            background: C.card,
+            border: `1px solid ${C.border}`,
+            borderRadius: 4,
+            padding: '10px 13px',
+            textAlign: 'center',
+            marginBottom: 12,
+          }}>
+            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 44, color: C.lime, letterSpacing: '8px' }}>
+              {room.code}
+            </span>
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button
+              onClick={handleShare}
+              style={{
+                flex: 3,
+                padding: '13px 0',
+                background: C.lime,
+                border: 'none',
+                borderRadius: 4,
+                cursor: 'pointer',
+                fontFamily: SF,
+                fontWeight: 700,
+                fontSize: 12,
+                letterSpacing: '0.96px',
+                color: C.limeDark,
+                textTransform: 'uppercase',
+              }}
+            >
+              SHARE WITH SQUAD →
+            </button>
+            <button
+              onClick={handleCopy}
+              style={{
+                flex: 1,
+                padding: '13px 0',
+                background: copied ? C.surface2 : 'transparent',
+                border: `1px solid ${copied ? C.lime : C.border}`,
+                borderRadius: 4,
+                cursor: 'pointer',
+                fontFamily: SF,
+                fontWeight: 700,
+                fontSize: 16,
+                color: copied ? C.lime : C.mutedAlt,
+                transition: 'all 150ms ease',
+              }}
+            >
+              {copied ? '✓' : '⎘'}
+            </button>
+          </div>
+        </div>
+
         {/* Fixture card */}
         <div style={{
           background: C.surface,
@@ -143,47 +214,6 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
               )}
             </div>
           </div>
-        </div>
-
-        {/* Session code */}
-        <div style={{
-          background: C.surface,
-          border: `1px solid ${C.border}`,
-          borderRadius: 4,
-          padding: '14px 16px',
-        }}>
-          <Label style={{ display: 'block', textAlign: 'center', marginBottom: 10 }}>SESSION CODE</Label>
-          <div style={{
-            background: C.card,
-            border: `1px solid ${C.border}`,
-            borderRadius: 4,
-            padding: '10px 13px',
-            textAlign: 'center',
-            marginBottom: 12,
-          }}>
-            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 44, color: C.lime, letterSpacing: '8px' }}>
-              {room.code}
-            </span>
-          </div>
-          <button
-            onClick={handleShare}
-            style={{
-              width: '100%',
-              padding: '13px 24px',
-              background: C.lime,
-              border: 'none',
-              borderRadius: 4,
-              cursor: 'pointer',
-              fontFamily: SF,
-              fontWeight: 700,
-              fontSize: 12,
-              letterSpacing: '0.96px',
-              color: C.limeDark,
-              textTransform: 'uppercase',
-            }}
-          >
-            SHARE CODE →
-          </button>
         </div>
 
         {/* Members */}
@@ -267,13 +297,39 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
                   display: 'flex',
                   alignItems: 'center',
                   padding: '0 14px',
-                  opacity: 0.6,
+                  gap: 12,
+                  overflow: 'hidden',
+                  position: 'relative',
                 }}
               >
-                <div style={{ width: 36, height: 36, borderRadius: 4, background: C.surface, marginRight: 12, flexShrink: 0 }} />
-                <span style={{ fontFamily: SF, fontSize: 13, color: C.border }}>Waiting for member...</span>
+                <div style={{ width: 36, height: 36, borderRadius: 4, background: C.surface, flexShrink: 0 }} />
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <div style={{ height: 10, borderRadius: 3, background: C.surface, width: '55%' }} />
+                  <div style={{ height: 8, borderRadius: 3, background: C.surface, width: '35%', opacity: 0.6 }} />
+                </div>
               </div>
             ))}
+
+            {members.length < 2 && (
+              <div style={{ display: 'flex', justifyContent: 'center', marginTop: 8 }}>
+                <div
+                  style={{
+                    background: C.surface2,
+                    border: `1px solid ${C.borderAccent}`,
+                    borderRadius: 4,
+                    padding: '6px 14px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                  }}
+                >
+                  <div style={{ width: 6, height: 6, borderRadius: '50%', background: C.mutedAlt, opacity: 0.7 }} />
+                  <span style={{ fontFamily: SF, fontSize: 12, color: C.mutedAlt, fontWeight: 600 }}>
+                    Waiting for {Math.max(0, 2 - members.length)} more to join
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -340,19 +396,19 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
             style={{
               flex: 1,
               padding: '13px 0',
-              background: C.lime,
-              border: 'none',
+              background: hostHasSlip ? 'transparent' : C.lime,
+              border: hostHasSlip ? `1px solid ${C.border}` : 'none',
               borderRadius: 4,
               cursor: 'pointer',
               fontFamily: SF,
               fontWeight: 700,
               fontSize: 12,
               letterSpacing: '0.8px',
-              color: C.limeDark,
+              color: hostHasSlip ? C.mutedAlt : C.limeDark,
               textTransform: 'uppercase',
             }}
           >
-            + ADD SLIP
+            {hostHasSlip ? '✓ SLIP IN' : '+ ADD SLIP'}
           </button>
         </div>
 
@@ -376,7 +432,7 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
               opacity: starting ? 0.6 : 1,
             }}
           >
-            {starting ? 'STARTING...' : canStart ? 'START SESSION →' : `NEED ${2 - members.length} MORE TO START`}
+            {starting ? 'STARTING...' : members.length < 2 ? `NEED ${2 - members.length} MORE TO START` : 'START SESSION →'}
           </button>
         ) : (
           <div style={{ textAlign: 'center', padding: '8px 0' }}>

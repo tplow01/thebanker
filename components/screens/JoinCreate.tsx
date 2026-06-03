@@ -16,7 +16,6 @@ export default function JoinCreate({ defaultName, initialCode, onJoin, onCreate 
   const [code, setCode] = useState(initialCode?.replace(/\D/g, '').slice(0, 6) ?? '')
   const [error, setError] = useState('')
   const [joining, setJoining] = useState(false)
-
   const handleJoin = async () => {
     if (!name.trim()) { setError('Enter your name first'); return }
     if (code.length !== 6) { setError('Enter a 6-digit code'); return }
