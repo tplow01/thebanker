@@ -298,59 +298,50 @@ export default function RoomHome({
       {/* Spacer for fixed header */}
       <div style={{ height: 72 }} />
 
-      {/* Score card + squad pot — always visible above tabs */}
-      <LiveGameCard match={match} onOpenStats={() => setActiveTab('stats')} />
-      <div style={{ margin: '8px 24px 0', background: C.lime, borderRadius: 4, padding: 16, display: 'flex', justifyContent: 'space-between' }}>
-        <div>
-          <Label style={{ color: C.limeDark, display: 'block', marginBottom: 4 }}>SQUAD POT</Label>
-          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.limeDark }}>${squadPot.toFixed(2)}</span>
+      {/* Score card + squad pot + tabs — all sticky together as one block */}
+      <div style={{ position: 'sticky', top: 72, zIndex: 50, background: C.bg }}>
+        <LiveGameCard match={match} onOpenStats={() => setActiveTab('stats')} />
+        <div style={{ margin: '8px 24px 0', background: C.lime, borderRadius: 4, padding: 16, display: 'flex', justifyContent: 'space-between' }}>
+          <div>
+            <Label style={{ color: C.limeDark, display: 'block', marginBottom: 4 }}>SQUAD POT</Label>
+            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.limeDark }}>${squadPot.toFixed(2)}</span>
+          </div>
+          <div style={{ textAlign: 'right' }}>
+            <Label style={{ color: C.limeDark, display: 'block', marginBottom: 4 }}>ACTIVE RUNNERS</Label>
+            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: C.limeDark }}>{activeRunners} / {members.length}</span>
+          </div>
         </div>
-        <div style={{ textAlign: 'right' }}>
-          <Label style={{ color: C.limeDark, display: 'block', marginBottom: 4 }}>ACTIVE RUNNERS</Label>
-          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: C.limeDark }}>{activeRunners} / {members.length}</span>
-        </div>
-      </div>
 
-      {/* Sticky tab bar */}
-      <div
-        style={{
-          position: 'sticky',
-          top: 72,
-          zIndex: 50,
-          background: C.bg,
-          borderBottom: `1px solid ${C.border}`,
-          padding: '10px 24px',
-          display: 'flex',
-          gap: 3,
-        }}
-      >
-        <div style={{ display: 'flex', width: '100%', background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: 3, gap: 3 }}>
-          {TABS.map(tab => {
-            const isActive = activeTab === tab
-            const labels = { slips: 'SLIPS', stats: 'STATS', chat: 'CHAT' }
-            return (
-              <button key={tab} type="button" onClick={() => setActiveTab(tab)}
-                style={{
-                  flex: 1, padding: '8px 0',
-                  background: isActive ? C.lime : 'transparent',
-                  border: 'none', borderRadius: 4, cursor: 'pointer',
-                  fontFamily: SF, fontWeight: 700, fontSize: 11,
-                  letterSpacing: '0.8px',
-                  color: isActive ? C.limeDark : C.mutedAlt,
-                  textTransform: 'uppercase',
-                  transition: 'background 150ms, color 150ms',
-                  position: 'relative',
-                }}
-              >
-                {labels[tab]}
-                {chatUnreadCount > 0 && tab === 'chat' && !isActive && (
-                  <span style={{ position: 'absolute', top: 4, right: 8, width: 6, height: 6, borderRadius: '50%', background: C.lime }} />
-                )}
-              </button>
-            )
-          })}
+        {/* Tab bar */}
+        <div style={{ borderBottom: `1px solid ${C.border}`, padding: '10px 24px' }}>
+          <div style={{ display: 'flex', width: '100%', background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: 3, gap: 3 }}>
+            {TABS.map(tab => {
+              const isActive = activeTab === tab
+              const labels = { slips: 'SLIPS', stats: 'STATS', chat: 'CHAT' }
+              return (
+                <button key={tab} type="button" onClick={() => setActiveTab(tab)}
+                  style={{
+                    flex: 1, padding: '8px 0',
+                    background: isActive ? C.lime : 'transparent',
+                    border: 'none', borderRadius: 4, cursor: 'pointer',
+                    fontFamily: SF, fontWeight: 700, fontSize: 11,
+                    letterSpacing: '0.8px',
+                    color: isActive ? C.limeDark : C.mutedAlt,
+                    textTransform: 'uppercase',
+                    transition: 'background 150ms, color 150ms',
+                    position: 'relative',
+                  }}
+                >
+                  {labels[tab]}
+                  {chatUnreadCount > 0 && tab === 'chat' && !isActive && (
+                    <span style={{ position: 'absolute', top: 4, right: 8, width: 6, height: 6, borderRadius: '50%', background: C.lime }} />
+                  )}
+                </button>
+              )
+            })}
+          </div>
         </div>
-      </div>
+      </div>{/* end sticky block */}
 
       {/* Swipeable content area */}
       <div onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd} style={{ paddingBottom: 96 }}>
@@ -394,7 +385,7 @@ export default function RoomHome({
 
         {/* CHAT TAB */}
         {activeTab === 'chat' && (
-          <div style={{ minHeight: 'calc(100vh - 72px - 52px - 84px)', display: 'flex', flexDirection: 'column' }}>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
             <GroupChat
               messages={chatProps.messages}
               reactions={chatProps.reactions}
