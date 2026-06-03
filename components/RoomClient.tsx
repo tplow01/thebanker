@@ -86,6 +86,8 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
   const [reactions, setReactions] = useState<MessageReaction[]>([])
   const [slipReactions, setSlipReactions] = useState<SlipReaction[]>([])
   const [settleReady, setSettleReady] = useState(false)
+  const [showStartLoader, setShowStartLoader] = useState(false)
+  const prevStatusRef = useRef(initialRoom.status)
   const [chatOpen, setChatOpen] = useState(false)
   const [lastReadAt, setLastReadAt] = useState<Date>(new Date(0))
   const [toastMessage, setToastMessage] = useState<{ id: string; senderName: string; content: string } | null>(null)
@@ -107,10 +109,23 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
     })
   }, [])
 
+  // One full BANKER pass: 12 letters × 160ms = 1920ms
+  const BANKER_DURATION = 1920
+
   useEffect(() => {
     if (room.status !== 'settled') return
-    const t = setTimeout(() => setSettleReady(true), 1500)
+    const t = setTimeout(() => setSettleReady(true), BANKER_DURATION)
     return () => clearTimeout(t)
+  }, [room.status])
+
+  useEffect(() => {
+    const prev = prevStatusRef.current
+    prevStatusRef.current = room.status
+    if (prev === 'pregame' && room.status === 'live') {
+      setShowStartLoader(true)
+      const t = setTimeout(() => setShowStartLoader(false), BANKER_DURATION)
+      return () => clearTimeout(t)
+    }
   }, [room.status])
 
   const myMemberId = useMemo(
@@ -551,6 +566,8 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
   if (view === 'upload') {
     return <UploadBet match={room.match} onSubmit={handleSlipSubmit} onBack={() => setView('room')} />
   }
+
+  if (showStartLoader) return <SettleLoader />
 
   if (room.status === 'pregame') {
     return (
