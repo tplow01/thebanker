@@ -370,19 +370,19 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
             style={{
               flex: 1,
               padding: '13px 0',
-              background: C.lime,
-              border: 'none',
+              background: hostHasSlip ? 'transparent' : C.lime,
+              border: hostHasSlip ? `1px solid ${C.border}` : 'none',
               borderRadius: 4,
               cursor: 'pointer',
               fontFamily: SF,
               fontWeight: 700,
               fontSize: 12,
               letterSpacing: '0.8px',
-              color: C.limeDark,
+              color: hostHasSlip ? C.mutedAlt : C.limeDark,
               textTransform: 'uppercase',
             }}
           >
-            + ADD SLIP
+            {hostHasSlip ? '✓ SLIP IN' : '+ ADD SLIP'}
           </button>
         </div>
 
