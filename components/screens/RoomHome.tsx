@@ -332,7 +332,7 @@ export default function RoomHome({
       </div>
 
       {/* Swipeable content area */}
-      <div onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd} style={{ paddingBottom: 24 }}>
+      <div onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd} style={{ paddingBottom: (activeTab === 'slips' && !hasMySlip) || activeTab === 'stats' ? 96 : 24 }}>
 
         {/* SLIPS TAB */}
         {activeTab === 'slips' && (
@@ -387,8 +387,9 @@ export default function RoomHome({
       </div>
 
       {/* Per-tab bottom actions */}
-      {activeTab === 'slips' && !hasMySlip && (
-        <div style={{ padding: '8px 24px 24px', borderTop: `1px solid ${C.border}` }}>
+      {/* Fixed bottom bar — per tab */}
+      {(activeTab === 'slips' && !hasMySlip) && (
+        <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: 'rgba(19,19,19,0.96)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', borderTop: `1px solid ${C.border}`, padding: '12px 24px 24px', zIndex: 100 }}>
           <button type="button" onClick={onAddSlip}
             style={{ width: '100%', height: 48, background: C.lime, border: 'none', borderRadius: 4, cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.96px', color: C.limeDark, textTransform: 'uppercase' }}>
             + ADD SLIP
@@ -397,7 +398,7 @@ export default function RoomHome({
       )}
 
       {activeTab === 'stats' && (
-        <div style={{ padding: '8px 24px 24px', borderTop: `1px solid ${C.border}`, display: 'flex', gap: 8 }}>
+        <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: 'rgba(19,19,19,0.96)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', borderTop: `1px solid ${C.border}`, padding: '12px 24px 24px', zIndex: 100, display: 'flex', gap: 8 }}>
           {(['player', 'game'] as StatsView[]).map(v => (
             <button key={v} type="button" onClick={() => setStatsView(v)}
               style={{
