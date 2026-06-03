@@ -298,22 +298,18 @@ export default function RoomHome({
       {/* Spacer for fixed header */}
       <div style={{ height: 72 }} />
 
-      {/* Score card + squad pot — hidden on chat tab */}
-      {activeTab !== 'chat' && (
-        <>
-          <LiveGameCard match={match} onOpenStats={() => setActiveTab('stats')} />
-          <div style={{ margin: '8px 24px 0', background: C.lime, borderRadius: 4, padding: 16, display: 'flex', justifyContent: 'space-between' }}>
-            <div>
-              <Label style={{ color: C.limeDark, display: 'block', marginBottom: 4 }}>SQUAD POT</Label>
-              <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.limeDark }}>${squadPot.toFixed(2)}</span>
-            </div>
-            <div style={{ textAlign: 'right' }}>
-              <Label style={{ color: C.limeDark, display: 'block', marginBottom: 4 }}>ACTIVE RUNNERS</Label>
-              <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: C.limeDark }}>{activeRunners} / {members.length}</span>
-            </div>
-          </div>
-        </>
-      )}
+      {/* Score card + squad pot — always visible above tabs */}
+      <LiveGameCard match={match} onOpenStats={() => setActiveTab('stats')} />
+      <div style={{ margin: '8px 24px 0', background: C.lime, borderRadius: 4, padding: 16, display: 'flex', justifyContent: 'space-between' }}>
+        <div>
+          <Label style={{ color: C.limeDark, display: 'block', marginBottom: 4 }}>SQUAD POT</Label>
+          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.limeDark }}>${squadPot.toFixed(2)}</span>
+        </div>
+        <div style={{ textAlign: 'right' }}>
+          <Label style={{ color: C.limeDark, display: 'block', marginBottom: 4 }}>ACTIVE RUNNERS</Label>
+          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: C.limeDark }}>{activeRunners} / {members.length}</span>
+        </div>
+      </div>
 
       {/* Sticky tab bar */}
       <div
@@ -396,9 +392,9 @@ export default function RoomHome({
           </div>
         )}
 
-        {/* CHAT TAB — fills between tab bar and bottom bar */}
+        {/* CHAT TAB */}
         {activeTab === 'chat' && (
-          <div style={{ height: 'calc(100vh - 72px - 52px - 84px)', display: 'flex', flexDirection: 'column' }}>
+          <div style={{ minHeight: 'calc(100vh - 72px - 52px - 84px)', display: 'flex', flexDirection: 'column' }}>
             <GroupChat
               messages={chatProps.messages}
               reactions={chatProps.reactions}
