@@ -340,6 +340,13 @@ export function getStatValue(player: PlayerMatchStats, market: TrackableMarket):
       return null
     case 'turnovers':
       return null
+    case 'pra':
+    case 'points_rebounds':
+    case 'points_assists':
+    case 'rebounds_assists':
+    case 'steals_blocks':
+    case 'double_double':
+    case 'triple_double':
     case 'custom':
       return null
   }
