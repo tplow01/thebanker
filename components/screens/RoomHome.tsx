@@ -218,7 +218,25 @@ export default function RoomHome({
   const [activeTab, setActiveTab] = useState<ActiveTab>('slips')
   const [statsView, setStatsView] = useState<StatsView>('game')
   const [leaveOpen, setLeaveOpen] = useState(false)
+  const [chatInput, setChatInput] = useState('')
+  const [chatSending, setChatSending] = useState(false)
+  const [chatSendError, setChatSendError] = useState<string | null>(null)
   const touchStartX = useRef(0)
+
+  const handleChatSend = async () => {
+    const text = chatInput.trim()
+    if (!text || chatSending) return
+    setChatSendError(null)
+    setChatSending(true)
+    try {
+      await chatProps.onSendMessage(text)
+      setChatInput('')
+    } catch (err) {
+      setChatSendError(err instanceof Error ? err.message : 'Failed to send')
+    } finally {
+      setChatSending(false)
+    }
+  }
 
   const isHost = room.host_user_id === myUserId
   const myMember = members.find(m => m.user_id === myUserId)
@@ -332,7 +350,7 @@ export default function RoomHome({
       </div>
 
       {/* Swipeable content area */}
-      <div onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd} style={{ paddingBottom: (activeTab === 'slips' && !hasMySlip) || activeTab === 'stats' ? 96 : 24 }}>
+      <div onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd} style={{ paddingBottom: 96 }}>
 
         {/* SLIPS TAB */}
         {activeTab === 'slips' && (
@@ -381,42 +399,76 @@ export default function RoomHome({
               myMemberId={chatProps.myMemberId}
               onSendMessage={chatProps.onSendMessage}
               onToggleReaction={chatProps.onToggleReaction}
+              hideInput
+              input={chatInput}
+              onInputChange={setChatInput}
+              onSend={handleChatSend}
+              sending={chatSending}
+              sendError={chatSendError}
             />
           </div>
         )}
       </div>
 
       {/* Per-tab bottom actions */}
-      {/* Fixed bottom bar — per tab */}
-      {(activeTab === 'slips' && !hasMySlip) && (
-        <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: 'rgba(19,19,19,0.96)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', borderTop: `1px solid ${C.border}`, padding: '12px 24px 24px', zIndex: 100 }}>
+      {/* Fixed bottom bar — same height on every tab */}
+      <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: 'rgba(19,19,19,0.96)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', borderTop: `1px solid ${C.border}`, padding: '12px 24px 24px', zIndex: 100 }}>
+        {activeTab === 'slips' && !hasMySlip && (
           <button type="button" onClick={onAddSlip}
             style={{ width: '100%', height: 48, background: C.lime, border: 'none', borderRadius: 4, cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.96px', color: C.limeDark, textTransform: 'uppercase' }}>
             + ADD SLIP
           </button>
-        </div>
-      )}
+        )}
 
-      {activeTab === 'stats' && (
-        <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: 'rgba(19,19,19,0.96)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', borderTop: `1px solid ${C.border}`, padding: '12px 24px 24px', zIndex: 100, display: 'flex', gap: 8 }}>
-          {(['player', 'game'] as StatsView[]).map(v => (
-            <button key={v} type="button" onClick={() => setStatsView(v)}
-              style={{
-                flex: 1, height: 44,
-                background: statsView === v ? C.lime : 'transparent',
-                border: `1px solid ${statsView === v ? C.lime : C.border}`,
-                borderRadius: 4, cursor: 'pointer',
-                fontFamily: SF, fontWeight: 700, fontSize: 11,
-                letterSpacing: '0.8px',
-                color: statsView === v ? C.limeDark : C.mutedAlt,
-                textTransform: 'uppercase',
-                transition: 'background 150ms, color 150ms',
-              }}>
-              {v === 'player' ? 'PLAYER STATS' : 'GAME STATS'}
+        {activeTab === 'stats' && (
+          <div style={{ display: 'flex', gap: 8 }}>
+            {(['player', 'game'] as StatsView[]).map(v => (
+              <button key={v} type="button" onClick={() => setStatsView(v)}
+                style={{
+                  flex: 1, height: 48,
+                  background: statsView === v ? C.lime : 'transparent',
+                  border: `1px solid ${statsView === v ? C.lime : C.border}`,
+                  borderRadius: 4, cursor: 'pointer',
+                  fontFamily: SF, fontWeight: 700, fontSize: 11,
+                  letterSpacing: '0.8px',
+                  color: statsView === v ? C.limeDark : C.mutedAlt,
+                  textTransform: 'uppercase',
+                  transition: 'background 150ms, color 150ms',
+                }}>
+                {v === 'player' ? 'PLAYER STATS' : 'GAME STATS'}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {activeTab === 'chat' && (
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            {chatSendError && (
+              <div style={{ position: 'absolute', bottom: '100%', left: 24, right: 24, padding: '6px 12px', background: '#3a1a1a', border: `1px solid #7a2a2a`, borderRadius: 4, marginBottom: 4 }}>
+                <span style={{ fontFamily: SF, fontSize: 12, color: '#ff6b6b' }}>{chatSendError}</span>
+              </div>
+            )}
+            <input
+              type="text"
+              value={chatInput}
+              onChange={e => setChatInput(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void handleChatSend() } }}
+              placeholder="Message group…"
+              maxLength={500}
+              style={{ flex: 1, height: 48, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 4, padding: '0 12px', fontFamily: SF, fontSize: 16, color: C.text, outline: 'none' }}
+            />
+            <button type="button" onClick={() => void handleChatSend()} disabled={!chatInput.trim() || chatSending} aria-label="Send message"
+              style={{ width: 48, height: 48, background: (chatInput.trim() && !chatSending) ? C.lime : C.surface, border: 'none', borderRadius: 4, cursor: (chatInput.trim() && !chatSending) ? 'pointer' : 'default', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, flexShrink: 0, transition: 'background 120ms' }}>
+              ↑
             </button>
-          ))}
-        </div>
-      )}
+          </div>
+        )}
+
+        {/* Invisible spacer when SLIPS tab has a slip — keeps layout stable */}
+        {activeTab === 'slips' && hasMySlip && (
+          <div style={{ height: 48 }} />
+        )}
+      </div>
 
       {/* Leave confirmation */}
       {leaveOpen && (
