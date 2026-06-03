@@ -45,6 +45,14 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
   const canStart = members.length >= 2 && (!isHost || hostHasSlip)
   const match = room.match
   const [leaveOpen, setLeaveOpen] = useState(false)
+  const [copied, setCopied] = useState(false)
+
+  const handleCopy = () => {
+    void navigator.clipboard?.writeText(room.code).then(() => {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    })
+  }
   const [homeForm, setHomeForm] = useState('')
   const [awayForm, setAwayForm] = useState('')
 
@@ -167,25 +175,45 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
               {room.code}
             </span>
           </div>
-          <button
-            onClick={handleShare}
-            style={{
-              width: '100%',
-              padding: '13px 24px',
-              background: C.lime,
-              border: 'none',
-              borderRadius: 4,
-              cursor: 'pointer',
-              fontFamily: SF,
-              fontWeight: 700,
-              fontSize: 12,
-              letterSpacing: '0.96px',
-              color: C.limeDark,
-              textTransform: 'uppercase',
-            }}
-          >
-            SHARE CODE →
-          </button>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button
+              onClick={handleShare}
+              style={{
+                flex: 3,
+                padding: '13px 0',
+                background: C.lime,
+                border: 'none',
+                borderRadius: 4,
+                cursor: 'pointer',
+                fontFamily: SF,
+                fontWeight: 700,
+                fontSize: 12,
+                letterSpacing: '0.96px',
+                color: C.limeDark,
+                textTransform: 'uppercase',
+              }}
+            >
+              SHARE WITH SQUAD →
+            </button>
+            <button
+              onClick={handleCopy}
+              style={{
+                flex: 1,
+                padding: '13px 0',
+                background: copied ? C.surface2 : 'transparent',
+                border: `1px solid ${copied ? C.lime : C.border}`,
+                borderRadius: 4,
+                cursor: 'pointer',
+                fontFamily: SF,
+                fontWeight: 700,
+                fontSize: 16,
+                color: copied ? C.lime : C.mutedAlt,
+                transition: 'all 150ms ease',
+              }}
+            >
+              {copied ? '✓' : '⎘'}
+            </button>
+          </div>
         </div>
 
         {/* Members */}
