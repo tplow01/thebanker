@@ -274,8 +274,8 @@ export default function RoomHome({
 
   return (
     <div style={{ minHeight: '100vh', background: C.bg }}>
-      {/* Header */}
-      <div style={{ position: 'relative', minHeight: 72, display: 'flex', alignItems: 'center', padding: '10px 24px', borderBottom: `1px solid ${C.border}`, gap: 12 }}>
+      {/* Header — fixed */}
+      <div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 60, height: 72, display: 'flex', alignItems: 'center', padding: '0 24px', borderBottom: `1px solid ${C.border}`, background: C.bg, gap: 12 }}>
         <button type="button" onClick={() => setLeaveOpen(true)}
           style={{ flexShrink: 0, background: 'transparent', border: `1px solid ${C.border}`, borderRadius: 4, padding: '10px 12px', cursor: 'pointer', fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.red, letterSpacing: '0.6px', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
           LEAVE
@@ -295,18 +295,25 @@ export default function RoomHome({
         </button>
       </div>
 
-      {/* Score card + squad pot — scrolls normally */}
-      <LiveGameCard match={match} onOpenStats={() => setActiveTab('stats')} />
-      <div style={{ margin: '8px 24px 0', background: C.lime, borderRadius: 4, padding: 16, display: 'flex', justifyContent: 'space-between' }}>
-        <div>
-          <Label style={{ color: C.limeDark, display: 'block', marginBottom: 4 }}>SQUAD POT</Label>
-          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.limeDark }}>${squadPot.toFixed(2)}</span>
-        </div>
-        <div style={{ textAlign: 'right' }}>
-          <Label style={{ color: C.limeDark, display: 'block', marginBottom: 4 }}>ACTIVE RUNNERS</Label>
-          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: C.limeDark }}>{activeRunners} / {members.length}</span>
-        </div>
-      </div>
+      {/* Spacer for fixed header */}
+      <div style={{ height: 72 }} />
+
+      {/* Score card + squad pot — hidden on chat tab */}
+      {activeTab !== 'chat' && (
+        <>
+          <LiveGameCard match={match} onOpenStats={() => setActiveTab('stats')} />
+          <div style={{ margin: '8px 24px 0', background: C.lime, borderRadius: 4, padding: 16, display: 'flex', justifyContent: 'space-between' }}>
+            <div>
+              <Label style={{ color: C.limeDark, display: 'block', marginBottom: 4 }}>SQUAD POT</Label>
+              <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.limeDark }}>${squadPot.toFixed(2)}</span>
+            </div>
+            <div style={{ textAlign: 'right' }}>
+              <Label style={{ color: C.limeDark, display: 'block', marginBottom: 4 }}>ACTIVE RUNNERS</Label>
+              <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: C.limeDark }}>{activeRunners} / {members.length}</span>
+            </div>
+          </div>
+        </>
+      )}
 
       {/* Sticky tab bar */}
       <div
@@ -389,9 +396,9 @@ export default function RoomHome({
           </div>
         )}
 
-        {/* CHAT TAB */}
+        {/* CHAT TAB — fills between tab bar and bottom bar */}
         {activeTab === 'chat' && (
-          <div style={{ height: 'calc(100vh - 196px)', display: 'flex', flexDirection: 'column' }}>
+          <div style={{ height: 'calc(100vh - 72px - 52px - 84px)', display: 'flex', flexDirection: 'column' }}>
             <GroupChat
               messages={chatProps.messages}
               reactions={chatProps.reactions}
