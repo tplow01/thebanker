@@ -63,42 +63,45 @@ function getBarWidth(value: number | null, total: number): string {
 interface StatsBodyProps {
   match: Match
   statRows: { label: string; value: string }[]
+  hideScoreHeader?: boolean
 }
 
-function StatsBody({ match, statRows }: StatsBodyProps) {
+function StatsBody({ match, statRows, hideScoreHeader }: StatsBodyProps) {
   return (
     <>
-      <div
-        style={{
-          marginTop: 8,
-          background: C.surface2,
-          border: `1px solid ${C.borderAccent}`,
-          borderRadius: 4,
-          padding: 17,
-        }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <div style={{ width: 8, height: 8, borderRadius: '50%', background: match.time > 0 ? C.red : C.mutedAlt }} />
-            <Label style={{ color: match.time > 0 ? C.text : C.mutedAlt }}>{getStateLabel(match)}</Label>
+      {!hideScoreHeader && (
+        <div
+          style={{
+            marginTop: 8,
+            background: C.surface2,
+            border: `1px solid ${C.borderAccent}`,
+            borderRadius: 4,
+            padding: 17,
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ width: 8, height: 8, borderRadius: '50%', background: match.time > 0 ? C.red : C.mutedAlt }} />
+              <Label style={{ color: match.time > 0 ? C.text : C.mutedAlt }}>{getStateLabel(match)}</Label>
+            </div>
+            <Label>{match.homeCode} vs {match.awayCode}</Label>
           </div>
-          <Label>{match.homeCode} vs {match.awayCode}</Label>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 12, alignItems: 'center' }}>
+            <div>
+              <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 28, color: C.white }}>{match.homeCode}</div>
+              <div style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>{match.homeName}</div>
+            </div>
+            <div style={{ background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '8px 18px', fontFamily: SF, fontWeight: 700, fontSize: 28, color: C.white }}>
+              {match.homeScore} - {match.awayScore}
+            </div>
+            <div style={{ textAlign: 'right' }}>
+              <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 28, color: C.white }}>{match.awayCode}</div>
+              <div style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>{match.awayName}</div>
+            </div>
+          </div>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 12, alignItems: 'center' }}>
-          <div>
-            <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 28, color: C.white }}>{match.homeCode}</div>
-            <div style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>{match.homeName}</div>
-          </div>
-          <div style={{ background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '8px 18px', fontFamily: SF, fontWeight: 700, fontSize: 28, color: C.white }}>
-            {match.homeScore} - {match.awayScore}
-          </div>
-          <div style={{ textAlign: 'right' }}>
-            <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 28, color: C.white }}>{match.awayCode}</div>
-            <div style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>{match.awayName}</div>
-          </div>
-        </div>
-      </div>
-      <div style={{ marginTop: 18 }}>
+      )}
+      <div style={{ marginTop: hideScoreHeader ? 0 : 18 }}>
         <Label style={{ display: 'block', marginBottom: 8 }}>{match.sport === 'basketball' ? 'Game Stats' : 'Match Stats'}</Label>
         {statRows.length === 0 ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -145,7 +148,8 @@ export default function MatchStatsSheet({ match, open, onClose, inline }: MatchS
   )
   const statRowDefs = match.sport === 'basketball'
     ? [
-        { label: 'Field goals', keys: ['fg', 'fieldgoals', 'fieldgoalsmadeattempted'] },
+        { label: 'Field goals', keys: ['fgm', 'fieldgoalsmade'] },
+        { label: 'FG%', keys: ['fg', 'fgpct', 'fieldgoalpct'] },
         { label: '3-Pointers', keys: ['3pm', '3pmade', 'threepointers', 'threepointfieldgoalsmade'] },
         { label: 'Rebounds', keys: ['reb', 'rebounds', 'totalrebounds'] },
         { label: 'Assists', keys: ['ast', 'assists'] },
@@ -164,16 +168,17 @@ export default function MatchStatsSheet({ match, open, onClose, inline }: MatchS
         { label: 'Yellow cards', keys: ['yellowcards'] },
       ]
 
+  const isUpcoming = match.time === 0
   const statRows = statRowDefs
     .map((row) => {
-      const value = row.keys.map((key) => statsMap.get(key)).find(Boolean) ?? '0 - 0'
+      const value = isUpcoming ? '0 - 0' : (row.keys.map((key) => statsMap.get(key)).find(Boolean) ?? '0 - 0')
       return { label: row.label, value }
     })
 
   if (inline) {
     return (
       <div style={{ padding: '0 24px 24px' }}>
-        <StatsBody match={match} statRows={statRows} />
+        <StatsBody match={match} statRows={statRows} hideScoreHeader />
       </div>
     )
   }
@@ -181,13 +186,15 @@ export default function MatchStatsSheet({ match, open, onClose, inline }: MatchS
   return (
     <>
       <style>{`
-        @keyframes match-stats-backdrop-in {
-          from { opacity: 0; }
-          to { opacity: 1; }
-        }
-        @keyframes match-stats-sheet-up {
-          from { transform: translateY(100%); }
-          to { transform: translateY(0); }
+        @media (prefers-reduced-motion: no-preference) {
+          @keyframes match-stats-backdrop-in {
+            from { opacity: 0; }
+            to   { opacity: 1; }
+          }
+          @keyframes match-stats-sheet-up {
+            from { transform: translateY(100%); }
+            to   { transform: translateY(0); }
+          }
         }
       `}</style>
       <div
@@ -202,7 +209,7 @@ export default function MatchStatsSheet({ match, open, onClose, inline }: MatchS
           flexDirection: 'column',
           justifyContent: 'flex-end',
           alignItems: 'center',
-          animation: 'match-stats-backdrop-in 160ms ease-out',
+          animation: 'match-stats-backdrop-in 200ms cubic-bezier(0, 0, 0.3, 1)',
         }}
       >
         <div
@@ -220,7 +227,7 @@ export default function MatchStatsSheet({ match, open, onClose, inline }: MatchS
             borderRadius: '16px 16px 0 0',
             padding: '0 0 28px',
             boxShadow: '0 -18px 45px rgba(0,0,0,0.42)',
-            animation: 'match-stats-sheet-up 220ms ease-out',
+            animation: 'match-stats-sheet-up 320ms cubic-bezier(0.32, 0.72, 0, 1)',
           }}
         >
           <div

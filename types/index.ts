@@ -16,12 +16,22 @@ export type TrackableMarket =
   | 'fouls_drawn'
   | 'passes'
   | 'tackles'
+  // NBA player props
   | 'points'
   | 'rebounds'
   | 'threes'
   | 'blocks'
   | 'steals'
   | 'turnovers'
+  // NBA combined props
+  | 'pra'
+  | 'points_rebounds'
+  | 'points_assists'
+  | 'rebounds_assists'
+  | 'steals_blocks'
+  // NBA milestones
+  | 'double_double'
+  | 'triple_double'
   | 'custom'
 
 export interface LegTracking {

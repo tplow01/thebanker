@@ -3,15 +3,27 @@ import type { Leg, Match, MatchPlayer } from '@/types'
 import type { ParsedSlipPayload } from './parser'
 
 const ALL_ACTIONS = [
+  // Soccer player props
   'shots', 'shots_on_goal', 'saves', 'goals', 'assists', 'cards',
-  'fouls_committed', 'fouls_drawn', 'both_teams_to_score', 'total_goals',
-  'total_corners', 'total_cards', 'draw_no_bet', 'double_chance',
-  'match_result', 'team_total_goals', 'correct_score', 'asian_handicap',
-  'european_handicap', 'half_time_full_time', 'win_either_half',
-  'team_to_score_first', 'winning_margin', 'multi_goals', 'booking_points',
-  'team_clean_sheet', 'team_score_in_both_halves', 'team_highest_scoring_half',
-  'first_scorer', 'last_scorer', 'score_or_assist', 'passes', 'tackles',
-  'clearances', 'offsides', 'interceptions', 'key_passes', 'dribbles', 'custom',
+  'fouls_committed', 'fouls_drawn', 'score_or_assist', 'passes', 'tackles',
+  'clearances', 'offsides', 'interceptions', 'key_passes', 'dribbles',
+  'first_scorer', 'last_scorer',
+  // Soccer game/team markets
+  'both_teams_to_score', 'total_goals', 'total_corners', 'total_cards',
+  'draw_no_bet', 'double_chance', 'match_result', 'team_total_goals',
+  'correct_score', 'asian_handicap', 'european_handicap', 'half_time_full_time',
+  'win_either_half', 'team_to_score_first', 'winning_margin', 'multi_goals',
+  'booking_points', 'team_clean_sheet', 'team_score_in_both_halves',
+  'team_highest_scoring_half',
+  // NBA player singles
+  'points', 'rebounds', 'threes', 'blocks', 'steals', 'turnovers',
+  // NBA combined player props
+  'pra', 'points_rebounds', 'points_assists', 'rebounds_assists', 'steals_blocks',
+  // NBA player milestones
+  'double_double', 'triple_double', 'first_basket',
+  // NBA game/team markets
+  'total_points', 'team_total_points', 'match_winner', 'point_spread',
+  'custom',
 ] as const
 
 const SYSTEM_PROMPT = `You are a betslip extraction specialist. You read screenshots of sports betting slips from apps like DraftKings, FanDuel, Paddy Power, Sky Bet, Bet365, and extract structured data.
@@ -28,7 +40,12 @@ match_result, team_total_goals, correct_score, asian_handicap, european_handicap
 half_time_full_time, win_either_half, team_to_score_first, winning_margin, multi_goals,
 booking_points, team_clean_sheet, team_score_in_both_halves, team_highest_scoring_half,
 first_scorer, last_scorer, score_or_assist, passes, tackles, clearances,
-offsides, interceptions, key_passes, dribbles, custom
+offsides, interceptions, key_passes, dribbles,
+points, rebounds, threes, blocks, steals, turnovers,
+pra, points_rebounds, points_assists, rebounds_assists, steals_blocks,
+double_double, triple_double, first_basket,
+total_points, team_total_points, match_winner, point_spread,
+custom
 
 ACTION GUIDE (common cases):
 - match_result → 1X2, To Win, Moneyline, Money Line, ML, Full Time Result, Match Odds, Match Winner, "[TeamName] - Match Odds"
@@ -165,6 +182,59 @@ EXAMPLES from a real slip:
   Card: "Trent Alexander-Arnold / BAR • Defender • #12 / ↑ 44.5 Passes Attempted" → text="Trent Alexander-Arnold – Over 44.5 Passes Attempted", playerName="Trent Alexander-Arnold", action=passes, overUnder=over, target=44.5, odds=""
 The wager is shown in the header as "$X to pay $Y" — extract X as the wager.
 
+BASKETBALL (NBA / NCAAB) BETTING — CRITICAL:
+Basketball slips look structurally identical to soccer slips on DraftKings, FanDuel, BetMGM, etc.
+The key signal is the sport label, team names (e.g. "Lakers", "Celtics"), or stat labels (PTS, REB, AST, 3PM, BLK, STL, TO).
+
+ACTION MAP — BASKETBALL PLAYER PROPS:
+- points → Points, PTS, Player Points, Points Scored, Points O/U
+- rebounds → Rebounds, REB, TRB, Total Rebounds, Boards
+- assists → Assists, AST, Player Assists
+- threes → 3-Pointers Made, 3PM, Made Threes, Three-Pointers Made, 3PT Made, 3-PT Made
+- blocks → Blocks, BLK, Player Blocks, Blocked Shots
+- steals → Steals, STL, Player Steals
+- turnovers → Turnovers, TO, Player Turnovers
+
+COMBINED PROPS:
+- pra → Pts+Reb+Ast, PRA, Points+Rebounds+Assists, P+R+A, "Points Rebounds Assists"
+- points_rebounds → Pts+Reb, P+R, Points+Rebounds, Points Rebounds
+- points_assists → Pts+Ast, P+A, Points+Assists, Points Assists
+- rebounds_assists → Reb+Ast, R+A, Rebounds+Assists, Rebounds Assists
+- steals_blocks → Stl+Blk, Steals+Blocks, Steals And Blocks, Defensive Stats
+
+MILESTONES (yes/no — infer overUnder=over, target=0.5):
+- double_double → Double-Double, To Record A Double-Double, 10+ in two categories
+- triple_double → Triple-Double, To Record A Triple-Double, 10+ in three categories
+- first_basket → First Basket, First Field Goal, First Basket Scorer, First To Score (basketball context)
+
+BASKETBALL GAME / TEAM MARKETS:
+- match_winner → Moneyline, ML, To Win, Game Winner, Match Winner (basketball)
+- point_spread → Spread, ATS, Against The Spread, Point Spread, Handicap (basketball), e.g. "Lakers -5.5", "Celtics +7"
+- total_points → Total Points, Game Total, O/U, Over/Under, Combined Points, Points O/U, Game O/U (e.g. "Over 221.5")
+- team_total_points → Team Total, Team Points, "[Team] Over/Under X Points"
+
+BASKETBALL SPORTSBOOK FORMAT NOTES:
+DraftKings NBA SGP: Player name alone on one line, market + line on next (same as soccer SGP).
+FanDuel NBA: "Player Performance Double" (PPD) = player stat prop + team moneyline combined. Extract as two separate legs.
+PrizePicks NBA: stat labels are PTS, REB, AST, 3PM, BLK, STL, TO, PRA, Pts+Reb, Pts+Ast, Reb+Ast, Stl+Blk, "Double-Double".
+Underdog Fantasy NBA: uses same More/Less format. Stat labels: Points, Rebounds, Assists, 3-Pointers Made, Blocks, Steals, Turnovers, Pts+Reb+Ast, Pts+Reb, Pts+Ast, Reb+Ast, Stl+Blk.
+
+BASKETBALL SPREAD EXAMPLE:
+"Lakers -5.5 (-110)" → action=point_spread, pickType=team, teamSide=home/away, target=-5.5, overUnder=null (spread bets have no over/under).
+
+BASKETBALL TOTAL EXAMPLE:
+"Over 221.5 Total Points (-110)" → action=total_points, pickType=game, overUnder=over, target=221.5.
+
+PLAYER PROP EXAMPLES:
+"LeBron James Over 24.5 Points" → action=points, pickType=player, playerName="LeBron James", overUnder=over, target=24.5
+"Nikola Jokic Pts+Reb+Ast Over 52.5" → action=pra, pickType=player, playerName="Nikola Jokic", overUnder=over, target=52.5
+"Stephen Curry 3-Pointers Made Over 4.5" → action=threes, pickType=player, playerName="Stephen Curry", overUnder=over, target=4.5
+"Giannis Antetokounmpo Double-Double Yes" → action=double_double, pickType=player, playerName="Giannis Antetokounmpo", overUnder=over, target=0.5, outcome="Yes"
+
+SPORT DISAMBIGUATION:
+If the slip contains NBA team names, player names, or basketball stat labels, use basketball actions.
+If unsure whether a "Total Points" market is basketball or soccer, default to total_points (basketball) when team names or stats suggest NBA/NCAA.
+
 FOR PLAYER PROPS: set pickType='player', include playerName as shown.
 FOR TEAM BETS: set pickType='team', set teamSide='home' or 'away' if determinable from match context.
 FOR GAME-LEVEL BETS (BTTS, total goals, correct score, corners, etc.): set pickType='game'.`
@@ -285,11 +355,30 @@ function toTrackableMarket(action: string): TrackableMarket {
     case 'fouls_drawn': return 'fouls_drawn'
     case 'passes': return 'passes'
     case 'tackles': return 'tackles'
+    // NBA singles
+    case 'points': return 'points'
+    case 'rebounds': return 'rebounds'
+    case 'threes': return 'threes'
+    case 'blocks': return 'blocks'
+    case 'steals': return 'steals'
+    case 'turnovers': return 'turnovers'
+    // NBA combined
+    case 'pra': return 'pra'
+    case 'points_rebounds': return 'points_rebounds'
+    case 'points_assists': return 'points_assists'
+    case 'rebounds_assists': return 'rebounds_assists'
+    case 'steals_blocks': return 'steals_blocks'
+    // NBA milestones
+    case 'double_double': return 'double_double'
+    case 'triple_double': return 'triple_double'
     default: return 'custom'
   }
 }
 
-const YES_NO_PLAYER_ACTIONS = new Set(['goals', 'first_scorer', 'last_scorer', 'score_or_assist', 'assists', 'cards'])
+const YES_NO_PLAYER_ACTIONS = new Set([
+  'goals', 'first_scorer', 'last_scorer', 'score_or_assist', 'assists', 'cards',
+  'first_basket', 'double_double', 'triple_double',
+])
 
 function normalizePlayerName(name: string): string {
   return name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '')
@@ -378,6 +467,7 @@ export async function parseSlipWithClaude(
   match: Match | undefined,
   model: 'claude-sonnet-4-6' | 'claude-haiku-4-5-20251001',
   timeoutMs: number,
+  ocrText?: string | null,
 ): Promise<ParsedSlipPayload & { ocrProvider: string }> {
   const apiKey = process.env.ANTHROPIC_API_KEY?.trim()
   if (!apiKey) throw new Error('Missing ANTHROPIC_API_KEY')
@@ -387,6 +477,13 @@ export async function parseSlipWithClaude(
   const matchContext = match
     ? `Match: ${match.homeName} vs ${match.awayName}`
     : null
+
+  const userText = [
+    matchContext ? `Extract all visible bet legs. ${matchContext}.` : 'Extract all visible bet legs from this betslip screenshot.',
+    ocrText?.trim()
+      ? `\n\nOCR-extracted text from this image (use as a reference to cross-check player names and market labels — the image is authoritative):\n\`\`\`\n${ocrText.trim().slice(0, 3000)}\n\`\`\``
+      : '',
+  ].join('')
 
   const response = await anthropic.messages.create(
     {
@@ -405,9 +502,7 @@ export async function parseSlipWithClaude(
             },
             {
               type: 'text',
-              text: matchContext
-                ? `Extract all visible bet legs. ${matchContext}.`
-                : 'Extract all visible bet legs from this betslip screenshot.',
+              text: userText,
             },
           ],
         },

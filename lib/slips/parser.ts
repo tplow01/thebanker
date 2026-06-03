@@ -60,6 +60,17 @@ type Action =
   | 'blocks'
   | 'steals'
   | 'turnovers'
+  // NBA combined props
+  | 'pra'
+  | 'points_rebounds'
+  | 'points_assists'
+  | 'rebounds_assists'
+  | 'steals_blocks'
+  // NBA milestones
+  | 'double_double'
+  | 'triple_double'
+  | 'first_basket'
+  | 'point_spread'
   // NBA game/team totals
   | 'total_points'
   | 'team_total_points'
@@ -115,7 +126,7 @@ function isTeamAction(action: Action): boolean {
     'team_total_goals', 'team_clean_sheet',
     'team_score_in_both_halves', 'team_highest_scoring_half',
     'win_either_half', 'team_to_score_first',
-    'match_winner', 'team_total_points',
+    'match_winner', 'team_total_points', 'point_spread',
   ].includes(action)
 }
 
@@ -156,6 +167,20 @@ function toTrackableMarket(action: Action): TrackableMarket | null {
       return 'steals'
     case 'turnovers':
       return 'turnovers'
+    case 'pra':
+      return 'pra'
+    case 'points_rebounds':
+      return 'points_rebounds'
+    case 'points_assists':
+      return 'points_assists'
+    case 'rebounds_assists':
+      return 'rebounds_assists'
+    case 'steals_blocks':
+      return 'steals_blocks'
+    case 'double_double':
+      return 'double_double'
+    case 'triple_double':
+      return 'triple_double'
     default:
       return null
   }
@@ -398,10 +423,22 @@ function detectAction(text: string, options?: SlipParserOptions): Action {
   if (contains('tackles')) return 'tackles'
   if (contains('clearances')) return 'clearances'
   if (contains('passes')) return 'passes'
-  // NBA markets (check total_points before player points to avoid false match)
+  // NBA markets — combined props first (most specific), then singles
+  if (contains('pra')) return 'pra'
+  if (contains('steals_blocks')) return 'steals_blocks'
+  if (contains('points_rebounds')) return 'points_rebounds'
+  if (contains('points_assists')) return 'points_assists'
+  if (contains('rebounds_assists')) return 'rebounds_assists'
+  // NBA milestones
+  if (contains('double_double')) return 'double_double'
+  if (contains('triple_double')) return 'triple_double'
+  if (contains('first_basket')) return 'first_basket'
+  // NBA game markets
+  if (contains('point_spread')) return 'point_spread'
   if (contains('total_points') || /\b(over|under)\s+\d+(?:\.\d+)?\s+total\s+points?\b/i.test(lowered)) return 'total_points'
   if (contains('match_winner')) return 'match_winner'
   if (contains('team_total_points')) return 'team_total_points'
+  // NBA player singles
   if (contains('threes')) return 'threes'
   if (contains('rebounds')) return 'rebounds'
   if (contains('blocks')) return 'blocks'

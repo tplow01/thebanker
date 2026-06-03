@@ -531,6 +531,42 @@ export function getStatValue(player: PlayerMatchStats, market: TrackableMarket):
     case 'blocks': return player.blocks ?? null
     case 'steals': return player.steals ?? null
     case 'turnovers': return player.turnovers ?? null
+    case 'pra': {
+      const pts = player.points ?? null
+      const reb = player.rebounds ?? null
+      const ast = player.assists ?? null
+      return pts !== null && reb !== null && ast !== null ? pts + reb + ast : null
+    }
+    case 'points_rebounds': {
+      const pts = player.points ?? null
+      const reb = player.rebounds ?? null
+      return pts !== null && reb !== null ? pts + reb : null
+    }
+    case 'points_assists': {
+      const pts = player.points ?? null
+      const ast = player.assists ?? null
+      return pts !== null && ast !== null ? pts + ast : null
+    }
+    case 'rebounds_assists': {
+      const reb = player.rebounds ?? null
+      const ast = player.assists ?? null
+      return reb !== null && ast !== null ? reb + ast : null
+    }
+    case 'steals_blocks': {
+      const stl = player.steals ?? null
+      const blk = player.blocks ?? null
+      return stl !== null && blk !== null ? stl + blk : null
+    }
+    case 'double_double': {
+      const cats = [player.points, player.rebounds, player.assists, player.steals, player.blocks]
+      const tens = cats.filter(v => v != null && v >= 10).length
+      return tens >= 2 ? 1 : 0
+    }
+    case 'triple_double': {
+      const cats = [player.points, player.rebounds, player.assists, player.steals, player.blocks]
+      const tens = cats.filter(v => v != null && v >= 10).length
+      return tens >= 3 ? 1 : 0
+    }
     case 'custom': return null
   }
 }

@@ -15,7 +15,7 @@ const LEAGUES = [
   { sport: 'soccer', league: 'por.1', competition: 'Primeira Liga' },
   { sport: 'soccer', league: 'uefa.europa', competition: 'Europa League' },
   { sport: 'soccer', league: 'uefa.europa.conf', competition: 'Conference League' },
-  { sport: 'soccer', league: 'fifa.world', competition: 'World Cup' },
+  { sport: 'soccer', league: 'fifa.world', competition: 'World Cup', daysAhead: 14 },
   { sport: 'basketball', league: 'nba', competition: 'NBA' },
 ]
 
@@ -50,13 +50,13 @@ type ESPNComp = {
   odds?: ESPNOddsEntry[]
 }
 type ESPNEvent = { id: string; date: string; competitions: ESPNComp[] }
-type League = (typeof LEAGUES)[number]
+type League = (typeof LEAGUES)[number] & { daysAhead?: number }
 
-function getScoreboardDates(): string[] {
+function getScoreboardDates(daysAhead = 3): string[] {
   const dates: string[] = []
   const now = new Date()
 
-  for (let offset = 0; offset <= 3; offset += 1) {
+  for (let offset = 0; offset <= daysAhead; offset += 1) {
     const date = new Date(now)
     date.setDate(now.getDate() + offset)
     dates.push(date.toISOString().slice(0, 10).replace(/-/g, ''))
@@ -306,9 +306,9 @@ async function fetchLeagueDate(sport: string, league: string, competition: strin
   }
 }
 
-async function fetchLeague(sport: string, league: string, competition: string): Promise<Game[]> {
+async function fetchLeague(sport: string, league: string, competition: string, daysAhead?: number): Promise<Game[]> {
   const results = await Promise.all(
-    getScoreboardDates().map((date) => fetchLeagueDate(sport, league, competition, date))
+    getScoreboardDates(daysAhead).map((date) => fetchLeagueDate(sport, league, competition, date))
   )
   const gamesById = new Map<string, Game>()
 
@@ -367,7 +367,7 @@ async function enrichGamesWithFixtures(games: Game[]): Promise<Game[]> {
 export async function GET() {
   try {
     const results = await Promise.all(
-      LEAGUES.map(({ sport, league, competition }) => fetchLeague(sport, league, competition))
+      LEAGUES.map(({ sport, league, competition, daysAhead }) => fetchLeague(sport, league, competition, daysAhead))
     )
 
     const oddsResults = await Promise.all(
