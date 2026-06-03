@@ -113,48 +113,6 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
       {/* Scrollable content */}
       <div style={{ flex: 1, overflowY: 'auto', padding: '16px 16px 0', display: 'flex', flexDirection: 'column', gap: 12 }}>
 
-        {/* Fixture card */}
-        <div style={{
-          background: C.surface,
-          border: `1px solid ${C.border}`,
-          borderRadius: 4,
-          padding: '14px 16px',
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-            <Label style={{ fontSize: 10 }}>{match.competition}</Label>
-            {match.startDate && (
-              <span style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt }}>{formatKickoff(match.startDate)}</span>
-            )}
-          </div>
-          <div style={{ display: 'flex', alignItems: 'flex-start' }}>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: C.white, lineHeight: 1.1 }}>{match.homeCode}</div>
-              <div style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, marginTop: 3 }}>{match.homeName}</div>
-              {homeForm && (
-                <div style={{ display: 'flex', gap: 4, marginTop: 6 }}>
-                  {homeForm.split('').map((letter, i) => (
-                    <span key={i} style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, color: formLetterColor(letter, C) }}>{letter}</span>
-                  ))}
-                </div>
-              )}
-            </div>
-            <div style={{ padding: '3px 12px', flexShrink: 0 }}>
-              <span style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>vs</span>
-            </div>
-            <div style={{ flex: 1, textAlign: 'right' }}>
-              <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: C.white, lineHeight: 1.1 }}>{match.awayCode}</div>
-              <div style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, marginTop: 3 }}>{match.awayName}</div>
-              {awayForm && (
-                <div style={{ display: 'flex', gap: 4, marginTop: 6, justifyContent: 'flex-end' }}>
-                  {awayForm.split('').map((letter, i) => (
-                    <span key={i} style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, color: formLetterColor(letter, C) }}>{letter}</span>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
         {/* Session code */}
         <div style={{
           background: C.surface,
@@ -213,6 +171,48 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
             >
               {copied ? '✓' : '⎘'}
             </button>
+          </div>
+        </div>
+
+        {/* Fixture card */}
+        <div style={{
+          background: C.surface,
+          border: `1px solid ${C.border}`,
+          borderRadius: 4,
+          padding: '14px 16px',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+            <Label style={{ fontSize: 10 }}>{match.competition}</Label>
+            {match.startDate && (
+              <span style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt }}>{formatKickoff(match.startDate)}</span>
+            )}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'flex-start' }}>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: C.white, lineHeight: 1.1 }}>{match.homeCode}</div>
+              <div style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, marginTop: 3 }}>{match.homeName}</div>
+              {homeForm && (
+                <div style={{ display: 'flex', gap: 4, marginTop: 6 }}>
+                  {homeForm.split('').map((letter, i) => (
+                    <span key={i} style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, color: formLetterColor(letter, C) }}>{letter}</span>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div style={{ padding: '3px 12px', flexShrink: 0 }}>
+              <span style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>vs</span>
+            </div>
+            <div style={{ flex: 1, textAlign: 'right' }}>
+              <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: C.white, lineHeight: 1.1 }}>{match.awayCode}</div>
+              <div style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, marginTop: 3 }}>{match.awayName}</div>
+              {awayForm && (
+                <div style={{ display: 'flex', gap: 4, marginTop: 6, justifyContent: 'flex-end' }}>
+                  {awayForm.split('').map((letter, i) => (
+                    <span key={i} style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, color: formLetterColor(letter, C) }}>{letter}</span>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
