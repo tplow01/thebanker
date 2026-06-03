@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { C, SF } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
+import { hasSeenTooltip, markTooltipSeen } from '@/lib/tooltips'
 
 interface JoinCreateProps {
   defaultName: string
@@ -16,6 +17,12 @@ export default function JoinCreate({ defaultName, initialCode, onJoin, onCreate 
   const [code, setCode] = useState(initialCode?.replace(/\D/g, '').slice(0, 6) ?? '')
   const [error, setError] = useState('')
   const [joining, setJoining] = useState(false)
+  const [showJoinTip, setShowJoinTip] = useState(() => !hasSeenTooltip('joinTooltip'))
+
+  const dismissJoinTip = () => {
+    markTooltipSeen('joinTooltip')
+    setShowJoinTip(false)
+  }
 
   const handleJoin = async () => {
     if (!name.trim()) { setError('Enter your name first'); return }
@@ -94,6 +101,29 @@ export default function JoinCreate({ defaultName, initialCode, onJoin, onCreate 
           </div>
 
           <div style={{ marginTop: 8 }}>
+            {showJoinTip && (
+              <button
+                type="button"
+                onClick={dismissJoinTip}
+                style={{
+                  width: '100%',
+                  background: C.surface2,
+                  border: `1px solid ${C.borderAccent}`,
+                  borderRadius: 4,
+                  padding: '10px 14px',
+                  marginBottom: 12,
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                }}
+              >
+                <span style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, lineHeight: 1.5, display: 'block' }}>
+                  👋 <strong style={{ color: C.white }}>First time?</strong> Enter the 6-digit code your host shared in the group chat.
+                </span>
+                <span style={{ fontFamily: SF, fontSize: 10, color: C.limeOutline, marginTop: 4, display: 'block' }}>
+                  Tap to dismiss
+                </span>
+              </button>
+            )}
             <Label style={{ display: 'block', textAlign: 'center', marginBottom: 8 }}>
               SESSION CODE
             </Label>
@@ -107,7 +137,7 @@ export default function JoinCreate({ defaultName, initialCode, onJoin, onCreate 
             >
               <input
                 value={code}
-                onChange={e => { setCode(e.target.value.replace(/\D/g, '').slice(0, 6)); setError('') }}
+                onChange={e => { setCode(e.target.value.replace(/\D/g, '').slice(0, 6)); setError(''); dismissJoinTip() }}
                 placeholder="123456"
                 maxLength={6}
                 inputMode="numeric"
