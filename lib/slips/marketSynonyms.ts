@@ -1,4 +1,32 @@
 export const MARKET_SYNONYMS: Record<string, string[]> = {
+  points: [
+    'points', 'pts', 'player points', 'points scored', 'to score points',
+    'pts+', 'points+', 'player pts',
+  ],
+  rebounds: [
+    'rebounds', 'reb', 'trb', 'total rebounds', 'player rebounds',
+    'boards', 'to grab rebounds',
+  ],
+  threes: [
+    'threes', '3pm', '3-pointers', '3 pointers', 'three-pointers',
+    'player threes', 'three point field goals made', '3pt made',
+    'three pointers made', 'to make 3', '3-pt made',
+  ],
+  blocks: [
+    'blocks', 'blk', 'player blocks', 'to block', 'blocked shots',
+    'player to block',
+  ],
+  steals: [
+    'steals', 'stl', 'player steals', 'to steal', 'steals recorded',
+  ],
+  turnovers: [
+    'turnovers', 'player turnovers', 'to turn it over', 'turnovers committed',
+  ],
+  total_points: [
+    'total points', 'game total', 'points total', 'combined points',
+    'total score', 'over/under points', 'points o/u', 'pts o/u',
+    'game points', 'match points total',
+  ],
   shots: [
     'shots', 'total shots', 'attempts', 'player shots', 'shots attempted',
     'shot attempted', 'player shots taken', 'shots taken',

@@ -2,7 +2,6 @@
 
 import { useState, useRef } from 'react'
 import { C, SF } from '@/lib/tokens'
-import { hasSeenTooltip, markTooltipSeen } from '@/lib/tooltips'
 import Label from '@/components/ui/Label'
 import SelectDropdown from '@/components/ui/SelectDropdown'
 import ComboBox from '@/components/ui/ComboBox'
@@ -246,13 +245,6 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
   const [submitError, setSubmitError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const [showUploadTip, setShowUploadTip] = useState(() => !hasSeenTooltip('uploadTooltip'))
-
-  const dismissUploadTip = () => {
-    markTooltipSeen('uploadTooltip')
-    setShowUploadTip(false)
-  }
-
   const normalizedFinalOdds = finalOdds.trim() ? normalizeOddsInput(finalOdds) : ''
   const finalOddsMultiplier = normalizedFinalOdds ? oddsToMultiplier(normalizedFinalOdds) : null
   const mult = finalOddsMultiplier ?? calcMultiplier(legs)
@@ -494,39 +486,14 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
         </span>
       </div>
 
-      {/* Upload tooltip — shown on first visit only */}
-      {showUploadTip && phase === 'idle' && (
-        <button
-          type="button"
-          onClick={dismissUploadTip}
-          style={{
-            width: 'calc(100% - 48px)',
-            margin: '16px 24px 0',
-            background: C.surface2,
-            border: `1px solid ${C.borderAccent}`,
-            borderRadius: 4,
-            padding: '10px 14px',
-            textAlign: 'left',
-            cursor: 'pointer',
-          }}
-        >
-          <span style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, lineHeight: 1.5, display: 'block' }}>
-            📸 <strong style={{ color: C.white }}>Screenshot your betslip</strong> from your sportsbook app, then upload it here. We&apos;ll read your legs automatically.
-          </span>
-          <span style={{ fontFamily: SF, fontSize: 10, color: C.limeOutline, marginTop: 4, display: 'block' }}>
-            Tap to dismiss
-          </span>
-        </button>
-      )}
-
       {/* Drop zone */}
       <div
-        onClick={() => { if (phase === 'idle') { dismissUploadTip(); fileInputRef.current?.click() } }}
+        onClick={() => { if (phase === 'idle') { fileInputRef.current?.click() } }}
         style={{
           margin: '16px 24px 0',
           background: C.surface,
           border: `2px dashed ${phase === 'parsing' ? C.lime : phase === 'error' ? C.red : '#393939'}`,
-          borderRadius: 8,
+          borderRadius: 4,
           minHeight: 200,
           display: 'flex',
           flexDirection: 'column',

@@ -328,6 +328,18 @@ export function getStatValue(player: PlayerMatchStats, market: TrackableMarket):
       return null
     case 'tackles':
       return null
+    case 'points':
+      return null
+    case 'rebounds':
+      return null
+    case 'threes':
+      return null
+    case 'blocks':
+      return null
+    case 'steals':
+      return null
+    case 'turnovers':
+      return null
     case 'custom':
       return null
   }

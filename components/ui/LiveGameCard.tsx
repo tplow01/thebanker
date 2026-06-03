@@ -12,6 +12,10 @@ interface LiveGameCardProps {
 function getLiveText(match: Match): string {
   if (match.time < 0) return 'FINAL'
   if (match.time <= 0) return 'UPCOMING'
+  if (match.sport === 'basketball') {
+    const period = match.time > 4 ? `OT${match.time - 4}` : `Q${match.time}`
+    return match.timeDisplay ? `${period} ${match.timeDisplay}` : period
+  }
   return match.time > 1 ? `LIVE ${match.time}'` : 'LIVE'
 }
 
@@ -50,12 +54,19 @@ export default function LiveGameCard({ match, onOpenStats }: LiveGameCardProps) 
   const statsMap = new Map(
     match.stats.map(([label, value]) => [label.toLowerCase().replace(/[^a-z0-9]/g, ''), value])
   )
-  const stats = [
-    ['POSS', statsMap.get('poss') ?? statsMap.get('possession') ?? '—'],
-    ['SOT', statsMap.get('sot') ?? statsMap.get('shotsontarget') ?? '—'],
-    ['SHOTS', statsMap.get('shots') ?? statsMap.get('totalshots') ?? '—'],
-    ['CORNERS', statsMap.get('corners') ?? statsMap.get('cornerkicks') ?? '—'],
-  ] as const
+  const stats = match.sport === 'basketball'
+    ? ([
+        ['AST',  statsMap.get('ast')  ?? statsMap.get('assists')   ?? '—'],
+        ['REB',  statsMap.get('reb')  ?? statsMap.get('rebounds')  ?? '—'],
+        ['3PM',  statsMap.get('3pm')  ?? statsMap.get('3pmade')    ?? '—'],
+        ['TO',   statsMap.get('to')   ?? statsMap.get('turnovers') ?? '—'],
+      ] as const)
+    : ([
+        ['POSS',    statsMap.get('poss')    ?? statsMap.get('possession')    ?? '—'],
+        ['SOT',     statsMap.get('sot')     ?? statsMap.get('shotsontarget') ?? '—'],
+        ['SHOTS',   statsMap.get('shots')   ?? statsMap.get('totalshots')    ?? '—'],
+        ['CORNERS', statsMap.get('corners') ?? statsMap.get('cornerkicks')   ?? '—'],
+      ] as const)
 
   return (
     <>

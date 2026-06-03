@@ -89,7 +89,7 @@ function StatsBody({ match, statRows }: StatsBodyProps) {
             <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 28, color: C.white }}>{match.homeCode}</div>
             <div style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>{match.homeName}</div>
           </div>
-          <div style={{ background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 8, padding: '8px 18px', fontFamily: SF, fontWeight: 700, fontSize: 28, color: C.white }}>
+          <div style={{ background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '8px 18px', fontFamily: SF, fontWeight: 700, fontSize: 28, color: C.white }}>
             {match.homeScore} - {match.awayScore}
           </div>
           <div style={{ textAlign: 'right' }}>
@@ -237,7 +237,7 @@ export default function MatchStatsSheet({ match, open, onClose, inline }: MatchS
               style={{
                 width: 42,
                 height: 4,
-                borderRadius: 8,
+                borderRadius: 4,
                 background: C.borderAccent,
                 margin: '0 auto 12px',
               }}
@@ -258,7 +258,7 @@ export default function MatchStatsSheet({ match, open, onClose, inline }: MatchS
                   style={{
                     width: 40,
                     height: 40,
-                    borderRadius: 8,
+                    borderRadius: 4,
                     background: C.surface2,
                     border: `1px solid ${C.borderAccent}`,
                     color: C.mutedAlt,

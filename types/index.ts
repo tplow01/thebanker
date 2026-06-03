@@ -16,6 +16,12 @@ export type TrackableMarket =
   | 'fouls_drawn'
   | 'passes'
   | 'tackles'
+  | 'points'
+  | 'rebounds'
+  | 'threes'
+  | 'blocks'
+  | 'steals'
+  | 'turnovers'
   | 'custom'
 
 export interface LegTracking {
@@ -107,6 +113,7 @@ export interface Member {
 }
 
 export interface Match {
+  sport?: string
   competition: string
   provider?: MatchProvider
   fixtureId?: string | null
@@ -114,6 +121,8 @@ export interface Match {
   awayProviderId?: string | null
   startDate?: string
   time: number
+  quarter?: number | null
+  timeDisplay?: string | null
   homeName: string
   homeCode: string
   homeScore: number
@@ -143,6 +152,7 @@ export interface Room {
 
 export interface Game {
   id: string
+  sport: string
   competition: string
   provider?: MatchProvider
   fixtureId?: string | null

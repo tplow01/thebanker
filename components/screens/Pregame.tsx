@@ -42,7 +42,7 @@ function formLetterColor(letter: string, colors: { lime: string; mutedAlt: strin
 
 export default function Pregame({ room, members, myUserId, onStartSession, onCancel, onAddSlip, starting, chatProps, chatUnreadCount, onOpenChat, hostHasSlip, myMemberId }: PregameProps) {
   const isHost = room.host_user_id === myUserId
-  const canStart = members.length >= 2 && (!isHost || hostHasSlip)
+  const canStart = members.length >= 2
   const match = room.match
   const [leaveOpen, setLeaveOpen] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -316,7 +316,7 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
                   style={{
                     background: C.surface2,
                     border: `1px solid ${C.borderAccent}`,
-                    borderRadius: 99,
+                    borderRadius: 4,
                     padding: '6px 14px',
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -432,14 +432,7 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
               opacity: starting ? 0.6 : 1,
             }}
           >
-            {starting
-              ? 'STARTING...'
-              : !hostHasSlip && isHost
-                ? 'ADD YOUR SLIP TO START'
-                : members.length < 2
-                  ? `NEED ${2 - members.length} MORE TO START`
-                  : 'START SESSION →'
-            }
+            {starting ? 'STARTING...' : members.length < 2 ? `NEED ${2 - members.length} MORE TO START` : 'START SESSION →'}
           </button>
         ) : (
           <div style={{ textAlign: 'center', padding: '8px 0' }}>

@@ -193,6 +193,12 @@ export interface PlayerMatchStats {
   redCards: number
   passes: number
   tackles: number
+  points?: number
+  rebounds?: number
+  threes?: number
+  blocks?: number
+  steals?: number
+  turnovers?: number
 }
 
 export interface ResolvedFixture {
@@ -519,6 +525,12 @@ export function getStatValue(player: PlayerMatchStats, market: TrackableMarket):
     case 'fouls_drawn': return player.foulsDrawn
     case 'passes': return player.passes
     case 'tackles': return player.tackles
+    case 'points': return player.points ?? null
+    case 'rebounds': return player.rebounds ?? null
+    case 'threes': return player.threes ?? null
+    case 'blocks': return player.blocks ?? null
+    case 'steals': return player.steals ?? null
+    case 'turnovers': return player.turnovers ?? null
     case 'custom': return null
   }
 }
