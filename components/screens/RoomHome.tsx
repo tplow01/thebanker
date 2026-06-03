@@ -218,6 +218,7 @@ export default function RoomHome({
   const [activeTab, setActiveTab] = useState<ActiveTab>('slips')
   const [statsView, setStatsView] = useState<StatsView>('game')
   const [leaveOpen, setLeaveOpen] = useState(false)
+  const [slipSheetOpen, setSlipSheetOpen] = useState(false)
   const [chatInput, setChatInput] = useState('')
   const [chatSending, setChatSending] = useState(false)
   const [chatSendError, setChatSendError] = useState<string | null>(null)
@@ -456,11 +457,92 @@ export default function RoomHome({
           </div>
         )}
 
-        {/* Invisible spacer when SLIPS tab has a slip — keeps layout stable */}
         {activeTab === 'slips' && hasMySlip && (
-          <div style={{ height: 48 }} />
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button
+              type="button"
+              onClick={() => setSlipSheetOpen(o => !o)}
+              style={{ flex: 3, height: 48, background: C.lime, border: 'none', borderRadius: 4, cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.96px', color: C.limeDark, textTransform: 'uppercase' }}
+            >
+              YOUR SLIP
+            </button>
+            <button
+              type="button"
+              onClick={onAddSlip}
+              style={{ flex: 1, height: 48, background: 'transparent', border: `1px solid ${C.borderAccent}`, borderRadius: 4, cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.96px', color: C.text, textTransform: 'uppercase' }}
+            >
+              EDIT
+            </button>
+          </div>
         )}
       </div>
+
+      {/* YOUR SLIP sheet */}
+      {slipSheetOpen && (() => {
+        const myEntry = leaderboard.find(e => e.isMe)
+        if (!myEntry) return null
+        const { slip, mult } = myEntry
+        const potentialPayout = slip.wager * mult
+        return (
+          <>
+            <div
+              onClick={() => setSlipSheetOpen(false)}
+              style={{ position: 'fixed', inset: 0, zIndex: 98 }}
+            />
+            <div
+              style={{
+                position: 'fixed',
+                bottom: 84,
+                left: 0,
+                right: 0,
+                zIndex: 99,
+                padding: '0 16px',
+              }}
+            >
+              <div
+                style={{
+                  background: C.surface,
+                  border: `1px solid ${C.borderAccent}`,
+                  borderRadius: '4px 4px 0 0',
+                  padding: '16px',
+                }}
+              >
+                <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, letterSpacing: '0.96px', textTransform: 'uppercase', color: C.lime, marginBottom: 12 }}>
+                  YOUR SLIP
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  {slip.legs.map((leg, i) => {
+                    const statusLabel =
+                      leg.status === 'hit' ? 'HIT ✓' :
+                      leg.status === 'miss' ? 'MISS' : 'LIVE'
+                    const statusColor =
+                      leg.status === 'hit' ? C.lime :
+                      leg.status === 'miss' ? C.red : C.mutedAlt
+                    return (
+                      <div
+                        key={i}
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          padding: '8px 0',
+                          borderBottom: i < slip.legs.length - 1 ? `1px solid ${C.border}` : 'none',
+                        }}
+                      >
+                        <span style={{ fontFamily: SF, fontSize: 13, color: C.text }}>{leg.text}</span>
+                        <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, letterSpacing: '0.96px', color: statusColor }}>{statusLabel}</span>
+                      </div>
+                    )
+                  })}
+                </div>
+                <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 13, color: C.lime, marginTop: 12 }}>
+                  x{mult.toFixed(2)} · ${slip.wager.toFixed(2)} → +${potentialPayout.toFixed(2)} if hits
+                </div>
+              </div>
+            </div>
+          </>
+        )
+      })()}
 
       {/* Leave confirmation */}
       {leaveOpen && (
