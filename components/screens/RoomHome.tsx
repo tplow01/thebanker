@@ -350,12 +350,10 @@ export default function RoomHome({
         {activeTab === 'slips' && (
           <div style={{ padding: '16px 24px 0', display: 'flex', flexDirection: 'column', gap: 8 }}>
             {leaderboard.length === 0 ? (
-              <div style={{ background: C.surface2, border: `1px dashed ${C.borderAccent}`, borderRadius: 4, padding: '32px 24px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, textAlign: 'center', padding: '48px 24px' }}>
                 <div style={{ fontFamily: SF, fontSize: 32 }}>👀</div>
-                <div>
-                  <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 16, color: C.white, marginBottom: 4 }}>You&apos;re watching empty-handed</div>
-                  <div style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>Add your slip to get in the game.</div>
-                </div>
+                <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 16, color: C.white }}>You&apos;re watching empty-handed</div>
+                <div style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>Add your slip to get in the game.</div>
               </div>
             ) : (
               leaderboard.map(entry => (
