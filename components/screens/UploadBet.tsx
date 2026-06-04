@@ -324,7 +324,8 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
     })
   const selectedPlayer = teamPlayers.find(player => String(player.id) === newLeg.playerId)
   const playerRosterReady = match.rosterStatus === 'ready' && rosterPlayers.length > 0
-  const playerPickBlocked = newLeg.pickType === 'player' && !playerRosterReady
+  // Basketball rosters arrive via live-stats polling, not pregame — always allow free-text entry
+  const playerPickBlocked = newLeg.pickType === 'player' && !playerRosterReady && !isBasketball
   const playerRosterMessage = match.rosterError ||
     (match.rosterStatus === 'pending'
       ? 'Players are still pending for this match. Team picks can be added now.'
@@ -392,7 +393,9 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
     const isPlayerPick = newLeg.pickType === 'player'
     const isTeamPick = newLeg.pickType === 'team'
     const isGamePick = newLeg.pickType === 'game'
-    const playerName = selectedPlayer?.name ?? ''
+    // For basketball, allow free-text player name when no roster (NBA rosters arrive live)
+    const playerName = selectedPlayer?.name ?? (isBasketball ? newLeg.playerName.trim() : '')
+    const hasPlayerName = playerName.length > 0
     const actionLabel = isPlayerPick
       ? getActionLabel(newLeg.market, newLeg.customAction)
       : isTeamPick
@@ -412,13 +415,15 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
     const isMilestoneLeg = targetKind === 'milestone'
     const hasTarget = isMilestoneLeg || (Number.isFinite(target) && (targetKind === 'handicap' ? target !== 0 : target > 0))
     const hasAction = actionLabel.length > 0
-    const hasTracking = isPlayerPick && Boolean(selectedPlayer) && hasAction && (hasTarget || isMilestoneLeg)
+    const hasTracking = isPlayerPick && (Boolean(selectedPlayer) || (isBasketball && hasPlayerName)) && hasAction && (hasTarget || isMilestoneLeg)
     const selectedTeam = newLeg.teamSide === 'home'
       ? { side: 'home' as const, name: match.homeName, code: match.homeCode }
       : { side: 'away' as const, name: match.awayName, code: match.awayCode }
     const text = newLeg.text.trim() ||
-      (hasTracking
+      (hasTracking && !isMilestoneLeg
         ? `${playerName} ${getOverUnderLabel(newLeg.overUnder)} ${target} ${actionLabel}`
+        : hasTracking && isMilestoneLeg
+        ? `${playerName} ${actionLabel}`
         : isTeamPick
           ? [
               selectedTeam.name,
@@ -436,12 +441,16 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
               needsOutcome ? newLeg.outcome : '',
             ].filter(Boolean).join(' '))
 
-    if (isPlayerPick && !playerRosterReady) {
+    if (isPlayerPick && !playerRosterReady && !isBasketball) {
       setManualError(playerRosterMessage)
       return
     }
-    if (isPlayerPick && !selectedPlayer) {
+    if (isPlayerPick && !selectedPlayer && !isBasketball) {
       setManualError('Select a player before adding this leg.')
+      return
+    }
+    if (isPlayerPick && isBasketball && !hasPlayerName) {
+      setManualError('Enter the player name.')
       return
     }
     if (!hasAction) {
@@ -467,9 +476,9 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
         odds: normalizeOddsInput(newLeg.odds),
         status: 'pending',
         pickType: newLeg.pickType,
-        teamSide: selectedTeam.side,
-        teamName: selectedTeam.name,
-        teamCode: selectedTeam.code,
+        teamSide: isPlayerPick && isBasketball && !selectedPlayer ? undefined : selectedTeam.side,
+        teamName: isPlayerPick && isBasketball && !selectedPlayer ? undefined : selectedTeam.name,
+        teamCode: isPlayerPick && isBasketball && !selectedPlayer ? undefined : selectedTeam.code,
         source: 'manual',
         locked: true,
         lockedAt: new Date().toISOString(),
@@ -490,9 +499,9 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
               customMarket: newLeg.market === 'custom' ? actionLabel : undefined,
               overUnder: isMilestoneLeg ? 'over' : newLeg.overUnder,
               target: isMilestoneLeg ? 0.5 : target,
-              teamSide: selectedTeam.side,
-              teamName: selectedTeam.name,
-              teamCode: selectedTeam.code,
+              teamSide: selectedPlayer?.teamSide ?? undefined,
+              teamName: selectedPlayer?.teamName ?? undefined,
+              teamCode: selectedPlayer?.teamCode ?? undefined,
               current: null,
               fixtureId: match.fixtureId ?? null,
               hit: false,
@@ -827,7 +836,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
               )
             })}
           </div>
-          {newLeg.pickType !== 'game' && (
+          {newLeg.pickType !== 'game' && !(isBasketball && newLeg.pickType === 'player') && (
             <div>
               <Label style={{ display: 'block', marginBottom: 6 }}>
                 Team from {match.homeCode} vs {match.awayCode}
@@ -851,28 +860,48 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
             <>
               <div>
                 <Label style={{ display: 'block', marginBottom: 6 }}>Player</Label>
-                <ComboBox
-                  value={newLeg.playerId}
-                  onChange={value => {
-                    const player = teamPlayers.find(candidate => String(candidate.id) === value)
-                    setNewLeg(p => ({
-                      ...p,
-                      playerId: value,
-                      playerName: player?.name ?? '',
-                    }))
-                  }}
-                  disabled={!playerRosterReady}
-                  placeholder={playerRosterReady
-                    ? `Search ${newLeg.teamSide === 'home' ? match.homeCode : match.awayCode} players…`
-                    : 'Players unavailable'}
-                  hint={playerRosterReady
-                    ? `${newLeg.teamSide === 'home' ? match.homeCode : match.awayCode} players — type to filter`
-                    : undefined}
-                  options={teamPlayers.map(player => ({
-                    value: String(player.id),
-                    label: `${player.name}${player.position ? ` — ${player.position}` : ''}`,
-                  }))}
-                />
+                {isBasketball ? (
+                  <input
+                    value={newLeg.playerName}
+                    onChange={e => setNewLeg(p => ({ ...p, playerName: e.target.value, playerId: '' }))}
+                    placeholder="e.g. LeBron James"
+                    style={{
+                      background: C.card,
+                      border: `1px solid ${C.border}`,
+                      borderRadius: 4,
+                      padding: '10px 12px',
+                      fontFamily: SF,
+                      fontSize: 16,
+                      color: C.white,
+                      outline: 'none',
+                      width: '100%',
+                      boxSizing: 'border-box',
+                    }}
+                  />
+                ) : (
+                  <ComboBox
+                    value={newLeg.playerId}
+                    onChange={value => {
+                      const player = teamPlayers.find(candidate => String(candidate.id) === value)
+                      setNewLeg(p => ({
+                        ...p,
+                        playerId: value,
+                        playerName: player?.name ?? '',
+                      }))
+                    }}
+                    disabled={!playerRosterReady}
+                    placeholder={playerRosterReady
+                      ? `Search ${newLeg.teamSide === 'home' ? match.homeCode : match.awayCode} players…`
+                      : 'Players unavailable'}
+                    hint={playerRosterReady
+                      ? `${newLeg.teamSide === 'home' ? match.homeCode : match.awayCode} players — type to filter`
+                      : undefined}
+                    options={teamPlayers.map(player => ({
+                      value: String(player.id),
+                      label: `${player.name}${player.position ? ` — ${player.position}` : ''}`,
+                    }))}
+                  />
+                )}
               </div>
               <div>
                 <Label style={{ display: 'block', marginBottom: 6 }}>Action</Label>
