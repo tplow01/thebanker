@@ -34,7 +34,7 @@ interface UploadBetProps {
   onBack: () => void
 }
 
-const MARKET_OPTIONS: { value: TrackableMarket; label: string; helper: string }[] = [
+const SOCCER_MARKET_OPTIONS: { value: TrackableMarket; label: string; helper: string }[] = [
   { value: 'shots', label: 'Shots', helper: 'Total shots' },
   { value: 'shots_on_goal', label: 'Shots on Goal', helper: 'Shots on target' },
   { value: 'saves', label: 'Saves', helper: 'Goalkeeper saves' },
@@ -46,9 +46,27 @@ const MARKET_OPTIONS: { value: TrackableMarket; label: string; helper: string }[
   { value: 'custom', label: 'Custom', helper: 'Track manually' },
 ]
 
-type TargetKind = 'none' | 'over_under' | 'handicap' | 'ht_ft' | 'yes_no' | 'custom'
+const BASKETBALL_MARKET_OPTIONS: { value: TrackableMarket; label: string; helper: string }[] = [
+  { value: 'points', label: 'Points', helper: 'Points scored' },
+  { value: 'rebounds', label: 'Rebounds', helper: 'Total rebounds' },
+  { value: 'assists', label: 'Assists', helper: 'Assists' },
+  { value: 'threes', label: '3-Pointers Made', helper: '3PM' },
+  { value: 'blocks', label: 'Blocks', helper: 'Blocked shots' },
+  { value: 'steals', label: 'Steals', helper: 'Steals' },
+  { value: 'turnovers', label: 'Turnovers', helper: 'Turnovers' },
+  { value: 'pra', label: 'Pts + Reb + Ast', helper: 'Combined PRA' },
+  { value: 'points_rebounds', label: 'Pts + Reb', helper: 'Points + rebounds' },
+  { value: 'points_assists', label: 'Pts + Ast', helper: 'Points + assists' },
+  { value: 'rebounds_assists', label: 'Reb + Ast', helper: 'Rebounds + assists' },
+  { value: 'steals_blocks', label: 'Stl + Blk', helper: 'Steals + blocks' },
+  { value: 'double_double', label: 'Double-Double', helper: '10+ in two categories' },
+  { value: 'triple_double', label: 'Triple-Double', helper: '10+ in three categories' },
+  { value: 'custom', label: 'Custom', helper: 'Track manually' },
+]
 
-const TEAM_ACTION_OPTIONS: { value: string; label: string; targetKind: TargetKind }[] = [
+type TargetKind = 'none' | 'over_under' | 'handicap' | 'ht_ft' | 'yes_no' | 'milestone' | 'custom'
+
+const SOCCER_TEAM_ACTION_OPTIONS: { value: string; label: string; targetKind: TargetKind }[] = [
   { value: 'match_result', label: 'Match Result', targetKind: 'none' },
   { value: 'team_total_goals', label: 'Team Total Goals', targetKind: 'over_under' },
   { value: 'draw_no_bet', label: 'Draw No Bet', targetKind: 'none' },
@@ -57,21 +75,43 @@ const TEAM_ACTION_OPTIONS: { value: string; label: string; targetKind: TargetKin
   { value: 'win_either_half', label: 'To Win Either Half', targetKind: 'none' },
   { value: 'half_time_full_time', label: 'Half-Time/Full-Time', targetKind: 'ht_ft' },
   { value: 'custom', label: 'Custom', targetKind: 'custom' },
-] as const
+]
 
-const GAME_ACTION_OPTIONS: { value: string; label: string; targetKind: TargetKind }[] = [
+const BASKETBALL_TEAM_ACTION_OPTIONS: { value: string; label: string; targetKind: TargetKind }[] = [
+  { value: 'match_winner', label: 'Moneyline (Win)', targetKind: 'none' },
+  { value: 'point_spread', label: 'Point Spread (ATS)', targetKind: 'handicap' },
+  { value: 'team_total_points', label: 'Team Total Points', targetKind: 'over_under' },
+  { value: 'custom', label: 'Custom', targetKind: 'custom' },
+]
+
+const SOCCER_GAME_ACTION_OPTIONS: { value: string; label: string; targetKind: TargetKind }[] = [
   { value: 'total_goals', label: 'Total Goals', targetKind: 'over_under' },
   { value: 'both_teams_to_score', label: 'Both Teams to Score', targetKind: 'yes_no' },
   { value: 'total_corners', label: 'Total Corners', targetKind: 'over_under' },
   { value: 'total_cards', label: 'Total Cards', targetKind: 'over_under' },
   { value: 'custom', label: 'Custom', targetKind: 'custom' },
-] as const
+]
 
-const TARGET_LINES = [0.5, 1.5, 2.5]
+const BASKETBALL_GAME_ACTION_OPTIONS: { value: string; label: string; targetKind: TargetKind }[] = [
+  { value: 'total_points', label: 'Total Points (O/U)', targetKind: 'over_under' },
+  { value: 'custom', label: 'Custom', targetKind: 'custom' },
+]
+
+// Soccer lines
+const SOCCER_PLAYER_LINES = [0.5, 1.5, 2.5]
 const GAME_TOTAL_GOAL_LINES = [0.5, 1.5, 2.5, 3.5, 4.5]
 const CORNER_LINES = [7.5, 8.5, 9.5, 10.5, 11.5]
 const CARD_LINES = [2.5, 3.5, 4.5, 5.5]
-const HANDICAP_LINES = [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5]
+const SOCCER_HANDICAP_LINES = [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5]
+
+// Basketball lines
+const BASKETBALL_PLAYER_LINES = [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 9.5, 14.5, 19.5, 24.5, 29.5, 34.5, 39.5, 49.5]
+const BASKETBALL_COMBINED_LINES = [4.5, 9.5, 14.5, 19.5, 24.5, 29.5, 34.5, 39.5, 44.5, 49.5, 54.5]
+const BASKETBALL_GAME_TOTAL_LINES = [200.5, 205.5, 210.5, 215.5, 220.5, 225.5, 230.5, 235.5, 240.5, 245.5]
+const BASKETBALL_TEAM_TOTAL_LINES = [95.5, 100.5, 105.5, 110.5, 115.5, 120.5, 125.5]
+const BASKETBALL_SPREAD_LINES = [-14.5, -11.5, -9.5, -7.5, -5.5, -4.5, -3.5, -2.5, -1.5, 1.5, 2.5, 3.5, 4.5, 5.5, 7.5, 9.5, 11.5, 14.5]
+
+const MILESTONE_MARKETS: TrackableMarket[] = ['double_double', 'triple_double']
 
 const POSITION_ORDER: Record<string, number> = {
   FW: 0,
@@ -89,33 +129,52 @@ function getOverUnderLabel(value: LegOverUnder): string {
   return value === 'over' ? 'Over' : 'Under'
 }
 
+const ALL_MARKET_OPTIONS = [...SOCCER_MARKET_OPTIONS, ...BASKETBALL_MARKET_OPTIONS]
+
 function getActionLabel(market: TrackableMarket, customAction: string): string {
   if (market === 'custom') return customAction.trim()
-  return MARKET_OPTIONS.find(option => option.value === market)?.label ?? market
+  return ALL_MARKET_OPTIONS.find(o => o.value === market)?.label ?? market
 }
 
-function getTeamActionLabel(teamAction: string, customAction: string): string {
+function getTeamActionLabel(teamAction: string, customAction: string, isBasketball: boolean): string {
   if (teamAction === 'custom') return customAction.trim()
-  return TEAM_ACTION_OPTIONS.find(option => option.value === teamAction)?.label ?? teamAction
+  const opts = isBasketball ? BASKETBALL_TEAM_ACTION_OPTIONS : SOCCER_TEAM_ACTION_OPTIONS
+  return opts.find(o => o.value === teamAction)?.label ?? teamAction
 }
 
-function getGameActionLabel(gameAction: string, customAction: string): string {
+function getGameActionLabel(gameAction: string, customAction: string, isBasketball: boolean): string {
   if (gameAction === 'custom') return customAction.trim()
-  return GAME_ACTION_OPTIONS.find(option => option.value === gameAction)?.label ?? gameAction
+  const opts = isBasketball ? BASKETBALL_GAME_ACTION_OPTIONS : SOCCER_GAME_ACTION_OPTIONS
+  return opts.find(o => o.value === gameAction)?.label ?? gameAction
 }
 
-function getTeamTargetKind(teamAction: string): TargetKind {
-  return TEAM_ACTION_OPTIONS.find(option => option.value === teamAction)?.targetKind ?? 'none'
+function getTeamTargetKind(teamAction: string, isBasketball: boolean): TargetKind {
+  const opts = isBasketball ? BASKETBALL_TEAM_ACTION_OPTIONS : SOCCER_TEAM_ACTION_OPTIONS
+  return opts.find(o => o.value === teamAction)?.targetKind ?? 'none'
 }
 
-function getGameTargetKind(gameAction: string): TargetKind {
-  return GAME_ACTION_OPTIONS.find(option => option.value === gameAction)?.targetKind ?? 'none'
+function getGameTargetKind(gameAction: string, isBasketball: boolean): TargetKind {
+  const opts = isBasketball ? BASKETBALL_GAME_ACTION_OPTIONS : SOCCER_GAME_ACTION_OPTIONS
+  return opts.find(o => o.value === gameAction)?.targetKind ?? 'none'
 }
 
-function getGameTargetLines(gameAction: string): number[] {
+function getPlayerTargetLines(market: TrackableMarket, isBasketball: boolean): number[] {
+  if (!isBasketball) return SOCCER_PLAYER_LINES
+  if (['pra', 'points_rebounds', 'points_assists', 'rebounds_assists', 'steals_blocks'].includes(market)) {
+    return BASKETBALL_COMBINED_LINES
+  }
+  return BASKETBALL_PLAYER_LINES
+}
+
+function getGameTargetLines(gameAction: string, isBasketball: boolean): number[] {
+  if (isBasketball) return gameAction === 'team_total_points' ? BASKETBALL_TEAM_TOTAL_LINES : BASKETBALL_GAME_TOTAL_LINES
   if (gameAction === 'total_corners') return CORNER_LINES
   if (gameAction === 'total_cards') return CARD_LINES
   return GAME_TOTAL_GOAL_LINES
+}
+
+function getHandicapLines(isBasketball: boolean): number[] {
+  return isBasketball ? BASKETBALL_SPREAD_LINES : SOCCER_HANDICAP_LINES
 }
 
 function normalizeOddsInput(raw: string): string {
@@ -217,6 +276,11 @@ function ParseSpinner() {
 }
 
 export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
+  const isBasketball = match.sport === 'basketball'
+  const MARKET_OPTIONS = isBasketball ? BASKETBALL_MARKET_OPTIONS : SOCCER_MARKET_OPTIONS
+  const TEAM_ACTION_OPTIONS = isBasketball ? BASKETBALL_TEAM_ACTION_OPTIONS : SOCCER_TEAM_ACTION_OPTIONS
+  const GAME_ACTION_OPTIONS = isBasketball ? BASKETBALL_GAME_ACTION_OPTIONS : SOCCER_GAME_ACTION_OPTIONS
+
   const [phase, setPhase] = useState<'idle' | 'parsing' | 'review' | 'error'>('idle')
   const [preview, setPreview] = useState<string | null>(null)
   const [parsed, setParsed] = useState<ParsedSlip | null>(null)
@@ -232,9 +296,9 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
     odds: '',
     playerId: '',
     playerName: '',
-    market: 'shots' as TrackableMarket,
-    teamAction: 'match_result',
-    gameAction: 'total_goals',
+    market: (isBasketball ? 'points' : 'shots') as TrackableMarket,
+    teamAction: isBasketball ? 'match_winner' : 'match_result',
+    gameAction: isBasketball ? 'total_points' : 'total_goals',
     customAction: '',
     overUnder: 'over' as LegOverUnder,
     target: '',
@@ -332,18 +396,23 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
     const actionLabel = isPlayerPick
       ? getActionLabel(newLeg.market, newLeg.customAction)
       : isTeamPick
-        ? getTeamActionLabel(newLeg.teamAction, newLeg.customAction)
-        : getGameActionLabel(newLeg.gameAction, newLeg.customAction)
-    const targetKind = isTeamPick
-      ? getTeamTargetKind(newLeg.teamAction)
+        ? getTeamActionLabel(newLeg.teamAction, newLeg.customAction, isBasketball)
+        : getGameActionLabel(newLeg.gameAction, newLeg.customAction, isBasketball)
+    const isMilestone = isPlayerPick && MILESTONE_MARKETS.includes(newLeg.market)
+    const targetKind: TargetKind = isTeamPick
+      ? getTeamTargetKind(newLeg.teamAction, isBasketball)
       : isGamePick
-        ? getGameTargetKind(newLeg.gameAction)
-        : 'over_under'
+        ? getGameTargetKind(newLeg.gameAction, isBasketball)
+        : isMilestone
+          ? 'milestone'
+          : 'over_under'
     const needsTarget = targetKind === 'over_under' || targetKind === 'handicap'
     const needsOutcome = targetKind === 'ht_ft' || targetKind === 'yes_no'
-    const hasTarget = Number.isFinite(target) && (targetKind === 'handicap' ? target !== 0 : target > 0)
+    // Milestone bets (double-double, triple-double) are Yes/No with no explicit target
+    const isMilestoneLeg = targetKind === 'milestone'
+    const hasTarget = isMilestoneLeg || (Number.isFinite(target) && (targetKind === 'handicap' ? target !== 0 : target > 0))
     const hasAction = actionLabel.length > 0
-    const hasTracking = isPlayerPick && Boolean(selectedPlayer) && hasAction && hasTarget
+    const hasTracking = isPlayerPick && Boolean(selectedPlayer) && hasAction && (hasTarget || isMilestoneLeg)
     const selectedTeam = newLeg.teamSide === 'home'
       ? { side: 'home' as const, name: match.homeName, code: match.homeCode }
       : { side: 'away' as const, name: match.awayName, code: match.awayCode }
@@ -405,8 +474,8 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
         locked: true,
         lockedAt: new Date().toISOString(),
         action: isPlayerPick ? newLeg.market : isTeamPick ? newLeg.teamAction : newLeg.gameAction,
-        overUnder: needsTarget ? newLeg.overUnder : undefined,
-        target: needsTarget ? target : undefined,
+        overUnder: needsTarget ? newLeg.overUnder : isMilestoneLeg ? 'over' : undefined,
+        target: needsTarget ? target : isMilestoneLeg ? 0.5 : undefined,
         outcome: needsOutcome ? newLeg.outcome : undefined,
         customMarket: (isPlayerPick && newLeg.market === 'custom') ||
           (isTeamPick && newLeg.teamAction === 'custom') ||
@@ -419,8 +488,8 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
               playerName,
               market: newLeg.market,
               customMarket: newLeg.market === 'custom' ? actionLabel : undefined,
-              overUnder: newLeg.overUnder,
-              target,
+              overUnder: isMilestoneLeg ? 'over' : newLeg.overUnder,
+              target: isMilestoneLeg ? 0.5 : target,
               teamSide: selectedTeam.side,
               teamName: selectedTeam.name,
               teamCode: selectedTeam.code,
@@ -431,7 +500,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
           : null,
       },
     ])
-    setNewLeg({ pickType: 'game', teamSide: 'home', text: '', odds: '', playerId: '', playerName: '', market: 'shots', teamAction: 'match_result', gameAction: 'total_goals', customAction: '', overUnder: 'over', target: '', outcome: '' })
+    setNewLeg({ pickType: 'game', teamSide: 'home', text: '', odds: '', playerId: '', playerName: '', market: isBasketball ? 'points' : 'shots', teamAction: isBasketball ? 'match_winner' : 'match_result', gameAction: isBasketball ? 'total_points' : 'total_goals', customAction: '', overUnder: 'over', target: '', outcome: '' })
     setAddingLeg(false)
   }
 
@@ -664,6 +733,9 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
             setNewLeg(p => ({
               ...p,
               pickType: 'game',
+              market: isBasketball ? 'points' : 'shots',
+              teamAction: isBasketball ? 'match_winner' : 'match_result',
+              gameAction: isBasketball ? 'total_points' : 'total_goals',
               target: '',
               outcome: '',
               customAction: '',
@@ -806,7 +878,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
                 <Label style={{ display: 'block', marginBottom: 6 }}>Action</Label>
                 <SelectDropdown
                   value={newLeg.market}
-                  onChange={value => setNewLeg(p => ({ ...p, market: value as TrackableMarket }))}
+                  onChange={value => setNewLeg(p => ({ ...p, market: value as TrackableMarket, target: '', outcome: '' }))}
                   options={MARKET_OPTIONS.map(option => ({
                     value: option.value,
                     label: `${option.label} — ${option.helper}`,
@@ -845,26 +917,33 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
                   {match.rosterError}
                 </p>
               )}
-              <div>
-                <Label style={{ display: 'block', marginBottom: 6 }}>Target</Label>
-                <SelectDropdown
-                  value={newLeg.target ? `${newLeg.overUnder}:${newLeg.target}` : ''}
-                  onChange={value => {
-                    if (!value) { setNewLeg(p => ({ ...p, target: '' })); return }
-                    const [overUnder, target] = value.split(':')
-                    setNewLeg(p => ({ ...p, overUnder: overUnder as LegOverUnder, target }))
-                  }}
-                  options={[
-                    { value: '', label: 'Select over/under target' },
-                    ...(['over', 'under'] as LegOverUnder[]).flatMap(overUnder =>
-                      TARGET_LINES.map(line => ({
-                        value: `${overUnder}:${line}`,
-                        label: `${getOverUnderLabel(overUnder)} ${line}`,
-                      }))
-                    ),
-                  ]}
-                />
-              </div>
+              {!MILESTONE_MARKETS.includes(newLeg.market) && (
+                <div>
+                  <Label style={{ display: 'block', marginBottom: 6 }}>Target</Label>
+                  <SelectDropdown
+                    value={newLeg.target ? `${newLeg.overUnder}:${newLeg.target}` : ''}
+                    onChange={value => {
+                      if (!value) { setNewLeg(p => ({ ...p, target: '' })); return }
+                      const [overUnder, target] = value.split(':')
+                      setNewLeg(p => ({ ...p, overUnder: overUnder as LegOverUnder, target }))
+                    }}
+                    options={[
+                      { value: '', label: 'Select over/under target' },
+                      ...(['over', 'under'] as LegOverUnder[]).flatMap(overUnder =>
+                        getPlayerTargetLines(newLeg.market, isBasketball).map(line => ({
+                          value: `${overUnder}:${line}`,
+                          label: `${getOverUnderLabel(overUnder)} ${line}`,
+                        }))
+                      ),
+                    ]}
+                  />
+                </div>
+              )}
+              {MILESTONE_MARKETS.includes(newLeg.market) && (
+                <p style={{ fontFamily: SF, fontSize: 12, color: C.mutedAlt, margin: 0 }}>
+                  This is a Yes/No milestone — no target needed.
+                </p>
+              )}
             </>
           )}
           {newLeg.pickType === 'team' && (
@@ -908,7 +987,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
                   />
                 </div>
               )}
-              {getTeamTargetKind(newLeg.teamAction) === 'over_under' && (
+              {getTeamTargetKind(newLeg.teamAction, isBasketball) === 'over_under' && (
                 <div>
                   <Label style={{ display: 'block', marginBottom: 6 }}>Team Target</Label>
                   <SelectDropdown
@@ -921,7 +1000,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
                     options={[
                       { value: '', label: 'Select over/under target' },
                       ...(['over', 'under'] as LegOverUnder[]).flatMap(overUnder =>
-                        TARGET_LINES.map(line => ({
+                        getGameTargetLines(newLeg.teamAction, isBasketball).map(line => ({
                           value: `${overUnder}:${line}`,
                           label: `${getOverUnderLabel(overUnder)} ${line}`,
                         }))
@@ -930,15 +1009,15 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
                   />
                 </div>
               )}
-              {getTeamTargetKind(newLeg.teamAction) === 'handicap' && (
+              {getTeamTargetKind(newLeg.teamAction, isBasketball) === 'handicap' && (
                 <div>
-                  <Label style={{ display: 'block', marginBottom: 6 }}>Handicap</Label>
+                  <Label style={{ display: 'block', marginBottom: 6 }}>{isBasketball ? 'Spread' : 'Handicap'}</Label>
                   <SelectDropdown
                     value={newLeg.target}
                     onChange={value => setNewLeg(p => ({ ...p, target: value, overUnder: 'over' }))}
                     options={[
-                      { value: '', label: 'Select handicap' },
-                      ...HANDICAP_LINES.map(line => ({
+                      { value: '', label: isBasketball ? 'Select spread' : 'Select handicap' },
+                      ...getHandicapLines(isBasketball).map(line => ({
                         value: String(line),
                         label: line > 0 ? `+${line}` : String(line),
                       })),
@@ -946,7 +1025,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
                   />
                 </div>
               )}
-              {getTeamTargetKind(newLeg.teamAction) === 'ht_ft' && (
+              {getTeamTargetKind(newLeg.teamAction, isBasketball) === 'ht_ft' && (
                 <div>
                   <Label style={{ display: 'block', marginBottom: 6 }}>HT / FT Outcome</Label>
                   <SelectDropdown
@@ -1007,7 +1086,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
                   />
                 </div>
               )}
-              {getGameTargetKind(newLeg.gameAction) === 'over_under' && (
+              {getGameTargetKind(newLeg.gameAction, isBasketball) === 'over_under' && (
                 <div>
                   <Label style={{ display: 'block', marginBottom: 6 }}>Game Target</Label>
                   <SelectDropdown
@@ -1020,7 +1099,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
                     options={[
                       { value: '', label: 'Select over/under target' },
                       ...(['over', 'under'] as LegOverUnder[]).flatMap(overUnder =>
-                        getGameTargetLines(newLeg.gameAction).map(line => ({
+                        getGameTargetLines(newLeg.gameAction, isBasketball).map(line => ({
                           value: `${overUnder}:${line}`,
                           label: `${getOverUnderLabel(overUnder)} ${line}`,
                         }))
@@ -1029,7 +1108,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
                   />
                 </div>
               )}
-              {getGameTargetKind(newLeg.gameAction) === 'yes_no' && (
+              {getGameTargetKind(newLeg.gameAction, isBasketball) === 'yes_no' && (
                 <div>
                   <Label style={{ display: 'block', marginBottom: 6 }}>Outcome</Label>
                   <SelectDropdown
