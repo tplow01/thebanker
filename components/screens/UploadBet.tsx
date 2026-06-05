@@ -1117,7 +1117,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
                     }}
                     options={[
                       { value: '', label: 'Select over/under target' },
-                      ...((['over'] as LegOverUnder[])).flatMap(overUnder =>
+                      ...((['over', 'under'] as LegOverUnder[])).flatMap(overUnder =>
                         getGameTargetLines(newLeg.teamAction, isBasketball).map(line => ({
                           value: `${overUnder}:${line}`,
                           label: `${getOverUnderLabel(overUnder)} ${line}`,
@@ -1216,7 +1216,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
                     }}
                     options={[
                       { value: '', label: 'Select over/under target' },
-                      ...((['over'] as LegOverUnder[])).flatMap(overUnder =>
+                      ...((['over', 'under'] as LegOverUnder[])).flatMap(overUnder =>
                         getGameTargetLines(newLeg.gameAction, isBasketball).map(line => ({
                           value: `${overUnder}:${line}`,
                           label: `${getOverUnderLabel(overUnder)} ${line}`,
