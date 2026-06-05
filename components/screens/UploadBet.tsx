@@ -113,6 +113,80 @@ const BASKETBALL_SPREAD_LINES = [-14.5, -11.5, -9.5, -7.5, -5.5, -4.5, -3.5, -2.
 
 const MILESTONE_MARKETS: TrackableMarket[] = ['double_double', 'triple_double']
 
+const BASKETBALL_CHIP_GROUPS: { label: string; markets: { value: TrackableMarket; chip: string }[] }[] = [
+  {
+    label: 'SINGLE STATS',
+    markets: [
+      { value: 'points', chip: 'PTS' },
+      { value: 'rebounds', chip: 'REB' },
+      { value: 'assists', chip: 'AST' },
+      { value: 'threes', chip: '3PM' },
+      { value: 'blocks', chip: 'BLK' },
+      { value: 'steals', chip: 'STL' },
+      { value: 'turnovers', chip: 'TO' },
+    ],
+  },
+  {
+    label: 'COMBINED',
+    markets: [
+      { value: 'pra', chip: 'PRA' },
+      { value: 'points_rebounds', chip: 'PTS+REB' },
+      { value: 'points_assists', chip: 'PTS+AST' },
+      { value: 'rebounds_assists', chip: 'REB+AST' },
+      { value: 'steals_blocks', chip: 'STL+BLK' },
+    ],
+  },
+  {
+    label: 'MILESTONES',
+    markets: [
+      { value: 'double_double', chip: 'DBL-DBL' },
+      { value: 'triple_double', chip: 'TRP-DBL' },
+      { value: 'custom', chip: 'CUSTOM' },
+    ],
+  },
+]
+
+function BasketballMarketPicker({ value, onChange }: { value: TrackableMarket; onChange: (m: TrackableMarket) => void }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      {BASKETBALL_CHIP_GROUPS.map(group => (
+        <div key={group.label}>
+          <div style={{ fontFamily: SF, fontSize: 9, fontWeight: 700, letterSpacing: '0.8px', color: C.mutedAlt, marginBottom: 6 }}>
+            {group.label}
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {group.markets.map(({ value: mkt, chip }) => {
+              const selected = value === mkt
+              return (
+                <button
+                  key={mkt}
+                  type="button"
+                  onClick={() => onChange(mkt)}
+                  style={{
+                    background: selected ? C.lime : C.surface2,
+                    border: `1px solid ${selected ? C.lime : C.borderAccent}`,
+                    borderRadius: 4,
+                    padding: '7px 10px',
+                    fontFamily: SF,
+                    fontSize: 10,
+                    fontWeight: 700,
+                    letterSpacing: '0.5px',
+                    color: selected ? C.limeDark : C.mutedAlt,
+                    cursor: 'pointer',
+                    transition: 'background 120ms, border-color 120ms, color 120ms',
+                  }}
+                >
+                  {chip}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 const POSITION_ORDER: Record<string, number> = {
   FW: 0,
   'DF/MF': 1,
@@ -904,15 +978,22 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
                 )}
               </div>
               <div>
-                <Label style={{ display: 'block', marginBottom: 6 }}>Action</Label>
-                <SelectDropdown
-                  value={newLeg.market}
-                  onChange={value => setNewLeg(p => ({ ...p, market: value as TrackableMarket, target: '', outcome: '' }))}
-                  options={MARKET_OPTIONS.map(option => ({
-                    value: option.value,
-                    label: `${option.label} — ${option.helper}`,
-                  }))}
-                />
+                <Label style={{ display: 'block', marginBottom: 6 }}>Stat</Label>
+                {isBasketball ? (
+                  <BasketballMarketPicker
+                    value={newLeg.market}
+                    onChange={mkt => setNewLeg(p => ({ ...p, market: mkt, target: '', outcome: '' }))}
+                  />
+                ) : (
+                  <SelectDropdown
+                    value={newLeg.market}
+                    onChange={value => setNewLeg(p => ({ ...p, market: value as TrackableMarket, target: '', outcome: '' }))}
+                    options={MARKET_OPTIONS.map(option => ({
+                      value: option.value,
+                      label: `${option.label} — ${option.helper}`,
+                    }))}
+                  />
+                )}
               </div>
               {newLeg.market === 'custom' && (
                 <div>
@@ -948,7 +1029,9 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
               )}
               {!MILESTONE_MARKETS.includes(newLeg.market) && (
                 <div>
-                  <Label style={{ display: 'block', marginBottom: 6 }}>Target</Label>
+                  <Label style={{ display: 'block', marginBottom: 6 }}>
+                    {isBasketball ? 'Target (Over)' : 'Target'}
+                  </Label>
                   <SelectDropdown
                     value={newLeg.target ? `${newLeg.overUnder}:${newLeg.target}` : ''}
                     onChange={value => {
@@ -956,10 +1039,16 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
                       const [overUnder, target] = value.split(':')
                       setNewLeg(p => ({ ...p, overUnder: overUnder as LegOverUnder, target }))
                     }}
-                    options={[
+                    options={isBasketball ? [
+                      { value: '', label: 'Select target' },
+                      ...getPlayerTargetLines(newLeg.market, true).map(line => ({
+                        value: `over:${line}`,
+                        label: String(line),
+                      })),
+                    ] : [
                       { value: '', label: 'Select over/under target' },
-                      ...((['over'] as LegOverUnder[])).flatMap(overUnder =>
-                        getPlayerTargetLines(newLeg.market, isBasketball).map(line => ({
+                      ...((['over', 'under'] as LegOverUnder[])).flatMap(overUnder =>
+                        getPlayerTargetLines(newLeg.market, false).map(line => ({
                           value: `${overUnder}:${line}`,
                           label: `${getOverUnderLabel(overUnder)} ${line}`,
                         }))
