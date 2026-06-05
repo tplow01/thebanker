@@ -193,6 +193,8 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
               return {
                 ...prev,
                 ...next,
+                code: (next.code as string | undefined) ?? prev.code,
+                name: (next.name as string | undefined) ?? prev.name,
                 match: next.match ?? prev.match,
               }
             })
