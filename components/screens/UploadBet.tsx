@@ -396,8 +396,18 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
       if (byPosition !== 0) return byPosition
       return a.name.localeCompare(b.name)
     })
-  const selectedPlayer = teamPlayers.find(player => String(player.id) === newLeg.playerId)
+  // Basketball: all players from both teams, home first then away, alpha within each
+  const basketballPlayers = rosterPlayers
+    .slice()
+    .sort((a, b) => {
+      if (a.teamSide !== b.teamSide) return a.teamSide === 'home' ? -1 : 1
+      return a.name.localeCompare(b.name)
+    })
+  const selectedPlayer = isBasketball
+    ? basketballPlayers.find(player => String(player.id) === newLeg.playerId)
+    : teamPlayers.find(player => String(player.id) === newLeg.playerId)
   const playerRosterReady = match.rosterStatus === 'ready' && rosterPlayers.length > 0
+  const basketballRosterReady = isBasketball && basketballPlayers.length > 0
   // Basketball rosters arrive via live-stats polling, not pregame — always allow free-text entry
   const playerPickBlocked = newLeg.pickType === 'player' && !playerRosterReady && !isBasketball
   const playerRosterMessage = match.rosterError ||
@@ -935,23 +945,44 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
               <div>
                 <Label style={{ display: 'block', marginBottom: 6 }}>Player</Label>
                 {isBasketball ? (
-                  <input
-                    value={newLeg.playerName}
-                    onChange={e => setNewLeg(p => ({ ...p, playerName: e.target.value, playerId: '' }))}
-                    placeholder="e.g. LeBron James"
-                    style={{
-                      background: C.card,
-                      border: `1px solid ${C.border}`,
-                      borderRadius: 4,
-                      padding: '10px 12px',
-                      fontFamily: SF,
-                      fontSize: 16,
-                      color: C.white,
-                      outline: 'none',
-                      width: '100%',
-                      boxSizing: 'border-box',
-                    }}
-                  />
+                  basketballRosterReady ? (
+                    <ComboBox
+                      value={newLeg.playerId}
+                      onChange={value => {
+                        const player = basketballPlayers.find(p => String(p.id) === value)
+                        setNewLeg(p => ({
+                          ...p,
+                          playerId: value,
+                          playerName: player?.name ?? '',
+                          teamSide: player?.teamSide ?? p.teamSide,
+                        }))
+                      }}
+                      placeholder="Search players…"
+                      hint={`${match.homeName} & ${match.awayName} players`}
+                      options={basketballPlayers.map(player => ({
+                        value: String(player.id),
+                        label: `${player.name} — ${player.teamCode}`,
+                      }))}
+                    />
+                  ) : (
+                    <input
+                      value={newLeg.playerName}
+                      onChange={e => setNewLeg(p => ({ ...p, playerName: e.target.value, playerId: '' }))}
+                      placeholder="e.g. LeBron James"
+                      style={{
+                        background: C.card,
+                        border: `1px solid ${C.border}`,
+                        borderRadius: 4,
+                        padding: '10px 12px',
+                        fontFamily: SF,
+                        fontSize: 16,
+                        color: C.white,
+                        outline: 'none',
+                        width: '100%',
+                        boxSizing: 'border-box',
+                      }}
+                    />
+                  )
                 ) : (
                   <ComboBox
                     value={newLeg.playerId}
