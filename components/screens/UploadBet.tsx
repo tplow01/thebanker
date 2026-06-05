@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { C, SF } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
 import SelectDropdown from '@/components/ui/SelectDropdown'
@@ -145,6 +145,14 @@ const BASKETBALL_CHIP_GROUPS: { label: string; markets: { value: TrackableMarket
     ],
   },
 ]
+
+const COMBINED_PARTS: Partial<Record<TrackableMarket, { key: string; label: string }[]>> = {
+  pra: [{ key: 'pts', label: 'PTS' }, { key: 'reb', label: 'REB' }, { key: 'ast', label: 'AST' }],
+  points_rebounds: [{ key: 'pts', label: 'PTS' }, { key: 'reb', label: 'REB' }],
+  points_assists: [{ key: 'pts', label: 'PTS' }, { key: 'ast', label: 'AST' }],
+  rebounds_assists: [{ key: 'reb', label: 'REB' }, { key: 'ast', label: 'AST' }],
+  steals_blocks: [{ key: 'stl', label: 'STL' }, { key: 'blk', label: 'BLK' }],
+}
 
 function BasketballMarketPicker({ value, onChange }: { value: TrackableMarket; onChange: (m: TrackableMarket) => void }) {
   return (
@@ -349,6 +357,123 @@ function ParseSpinner() {
   )
 }
 
+interface BasketballPlayerInputProps {
+  playerName: string
+  playerId: string
+  players: { id: string | number; name: string; teamCode?: string; teamSide?: string }[]
+  onChange: (name: string, id: string, teamSide?: string) => void
+}
+
+function BasketballPlayerInput({ playerName, playerId, players, onChange }: BasketballPlayerInputProps) {
+  const [open, setOpen] = useState(false)
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const filtered = playerName.trim().length > 0
+    ? players.filter(p => p.name.toLowerCase().includes(playerName.toLowerCase()))
+    : players
+  const showDropdown = open && players.length > 0
+
+  useEffect(() => {
+    if (!open) return
+    const handler = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false)
+    }
+    const keyHandler = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('mousedown', handler)
+    document.addEventListener('keydown', keyHandler)
+    return () => {
+      document.removeEventListener('mousedown', handler)
+      document.removeEventListener('keydown', keyHandler)
+    }
+  }, [open])
+
+  return (
+    <div ref={wrapRef} style={{ position: 'relative', width: '100%' }}>
+      <input
+        type="text"
+        value={playerName}
+        onChange={e => onChange(e.target.value, '')}
+        onFocus={() => setOpen(true)}
+        placeholder="e.g. LeBron James"
+        autoComplete="off"
+        style={{
+          width: '100%',
+          background: C.card,
+          border: `1px solid ${open && players.length > 0 ? C.lime : C.border}`,
+          borderRadius: showDropdown ? '4px 4px 0 0' : 4,
+          padding: '10px 12px',
+          fontFamily: SF,
+          fontSize: 14,
+          fontWeight: 700,
+          color: C.white,
+          outline: 'none',
+          boxSizing: 'border-box',
+          transition: 'border-color 120ms',
+        }}
+      />
+      {showDropdown && (
+        <div
+          style={{
+            position: 'absolute',
+            top: '100%',
+            left: 0, right: 0,
+            zIndex: 200,
+            background: C.surface,
+            border: `1px solid ${C.border}`,
+            borderTop: 'none',
+            borderRadius: '0 0 8px 8px',
+            boxShadow: '0 8px 28px rgba(0,0,0,0.7)',
+            overflow: 'hidden',
+          }}
+        >
+          <div style={{ maxHeight: 220, overflowY: 'auto' }}>
+            {filtered.length === 0 ? (
+              <div style={{ padding: '12px 14px', fontFamily: SF, fontSize: 13, color: '#656464' }}>
+                No players found — name will be used as typed
+              </div>
+            ) : (
+              filtered.map((player, idx) => {
+                const isSelected = String(player.id) === playerId
+                return (
+                  <button
+                    key={player.id}
+                    type="button"
+                    onMouseDown={e => e.preventDefault()}
+                    onClick={() => {
+                      onChange(player.name, String(player.id), player.teamSide as string | undefined)
+                      setOpen(false)
+                    }}
+                    style={{
+                      width: '100%',
+                      padding: '12px 14px',
+                      background: isSelected ? C.limeDarker : 'transparent',
+                      border: 'none',
+                      borderBottom: idx < filtered.length - 1 ? `1px solid ${C.border}` : 'none',
+                      fontFamily: SF,
+                      fontSize: 14,
+                      color: isSelected ? C.lime : C.white,
+                      textAlign: 'left',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      boxSizing: 'border-box',
+                    }}
+                  >
+                    <span>{player.name}</span>
+                    {player.teamCode && (
+                      <span style={{ fontSize: 11, color: C.mutedAlt, fontWeight: 700 }}>{player.teamCode}</span>
+                    )}
+                  </button>
+                )
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
   const isBasketball = match.sport === 'basketball'
   const MARKET_OPTIONS = isBasketball ? BASKETBALL_MARKET_OPTIONS : SOCCER_MARKET_OPTIONS
@@ -363,6 +488,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
   const [notes, setNotes] = useState('')
   const [finalOdds, setFinalOdds] = useState('')
   const [addingLeg, setAddingLeg] = useState(false)
+  const [comboParts, setComboParts] = useState<Record<string, string>>({})
   const [newLeg, setNewLeg] = useState({
     pickType: 'game' as LegPickType,
     teamSide: 'home' as MatchTeamSide,
@@ -594,6 +720,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
       },
     ])
     setNewLeg({ pickType: 'game', teamSide: 'home', text: '', odds: '', playerId: '', playerName: '', market: isBasketball ? 'points' : 'shots', teamAction: isBasketball ? 'match_winner' : 'match_result', gameAction: isBasketball ? 'total_points' : 'total_goals', customAction: '', overUnder: 'over', target: '', outcome: '' })
+    setComboParts({})
     setAddingLeg(false)
   }
 
@@ -833,6 +960,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
               outcome: '',
               customAction: '',
             }))
+            setComboParts({})
             setAddingLeg(true)
           }}
           style={{ background: 'none', border: 'none', cursor: 'pointer' }}
@@ -945,44 +1073,17 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
               <div>
                 <Label style={{ display: 'block', marginBottom: 6 }}>Player</Label>
                 {isBasketball ? (
-                  basketballRosterReady ? (
-                    <ComboBox
-                      value={newLeg.playerId}
-                      onChange={value => {
-                        const player = basketballPlayers.find(p => String(p.id) === value)
-                        setNewLeg(p => ({
-                          ...p,
-                          playerId: value,
-                          playerName: player?.name ?? '',
-                          teamSide: player?.teamSide ?? p.teamSide,
-                        }))
-                      }}
-                      placeholder="Search players…"
-                      hint={`${match.homeName} & ${match.awayName} players`}
-                      options={basketballPlayers.map(player => ({
-                        value: String(player.id),
-                        label: `${player.name} — ${player.teamCode}`,
-                      }))}
-                    />
-                  ) : (
-                    <input
-                      value={newLeg.playerName}
-                      onChange={e => setNewLeg(p => ({ ...p, playerName: e.target.value, playerId: '' }))}
-                      placeholder="e.g. LeBron James"
-                      style={{
-                        background: C.card,
-                        border: `1px solid ${C.border}`,
-                        borderRadius: 4,
-                        padding: '10px 12px',
-                        fontFamily: SF,
-                        fontSize: 16,
-                        color: C.white,
-                        outline: 'none',
-                        width: '100%',
-                        boxSizing: 'border-box',
-                      }}
-                    />
-                  )
+                  <BasketballPlayerInput
+                    playerName={newLeg.playerName}
+                    playerId={newLeg.playerId}
+                    players={basketballPlayers.map(p => ({ id: p.id, name: p.name, teamCode: p.teamCode, teamSide: p.teamSide }))}
+                    onChange={(name, id, teamSide) => setNewLeg(p => ({
+                      ...p,
+                      playerName: name,
+                      playerId: id,
+                      teamSide: (teamSide as MatchTeamSide | undefined) ?? p.teamSide,
+                    }))}
+                  />
                 ) : (
                   <ComboBox
                     value={newLeg.playerId}
@@ -1013,7 +1114,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
                 {isBasketball ? (
                   <BasketballMarketPicker
                     value={newLeg.market}
-                    onChange={mkt => setNewLeg(p => ({ ...p, market: mkt, target: '', outcome: '' }))}
+                    onChange={mkt => { setNewLeg(p => ({ ...p, market: mkt, target: '', outcome: '' })); setComboParts({}) }}
                   />
                 ) : (
                   <SelectDropdown
@@ -1039,7 +1140,8 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
                       borderRadius: 4,
                       padding: '10px 12px',
                       fontFamily: SF,
-                      fontSize: 16,
+                      fontSize: 14,
+                      fontWeight: 700,
                       color: C.white,
                       outline: 'none',
                       width: '100%',
@@ -1058,22 +1160,110 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
                   {match.rosterError}
                 </p>
               )}
+              {COMBINED_PARTS[newLeg.market] && (
+                <div>
+                  <Label style={{ display: 'block', marginBottom: 6 }}>COMPONENT STATS</Label>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    {COMBINED_PARTS[newLeg.market]!.map((part, idx) => (
+                      <div key={part.key} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        {idx > 0 && <span style={{ fontFamily: SF, fontSize: 12, color: C.mutedAlt }}>+</span>}
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
+                          <span style={{ fontFamily: SF, fontSize: 9, fontWeight: 700, letterSpacing: '0.6px', color: C.mutedAlt }}>{part.label}</span>
+                          <input
+                            type="number"
+                            min={0}
+                            value={comboParts[part.key] ?? ''}
+                            onChange={e => {
+                              const next = { ...comboParts, [part.key]: e.target.value }
+                              setComboParts(next)
+                              const parts = COMBINED_PARTS[newLeg.market]!
+                              const allFilled = parts.every(p => next[p.key] !== undefined && next[p.key] !== '')
+                              if (allFilled) {
+                                const sum = parts.reduce((acc, p) => acc + (parseFloat(next[p.key]) || 0), 0)
+                                setNewLeg(prev => ({ ...prev, target: String(sum) }))
+                              }
+                            }}
+                            placeholder="0"
+                            style={{
+                              width: 52,
+                              background: C.card,
+                              border: `1px solid ${C.border}`,
+                              borderRadius: 4,
+                              padding: '8px 10px',
+                              fontFamily: SF,
+                              fontSize: 14,
+                              fontWeight: 700,
+                              color: C.white,
+                              outline: 'none',
+                              textAlign: 'center',
+                              boxSizing: 'border-box',
+                            }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                    {COMBINED_PARTS[newLeg.market]!.every(p => comboParts[p.key]) && (
+                      <span style={{ fontFamily: SF, fontSize: 12, color: C.lime, marginLeft: 4 }}>
+                        = {COMBINED_PARTS[newLeg.market]!.reduce((acc, p) => acc + (parseFloat(comboParts[p.key]) || 0), 0)} combined
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
               {!MILESTONE_MARKETS.includes(newLeg.market) && (
                 <div>
-                  <Label style={{ display: 'block', marginBottom: 6 }}>
-                    {isBasketball ? 'Target (Over)' : 'Target'}
-                  </Label>
+                  <Label style={{ display: 'block', marginBottom: 6 }}>Target</Label>
+                  {isBasketball && (
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: '1fr 1fr',
+                        background: C.card,
+                        borderRadius: 4,
+                        border: `1px solid ${C.border}`,
+                        overflow: 'hidden',
+                        marginBottom: 6,
+                      }}
+                    >
+                      {(['over', 'under'] as LegOverUnder[]).map((dir, idx) => {
+                        const active = newLeg.overUnder === dir
+                        return (
+                          <button
+                            key={dir}
+                            type="button"
+                            onClick={() => setNewLeg(p => ({ ...p, overUnder: dir }))}
+                            style={{
+                              padding: '9px 12px',
+                              background: active ? C.lime : 'transparent',
+                              border: 'none',
+                              borderRight: idx === 0 ? `1px solid ${C.border}` : 'none',
+                              cursor: 'pointer',
+                              fontFamily: SF,
+                              fontWeight: 700,
+                              fontSize: 12,
+                              letterSpacing: '0.96px',
+                              color: active ? C.limeDark : C.mutedAlt,
+                              textTransform: 'uppercase',
+                            }}
+                          >
+                            {dir}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
                   <SelectDropdown
                     value={newLeg.target ? `${newLeg.overUnder}:${newLeg.target}` : ''}
                     onChange={value => {
-                      if (!value) { setNewLeg(p => ({ ...p, target: '' })); return }
+                      if (!value) { setNewLeg(p => ({ ...p, target: '' })); setComboParts({}); return }
                       const [overUnder, target] = value.split(':')
                       setNewLeg(p => ({ ...p, overUnder: overUnder as LegOverUnder, target }))
+                      setComboParts({})
                     }}
                     options={isBasketball ? [
-                      { value: '', label: 'Select target' },
+                      { value: '', label: 'Select target line' },
                       ...getPlayerTargetLines(newLeg.market, true).map(line => ({
-                        value: `over:${line}`,
+                        value: `${newLeg.overUnder}:${line}`,
                         label: String(line),
                       })),
                     ] : [
@@ -1127,7 +1317,8 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
                       borderRadius: 4,
                       padding: '10px 12px',
                       fontFamily: SF,
-                      fontSize: 16,
+                      fontSize: 14,
+                      fontWeight: 700,
                       color: C.white,
                       outline: 'none',
                       width: '100%',
@@ -1139,21 +1330,52 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
               {getTeamTargetKind(newLeg.teamAction, isBasketball) === 'over_under' && (
                 <div>
                   <Label style={{ display: 'block', marginBottom: 6 }}>Team Target</Label>
-                  <SelectDropdown
-                    value={newLeg.target ? `${newLeg.overUnder}:${newLeg.target}` : ''}
-                    onChange={value => {
-                      if (!value) { setNewLeg(p => ({ ...p, target: '' })); return }
-                      const [overUnder, target] = value.split(':')
-                      setNewLeg(p => ({ ...p, overUnder: overUnder as LegOverUnder, target }))
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: '1fr 1fr',
+                      background: C.card,
+                      borderRadius: 4,
+                      border: `1px solid ${C.border}`,
+                      overflow: 'hidden',
+                      marginBottom: 6,
                     }}
+                  >
+                    {(['over', 'under'] as LegOverUnder[]).map((dir, idx) => {
+                      const active = newLeg.overUnder === dir
+                      return (
+                        <button
+                          key={dir}
+                          type="button"
+                          onClick={() => setNewLeg(p => ({ ...p, overUnder: dir }))}
+                          style={{
+                            padding: '9px 12px',
+                            background: active ? C.lime : 'transparent',
+                            border: 'none',
+                            borderRight: idx === 0 ? `1px solid ${C.border}` : 'none',
+                            cursor: 'pointer',
+                            fontFamily: SF,
+                            fontWeight: 700,
+                            fontSize: 12,
+                            letterSpacing: '0.96px',
+                            color: active ? C.limeDark : C.mutedAlt,
+                            textTransform: 'uppercase',
+                          }}
+                        >
+                          {dir}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <SelectDropdown
+                    value={newLeg.target || ''}
+                    onChange={value => setNewLeg(p => ({ ...p, target: value }))}
                     options={[
-                      { value: '', label: 'Select over/under target' },
-                      ...((['over', 'under'] as LegOverUnder[])).flatMap(overUnder =>
-                        getGameTargetLines(newLeg.teamAction, isBasketball).map(line => ({
-                          value: `${overUnder}:${line}`,
-                          label: `${getOverUnderLabel(overUnder)} ${line}`,
-                        }))
-                      ),
+                      { value: '', label: 'Select target line' },
+                      ...getGameTargetLines(newLeg.teamAction, isBasketball).map(line => ({
+                        value: String(line),
+                        label: String(line),
+                      })),
                     ]}
                   />
                 </div>
@@ -1226,7 +1448,8 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
                       borderRadius: 4,
                       padding: '10px 12px',
                       fontFamily: SF,
-                      fontSize: 16,
+                      fontSize: 14,
+                      fontWeight: 700,
                       color: C.white,
                       outline: 'none',
                       width: '100%',
@@ -1238,21 +1461,52 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
               {getGameTargetKind(newLeg.gameAction, isBasketball) === 'over_under' && (
                 <div>
                   <Label style={{ display: 'block', marginBottom: 6 }}>Game Target</Label>
-                  <SelectDropdown
-                    value={newLeg.target ? `${newLeg.overUnder}:${newLeg.target}` : ''}
-                    onChange={value => {
-                      if (!value) { setNewLeg(p => ({ ...p, target: '' })); return }
-                      const [overUnder, target] = value.split(':')
-                      setNewLeg(p => ({ ...p, overUnder: overUnder as LegOverUnder, target }))
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: '1fr 1fr',
+                      background: C.card,
+                      borderRadius: 4,
+                      border: `1px solid ${C.border}`,
+                      overflow: 'hidden',
+                      marginBottom: 6,
                     }}
+                  >
+                    {(['over', 'under'] as LegOverUnder[]).map((dir, idx) => {
+                      const active = newLeg.overUnder === dir
+                      return (
+                        <button
+                          key={dir}
+                          type="button"
+                          onClick={() => setNewLeg(p => ({ ...p, overUnder: dir }))}
+                          style={{
+                            padding: '9px 12px',
+                            background: active ? C.lime : 'transparent',
+                            border: 'none',
+                            borderRight: idx === 0 ? `1px solid ${C.border}` : 'none',
+                            cursor: 'pointer',
+                            fontFamily: SF,
+                            fontWeight: 700,
+                            fontSize: 12,
+                            letterSpacing: '0.96px',
+                            color: active ? C.limeDark : C.mutedAlt,
+                            textTransform: 'uppercase',
+                          }}
+                        >
+                          {dir}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <SelectDropdown
+                    value={newLeg.target || ''}
+                    onChange={value => setNewLeg(p => ({ ...p, target: value }))}
                     options={[
-                      { value: '', label: 'Select over/under target' },
-                      ...((['over', 'under'] as LegOverUnder[])).flatMap(overUnder =>
-                        getGameTargetLines(newLeg.gameAction, isBasketball).map(line => ({
-                          value: `${overUnder}:${line}`,
-                          label: `${getOverUnderLabel(overUnder)} ${line}`,
-                        }))
-                      ),
+                      { value: '', label: 'Select target line' },
+                      ...getGameTargetLines(newLeg.gameAction, isBasketball).map(line => ({
+                        value: String(line),
+                        label: String(line),
+                      })),
                     ]}
                   />
                 </div>
@@ -1277,7 +1531,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
             <input
               value={newLeg.odds}
               onChange={e => setNewLeg(p => ({ ...p, odds: e.target.value }))}
-              placeholder="Odds optional now (e.g. +150, 5/2, 2.50)"
+              placeholder="Odds optional (e.g. +150, 5/2, 2.50)"
               style={{
                 flex: 1,
                 background: C.card,
@@ -1285,7 +1539,8 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
                 borderRadius: 4,
                 padding: '10px 12px',
                 fontFamily: SF,
-                fontSize: 16,
+                fontSize: 14,
+                fontWeight: 700,
                 color: C.white,
                 outline: 'none',
                 boxSizing: 'border-box',
