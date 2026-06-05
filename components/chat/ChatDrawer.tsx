@@ -101,15 +101,13 @@ export default function ChatDrawer({
         {/* Sub-header: LEAVE + SHARE CODE */}
         {(onLeave || onShareCode) && (
           <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0 16px 10px', flexShrink: 0 }}>
-            {onLeave ? (
-              <button
-                type="button"
-                onClick={onLeave}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 11, color: C.mutedAlt, letterSpacing: '0.6px', textTransform: 'uppercase', padding: 0 }}
-              >
-                LEAVE
-              </button>
-            ) : <div />}
+            <button
+              type="button"
+              onClick={onClose}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 11, color: C.mutedAlt, letterSpacing: '0.6px', textTransform: 'uppercase', padding: 0 }}
+            >
+              CLOSE
+            </button>
             {onShareCode && (
               <button
                 type="button"

@@ -164,12 +164,13 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
                 cursor: 'pointer',
                 fontFamily: SF,
                 fontWeight: 700,
-                fontSize: 16,
+                fontSize: 12,
                 color: copied ? C.lime : C.mutedAlt,
+                letterSpacing: '0.6px',
                 transition: 'all 150ms ease',
               }}
             >
-              {copied ? '✓' : '⎘'}
+              {copied ? 'COPIED' : 'COPY'}
             </button>
           </div>
         </div>

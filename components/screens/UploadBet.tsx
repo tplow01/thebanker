@@ -162,7 +162,7 @@ function BasketballMarketPicker({ value, onChange }: { value: TrackableMarket; o
           <div style={{ fontFamily: SF, fontSize: 9, fontWeight: 700, letterSpacing: '0.8px', color: C.mutedAlt, marginBottom: 6 }}>
             {group.label}
           </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          <div style={{ display: group.label === 'MILESTONES' ? 'flex' : 'grid', gridTemplateColumns: group.label === 'SINGLE STATS' ? 'repeat(4, 1fr)' : 'repeat(3, 1fr)', gap: 6 }}>
             {group.markets.map(({ value: mkt, chip }) => {
               const selected = value === mkt
               return (
