@@ -381,7 +381,7 @@ export default function RoomHome({
 
   const handleShare = () => {
     const url = `${window.location.origin}/?code=${room.code}`
-    if (navigator.share) void navigator.share({ title: 'Join my Bank room', url })
+    if (navigator.share) void navigator.share({ title: 'Join my Bank', url })
     else void navigator.clipboard?.writeText(url)
   }
 
