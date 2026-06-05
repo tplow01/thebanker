@@ -79,7 +79,7 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
   const handleShare = () => {
     const url = `${window.location.origin}/?code=${room.code}`
     if (navigator.share) {
-      void navigator.share({ title: 'Join my Banker room', url })
+      void navigator.share({ title: 'Join my Bank room', url })
     } else {
       void navigator.clipboard?.writeText(url)
     }
