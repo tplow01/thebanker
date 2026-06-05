@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import Pregame from '@/components/screens/Pregame'
 import RoomHome from '@/components/screens/RoomHome'
@@ -75,7 +75,9 @@ function MissingMatchScreen({ onGoHome }: { onGoHome: () => void }) {
 
 export default function RoomClient({ initialRoom, initialMembers, initialSlips }: RoomClientProps) {
   const router = useRouter()
-  const [room, setRoom] = useState<Room>(initialRoom)
+  const params = useParams()
+  const urlCode = (params?.code as string | undefined) ?? initialRoom.code
+  const [room, setRoom] = useState<Room>({ ...initialRoom, code: urlCode })
   const [members, setMembers] = useState<Member[]>(initialMembers)
   const [slips, setSlips] = useState<Slip[]>(initialSlips)
   const [view, setView] = useState<'room' | 'upload'>('room')
@@ -193,7 +195,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
               return {
                 ...prev,
                 ...next,
-                code: (next.code as string | undefined) ?? prev.code,
+                code: urlCode,
                 name: (next.name as string | undefined) ?? prev.name,
                 match: next.match ?? prev.match,
               }
