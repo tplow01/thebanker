@@ -6,14 +6,14 @@ Decisions locked 2026-06-03. Work through sprints in order — each is shippable
 
 ## Sprint 1 · Pregame Lobby Restructure
 
-- [ ] Reorder pregame screen: Code card → Match → Pot → Slip CTA → Who's in → Start
-- [ ] Code card: SHARE WITH SQUAD (¾ width, solid lime, left) + ⎘ COPY (¼ width, outline, right)
-- [ ] COPY button: flips to "✓ COPIED" on tap, reverts after 2s
-- [ ] START button: locked/dimmed until host has their own slip in; unlocks to START SESSION →
-- [ ] Host bottom bar (pregame): Chat | + ADD SLIP (outline) | START 🔒
-- [ ] Name prompt fires on first action (join or create) — not on app open
-- [ ] Contextual tooltip on join screen (first time only): "Enter the 6-digit code your host shared"
-- [ ] Contextual tooltip on slip upload (first time only): "Screenshot your betslip from your sportsbook app"
+- [x] Reorder pregame screen: Code card → Match → Pot → Slip CTA → Who's in → Start
+- [x] Code card: SHARE WITH SQUAD (¾ width, solid lime, left) + ⎘ COPY (¼ width, outline, right)
+- [x] COPY button: flips to "✓ COPIED" on tap, reverts after 2s
+- [x] START button: locked/dimmed until host has their own slip in; unlocks to START SESSION →
+- [x] Host bottom bar (pregame): Chat | + ADD SLIP (outline) | START 🔒
+- [x] Name prompt fires on first action (join or create) — not on app open
+- [x] Contextual tooltip on join screen (first time only): "Enter the 6-digit code your host shared"
+- [x] Contextual tooltip on slip upload (first time only): "Screenshot your betslip from your sportsbook app"
 
 ---
 
@@ -66,4 +66,5 @@ Decisions locked 2026-06-03. Work through sprints in order — each is shippable
 - [ ] Sport icon on score card and game cards (⚽ soccer, 🏀 NBA) — no colour changes
 - [ ] "Game Stats" label for basketball rooms (already in code — verify it's consistent everywhere)
 - [ ] Contextual tooltip on going live (first time only)
+- [x] Live player stats in PLAYER STATS tab: box-score rows per player (PTS/REB/AST/3PM/BLK/STL/TO), slip-player highlight with lime/red, member avatar chips
 - [ ] QA full session flow end-to-end: create → join → upload slip → live → settle

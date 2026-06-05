@@ -87,6 +87,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
   const [slipReactions, setSlipReactions] = useState<SlipReaction[]>([])
   const [settleReady, setSettleReady] = useState(false)
   const [showStartLoader, setShowStartLoader] = useState(false)
+  const [livePlayerStats, setLivePlayerStats] = useState<PlayerMatchStats[]>([])
   const prevStatusRef = useRef(initialRoom.status)
   const [chatOpen, setChatOpen] = useState(false)
   const [lastReadAt, setLastReadAt] = useState<Date>(new Date(0))
@@ -386,6 +387,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
         // Auto-resolve tracked legs for ALL slips in the room so busted/hit
         // statuses propagate even when a member is not actively viewing.
         const livePlayers = payload.players ?? []
+        if (livePlayers.length > 0) setLivePlayerStats(livePlayers)
         const isFinal = payload.matchPatch?.time === -1
         const currentSlips = slipsRef.current
         const liveMatch = {
@@ -616,6 +618,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
           onOpenChat={() => setChatOpen(true)}
           slipReactions={slipReactions}
           onToggleSlipReaction={handleToggleSlipReaction}
+          livePlayerStats={livePlayerStats}
         />
         {toastMessage && (
           <ChatToast

@@ -7,6 +7,9 @@ import LiveGameCard from '@/components/ui/LiveGameCard'
 import MatchStatsSheet from '@/components/ui/MatchStatsSheet'
 import GroupChat from '@/components/chat/GroupChat'
 import { calcMultiplier, calcStatus } from '@/lib/helpers'
+import { memberColor } from '@/lib/tokens'
+import { findPlayerMatchStats } from '@/lib/thestatsapi'
+import type { PlayerMatchStats } from '@/lib/thestatsapi'
 import type { Room, Member, Slip, Leg, SlipReaction } from '@/types'
 import type { ChatDrawerProps } from '@/components/chat/ChatDrawer'
 
@@ -39,6 +42,7 @@ interface RoomHomeProps {
   onOpenChat: () => void
   slipReactions: SlipReaction[]
   onToggleSlipReaction: (slipId: string, emoji: string) => Promise<void>
+  livePlayerStats?: PlayerMatchStats[]
 }
 
 function TrackingProgress({ leg }: { leg: Leg }) {
@@ -173,10 +177,57 @@ function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onTogg
   )
 }
 
-function PlayerStatsView({ slips, members }: { slips: Slip[]; members: Member[] }) {
+const NBA_STAT_COLS: { key: keyof PlayerMatchStats; label: string }[] = [
+  { key: 'points', label: 'PTS' },
+  { key: 'rebounds', label: 'REB' },
+  { key: 'assists', label: 'AST' },
+  { key: 'threes', label: '3PM' },
+  { key: 'blocks', label: 'BLK' },
+  { key: 'steals', label: 'STL' },
+  { key: 'turnovers', label: 'TO' },
+]
+
+// Markets that map to a single NBA stat column for highlight purposes
+const MARKET_TO_COL: Partial<Record<string, keyof PlayerMatchStats>> = {
+  points: 'points',
+  rebounds: 'rebounds',
+  assists: 'assists',
+  threes: 'threes',
+  blocks: 'blocks',
+  steals: 'steals',
+  turnovers: 'turnovers',
+}
+
+function PlayerStatsView({ slips, members, players }: { slips: Slip[]; members: Member[]; players: PlayerMatchStats[] }) {
   const membersById = new Map(members.map(m => [m.id, m]))
-  const trackedSlips = slips.filter(s => s.legs.some(l => l.tracking))
-  if (trackedSlips.length === 0) {
+
+  // Build player → { liveStats, legs: [{ market, target, overUnder, hit, member }] }
+  type LegSlot = { market: string; target: number; overUnder?: string; hit?: boolean; current?: number | null; member: Member }
+  type PlayerSlot = { liveStats: PlayerMatchStats | null; legs: LegSlot[] }
+  const playerMap = new Map<string, PlayerSlot>()
+
+  for (const slip of slips) {
+    const member = membersById.get(slip.member_id)
+    if (!member) continue
+    for (const leg of slip.legs) {
+      const t = leg.tracking
+      if (!t?.playerName) continue
+      const key = t.playerName.toLowerCase()
+      if (!playerMap.has(key)) {
+        playerMap.set(key, { liveStats: findPlayerMatchStats(players, t.playerName), legs: [] })
+      }
+      playerMap.get(key)!.legs.push({
+        market: t.market,
+        target: t.target,
+        overUnder: t.overUnder,
+        hit: t.hit,
+        current: t.current,
+        member,
+      })
+    }
+  }
+
+  if (playerMap.size === 0) {
     return (
       <div style={{ padding: '32px 24px', textAlign: 'center' }}>
         <div style={{ fontFamily: SF, fontSize: 28, marginBottom: 8 }}>📊</div>
@@ -185,22 +236,81 @@ function PlayerStatsView({ slips, members }: { slips: Slip[]; members: Member[] 
       </div>
     )
   }
+
   return (
-    <div style={{ padding: '12px 24px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-      {trackedSlips.map(slip => {
-        const member = membersById.get(slip.member_id)
-        const trackedLegs = slip.legs.filter(l => l.tracking)
+    <div style={{ padding: '12px 24px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+      {Array.from(playerMap.entries()).map(([, slot]) => {
+        const { liveStats, legs } = slot
+        const displayName = liveStats?.name ?? legs[0]?.member?.name ?? 'Player'
+        const playerName = liveStats?.name ?? legs[0]?.member?.name ?? ''
+
+        // Row border: lime if all legs hitting, red if any missing, neutral if pending
+        const allHit = legs.length > 0 && legs.every(l => l.hit === true)
+        const anyMiss = legs.some(l => l.hit === false)
+        const borderColor = allHit ? C.lime : anyMiss ? C.red : C.borderAccent
+
+        // Collect unique members for avatar chips
+        const membersSeen = new Map<string, Member>()
+        for (const l of legs) membersSeen.set(l.member.id, l.member)
+
+        // Which stat columns are highlighted (from any leg on this player)
+        const highlightedCols = new Map<keyof PlayerMatchStats, 'hit' | 'miss' | 'pending'>()
+        for (const l of legs) {
+          const col = MARKET_TO_COL[l.market]
+          if (col) {
+            const state = l.hit === true ? 'hit' : l.hit === false ? 'miss' : 'pending'
+            // Prefer hit > pending > miss in priority
+            const existing = highlightedCols.get(col)
+            if (!existing || (state === 'hit') || (state === 'pending' && existing === 'miss')) {
+              highlightedCols.set(col, state)
+            }
+          }
+        }
+
         return (
-          <div key={slip.id} style={{ background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: 12 }}>
-            <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: C.white, marginBottom: 8 }}>{member?.name ?? 'Unknown'}</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {trackedLegs.map((leg, i) => (
-                <div key={i}>
-                  <div style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt, marginBottom: 4 }}>{leg.text}</div>
-                  <TrackingProgress leg={leg} />
-                </div>
-              ))}
+          <div key={playerName} style={{ background: C.surface2, border: `1px solid ${borderColor}`, borderRadius: 4, padding: 12, transition: 'border-color 0.3s ease' }}>
+            {/* Header: name + member chips */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+              <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 15, color: C.white, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {displayName}
+              </span>
+              <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
+                {Array.from(membersSeen.values()).map(m => (
+                  <div key={m.id} style={{ width: 22, height: 22, borderRadius: '50%', background: memberColor(m.id), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, color: '#000' }}>{m.name.charAt(0).toUpperCase()}</span>
+                  </div>
+                ))}
+              </div>
             </div>
+
+            {/* Stat columns or shimmer */}
+            {liveStats ? (
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {NBA_STAT_COLS.map(({ key, label }) => {
+                  const val = liveStats[key]
+                  if (val === undefined || val === null) return null
+                  const highlight = highlightedCols.get(key)
+                  const bg = highlight === 'hit' ? 'rgba(195,244,0,0.15)' : highlight === 'miss' ? 'rgba(255,80,80,0.15)' : C.card
+                  const textColor = highlight === 'hit' ? C.lime : highlight === 'miss' ? C.red : C.mutedAlt
+                  const valColor = highlight === 'hit' ? C.lime : highlight === 'miss' ? C.red : C.white
+                  return (
+                    <div key={key} style={{ background: bg, border: `1px solid ${highlight === 'hit' ? C.lime : highlight === 'miss' ? C.red : C.borderAccent}`, borderRadius: 4, padding: '5px 8px', minWidth: 36, textAlign: 'center', transition: 'background 0.3s ease' }}>
+                      <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: valColor }}>{val}</div>
+                      <div style={{ fontFamily: SF, fontSize: 9, letterSpacing: '0.5px', color: textColor, textTransform: 'uppercase', marginTop: 1 }}>{label}</div>
+                    </div>
+                  )
+                })}
+              </div>
+            ) : (
+              <div style={{ display: 'flex', gap: 6 }}>
+                {NBA_STAT_COLS.map(({ label }) => (
+                  <div key={label} style={{ background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '5px 8px', minWidth: 36, textAlign: 'center' }}>
+                    <div style={{ height: 14, background: C.borderAccent, borderRadius: 2, marginBottom: 3, animation: 'pulse 1.5s ease-in-out infinite' }} />
+                    <div style={{ fontFamily: SF, fontSize: 9, letterSpacing: '0.5px', color: C.mutedAlt, textTransform: 'uppercase' }}>{label}</div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )
       })}
@@ -213,6 +323,7 @@ export default function RoomHome({
   onAddSlip, onSettle, onLegToggle, onLeave,
   settling, chatProps, chatUnreadCount,
   slipReactions, onToggleSlipReaction,
+  livePlayerStats = [],
 }: RoomHomeProps) {
   const { match } = room
   const [activeTab, setActiveTab] = useState<ActiveTab>('slips')
@@ -378,7 +489,7 @@ export default function RoomHome({
                 <MatchStatsSheet match={match} open inline onClose={() => setActiveTab('slips')} />
               </div>
             ) : (
-              <PlayerStatsView slips={slips} members={members} />
+              <PlayerStatsView slips={slips} members={members} players={livePlayerStats} />
             )}
           </div>
         )}
