@@ -511,7 +511,11 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const normalizedFinalOdds = finalOdds.trim() ? normalizeOddsInput(finalOdds) : ''
   const finalOddsMultiplier = normalizedFinalOdds ? oddsToMultiplier(normalizedFinalOdds) : null
-  const mult = finalOddsMultiplier ?? calcMultiplier(legs)
+  const wagerNum = parseFloat(wager)
+  const payoutMult = parsed?.potentialPayout && Number.isFinite(wagerNum) && wagerNum > 0
+    ? parsed.potentialPayout / wagerNum
+    : null
+  const mult = finalOddsMultiplier ?? payoutMult ?? calcMultiplier(legs)
   const needsReviewCount = legs.filter(leg => leg.needsReview).length
   const canSubmit = legs.length > 0
   const rosterPlayers = match.players ?? []
@@ -586,6 +590,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
       setParsed(result as ParsedSlip)
       setLegs(result.legs as Leg[])
       if (result.wager) setWager(String(result.wager))
+      if (result.totalOdds && !result.potentialPayout) setFinalOdds(result.totalOdds)
       setPhase('review')
     } catch (err) {
       const details = err instanceof Error ? err.message : ''

@@ -263,6 +263,14 @@ const EXTRACT_BETSLIP_TOOL: Anthropic.Tool = {
         enum: ['american', 'fractional', 'decimal', 'none'],
         description: 'Format used for odds throughout the slip.',
       },
+      parlay_odds: {
+        type: ['string', 'null'],
+        description: 'Total/parlay odds for the whole slip as shown (e.g. "+610", "7.10", "22/1"). Null if not visible.',
+      },
+      potential_payout: {
+        type: ['number', 'null'],
+        description: 'Total potential payout/winnings shown on the slip as a number (e.g. 71.00). Null if not visible.',
+      },
       legs: {
         type: 'array',
         description: 'One entry per visible bet leg.',
@@ -326,6 +334,8 @@ interface ClaudeExtractedSlip {
   sportsbook: string
   betType: 'parlay' | 'single' | 'teaser' | 'round robin' | 'unknown'
   wager?: number | null
+  parlay_odds?: string | null
+  potential_payout?: number | null
   oddsFormat: 'american' | 'fractional' | 'decimal' | 'none'
   legs: Array<{
     text: string
@@ -530,8 +540,8 @@ export async function parseSlipWithClaude(
     betType: extracted.betType === 'unknown' ? 'parlay' : extracted.betType,
     wager: extracted.wager ?? null,
     legs: legs.map(leg => ({ ...leg, lockedAt })),
-    totalOdds: null,
-    potentialPayout: null,
+    totalOdds: extracted.parlay_odds ?? null,
+    potentialPayout: extracted.potential_payout ?? null,
     ocrProvider: model === 'claude-sonnet-4-6' ? 'claude-sonnet' : 'claude-haiku',
     diagnostics: {
       reason: 'Parsed via Claude Vision',

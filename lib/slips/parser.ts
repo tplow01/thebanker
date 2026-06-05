@@ -249,6 +249,30 @@ function detectBetType(text: string): 'parlay' | 'single' | 'teaser' | 'round ro
   return 'single'
 }
 
+function detectTotalOdds(text: string): string | null {
+  const lines = text.split('\n').map(compactText).filter(Boolean)
+  for (const line of lines) {
+    const lowered = line.toLowerCase()
+    if (!/(total odds|parlay odds|combined odds|total payout odds)/.test(lowered)) continue
+    const match = line.match(/([+-]\d{2,6}|\d+\.\d+|\d+\/\d+)/)
+    if (match) return match[1]
+  }
+  return null
+}
+
+function detectPotentialPayout(text: string): number | null {
+  const lines = text.split('\n').map(compactText).filter(Boolean)
+  for (const line of lines) {
+    const lowered = line.toLowerCase()
+    if (!/(potential payout|total payout|estimated payout|to win|potential winnings|potential return|max payout|total return|win amount|payout amount)/.test(lowered)) continue
+    const match = line.match(/[$£€]?\s*([0-9]+(?:[.,][0-9]{1,2})?)/)
+    if (!match) continue
+    const parsed = Number.parseFloat(match[1].replace(',', '.'))
+    if (Number.isFinite(parsed) && parsed > 0) return parsed
+  }
+  return null
+}
+
 function detectWager(text: string): number | null {
   const lines = text.split('\n').map(compactText).filter(Boolean)
   for (const line of lines) {
@@ -869,8 +893,8 @@ export function parseSlipFromOcrText(ocrText: string, match?: Match, options?: S
     betType: detectBetType(ocrText),
     wager: detectWager(ocrText),
     legs,
-    totalOdds: null,
-    potentialPayout: null,
+    totalOdds: detectTotalOdds(ocrText),
+    potentialPayout: detectPotentialPayout(ocrText),
     diagnostics: {
       reason: legs.length > 0 ? 'Parsed slip with OCR-space deterministic parser.' : 'No candidate leg lines passed parser checks.',
       confidence,
