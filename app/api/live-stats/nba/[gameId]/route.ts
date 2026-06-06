@@ -33,6 +33,17 @@ function statPair(homeTeam: ESPNTeamEntry | undefined, awayTeam: ESPNTeamEntry |
   return `${getStat(homeTeam, name)} - ${getStat(awayTeam, name)}`
 }
 
+// ESPN returns combined stats like "46-81" (made-attempted). Extract just the made count.
+function getMade(team: ESPNTeamEntry | undefined, name: string): string {
+  const raw = team?.statistics?.find(s => s.name === name)?.displayValue
+  if (!raw) return '—'
+  return raw.split('-')[0] ?? raw
+}
+
+function madePair(homeTeam: ESPNTeamEntry | undefined, awayTeam: ESPNTeamEntry | undefined, name: string): string {
+  return `${getMade(homeTeam, name)} - ${getMade(awayTeam, name)}`
+}
+
 export async function GET(_request: Request, context: RouteContext) {
   const { gameId } = await context.params
   if (!gameId) return Response.json({ error: 'Missing game ID' }, { status: 400 })
@@ -64,10 +75,10 @@ export async function GET(_request: Request, context: RouteContext) {
     const awayTeam = teams.find(t => t.homeAway === 'away')
 
     const matchStats: [string, string][] = [
-      ['FGM',  statPair(homeTeam, awayTeam, 'fieldGoalsMade')],
+      ['FGM',  madePair(homeTeam, awayTeam, 'fieldGoalsMade-fieldGoalsAttempted')],
       ['FG%',  statPair(homeTeam, awayTeam, 'fieldGoalPct')],
-      ['3PM',  statPair(homeTeam, awayTeam, 'threePointFieldGoalsMade')],
-      ['REB',  statPair(homeTeam, awayTeam, 'rebounds')],
+      ['3PM',  madePair(homeTeam, awayTeam, 'threePointFieldGoalsMade-threePointFieldGoalsAttempted')],
+      ['REB',  statPair(homeTeam, awayTeam, 'totalRebounds')],
       ['AST',  statPair(homeTeam, awayTeam, 'assists')],
       ['TO',   statPair(homeTeam, awayTeam, 'turnovers')],
       ['BLK',  statPair(homeTeam, awayTeam, 'blocks')],
