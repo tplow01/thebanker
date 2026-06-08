@@ -179,6 +179,23 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
       .then(({ data }) => { if (data) setSlipReactions(data as SlipReaction[]) })
   }, [myMemberId, room.id])
 
+  // Refetch live state — called on reconnect and tab visibility restore to catch
+  // any events missed while the channel was disconnected.
+  const refetchLiveState = useCallback(() => {
+    const supabase = createClient()
+    supabase.from('slips').select('*').eq('room_id', room.id)
+      .then(({ data }) => { if (data) setSlips(data as Slip[]) })
+    supabase.from('slip_reactions').select('*').eq('room_id', room.id)
+      .then(({ data }) => { if (data) setSlipReactions(data as SlipReaction[]) })
+  }, [room.id])
+
+  // Re-fetch when the user returns to the tab/app after being away
+  useEffect(() => {
+    const onVisible = () => { if (document.visibilityState === 'visible') refetchLiveState() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [refetchLiveState])
+
   // Realtime subscriptions
   useEffect(() => {
     const supabase = createClient()
@@ -236,7 +253,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
             if (prev.find(m => m.id === msg.id)) return prev
             return [...prev, msg]
           })
-          if (!chatOpenRef.current) {
+          if (!chatOpenRef.current && !msg.is_activity) {
             const myMemberEntry = membersRef.current.find(m => m.user_id === myUserIdRef.current)
             const isForMe = msg.recipient_member_id === null || msg.recipient_member_id === myMemberEntry?.id
             if (myMemberEntry && myMemberEntry.id !== msg.sender_member_id && isForMe) {
@@ -285,11 +302,12 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
       .subscribe((status, err) => {
         if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
           console.error('[realtime] channel error:', status, err)
+          refetchLiveState()
         }
       })
 
     return () => { supabase.removeChannel(channel) }
-  }, [room.id])
+  }, [room.id, refetchLiveState])
 
   // Poll lineups in pregame until players are confirmed — lineups drop ~1h before KO
   useEffect(() => {
@@ -451,6 +469,16 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
     setStarting(false)
   }, [room.id])
 
+  const handleLeave = useCallback(() => {
+    const myMember = membersRef.current.find(m => m.user_id === myUserIdRef.current)
+    if (myMember) {
+      localStorage.setItem('banker_left_room', myMember.room_id)
+      const supabase = createClient()
+      supabase.from('members').delete().eq('id', myMember.id)
+    }
+    router.push('/')
+  }, [router])
+
   const handleSettle = useCallback(async () => {
     setSettling(true)
     const supabase = createClient()
@@ -458,7 +486,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
     setSettling(false)
   }, [room.id])
 
-  const handleSlipSubmit = useCallback(async (slip: { legs: Leg[]; wager: number; notes: string; sportsbook?: string }) => {
+  const handleSlipSubmit = useCallback(async (slip: { legs: Leg[]; wager: number; notes: string; mult: number; sportsbook?: string }) => {
     const supabase = createClient()
     const myMember = membersRef.current.find(m => m.user_id === myUserIdRef.current)
     if (!myMember) throw new Error('You must be in the room before submitting a slip.')
@@ -467,7 +495,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
     if (existing) {
       const { error } = await supabase
         .from('slips')
-        .update({ legs: slip.legs, wager: slip.wager, notes: slip.notes, sportsbook: slip.sportsbook ?? null, updated_at: new Date().toISOString() })
+        .update({ legs: slip.legs, wager: slip.wager, notes: slip.notes, mult: slip.mult, sportsbook: slip.sportsbook ?? null, updated_at: new Date().toISOString() })
         .eq('id', existing.id)
       if (error) throw new Error(`Failed to update slip: ${error.message}`)
     } else {
@@ -477,6 +505,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
         legs: slip.legs,
         wager: slip.wager,
         notes: slip.notes,
+        mult: slip.mult,
         sportsbook: slip.sportsbook ?? null,
       })
       if (error) throw new Error(`Failed to save slip: ${error.message}`)
@@ -498,22 +527,38 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
       .eq('id', slipId)
   }, [slips])
 
-  async function handleSendMessage(content: string, recipientMemberId?: string) {
+  async function handleSendMessage(content: string, recipientMemberId?: string, isActivity?: boolean) {
     if (!myMemberId) {
       console.error('[handleSendMessage] myMemberId is empty — user not in members list')
       throw new Error('You are not registered as a member of this room. Try refreshing.')
     }
     const supabase = createClient()
-    const { error } = await supabase.from('messages').insert({
+    // Optimistic update — insert a temporary message so the sender sees it immediately
+    const tempId = `optimistic-${Date.now()}`
+    const optimistic: Message = {
+      id: tempId,
       room_id: room.id,
       sender_member_id: myMemberId,
       recipient_member_id: recipientMemberId ?? null,
       content,
-    })
+      is_activity: isActivity ?? false,
+      created_at: new Date().toISOString(),
+    }
+    setMessages(prev => [...prev, optimistic])
+    const { data, error } = await supabase.from('messages').insert({
+      room_id: room.id,
+      sender_member_id: myMemberId,
+      recipient_member_id: recipientMemberId ?? null,
+      content,
+      is_activity: isActivity ?? false,
+    }).select().single()
     if (error) {
+      setMessages(prev => prev.filter(m => m.id !== tempId))
       console.error('[handleSendMessage] Supabase error:', error)
       throw new Error(error.message)
     }
+    // Replace optimistic entry with the real DB row
+    if (data) setMessages(prev => prev.map(m => m.id === tempId ? data as Message : m))
   }
 
   async function handleToggleReaction(messageId: string, emoji: string) {
@@ -521,34 +566,48 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
     const supabase = createClient()
     const existing = reactions.find(r => r.message_id === messageId && r.member_id === myMemberId && r.emoji === emoji)
     if (existing) {
+      setReactions(prev => prev.filter(r => r.id !== existing.id))
       const { error } = await supabase.from('message_reactions').delete().eq('id', existing.id)
-      if (error) throw new Error(error.message)
+      if (error) { setReactions(prev => [...prev, existing]); throw new Error(error.message) }
     } else {
-      const { error } = await supabase.from('message_reactions').insert({
-        message_id: messageId,
-        room_id: room.id,
-        member_id: myMemberId,
-        emoji,
-      })
-      if (error) throw new Error(error.message)
+      const tempId = `optimistic-${Date.now()}`
+      const optimistic: MessageReaction = { id: tempId, message_id: messageId, room_id: room.id, member_id: myMemberId, emoji, created_at: new Date().toISOString() }
+      setReactions(prev => [...prev, optimistic])
+      const { data, error } = await supabase.from('message_reactions').insert({ message_id: messageId, room_id: room.id, member_id: myMemberId, emoji }).select().single()
+      if (error) { setReactions(prev => prev.filter(r => r.id !== tempId)); throw new Error(error.message) }
+      if (data) setReactions(prev => prev.map(r => r.id === tempId ? data as MessageReaction : r))
     }
   }
 
   async function handleToggleSlipReaction(slipId: string, emoji: string) {
     if (!myMemberId) return
     const supabase = createClient()
-    const existing = slipReactions.find(r => r.slip_id === slipId && r.member_id === myMemberId && r.emoji === emoji)
-    if (existing) {
-      const { error } = await supabase.from('slip_reactions').delete().eq('id', existing.id)
-      if (error) throw new Error(error.message)
-    } else {
-      const { error } = await supabase.from('slip_reactions').insert({
-        slip_id: slipId,
-        room_id: room.id,
-        member_id: myMemberId,
-        emoji,
-      })
-      if (error) throw new Error(error.message)
+    // Find any existing reaction by this member on this slip (any emoji)
+    const existingAny = slipReactions.find(r => r.slip_id === slipId && r.member_id === myMemberId)
+    const isSameEmoji = existingAny?.emoji === emoji
+
+    if (existingAny) {
+      // Optimistically remove the old reaction
+      setSlipReactions(prev => prev.filter(r => r.id !== existingAny.id))
+      const { error } = await supabase.from('slip_reactions').delete().eq('id', existingAny.id)
+      if (error) { setSlipReactions(prev => [...prev, existingAny]); throw new Error(error.message) }
+    }
+
+    // If same emoji was tapped, we're done (toggle off)
+    if (isSameEmoji) return
+
+    // Different emoji (or no prior reaction) — insert the new one
+    const tempId = `optimistic-${Date.now()}`
+    const optimistic: SlipReaction = { id: tempId, slip_id: slipId, room_id: room.id, member_id: myMemberId, emoji, created_at: new Date().toISOString() }
+    setSlipReactions(prev => [...prev, optimistic])
+    const { data, error } = await supabase.from('slip_reactions').insert({ slip_id: slipId, room_id: room.id, member_id: myMemberId, emoji }).select().single()
+    if (error) { setSlipReactions(prev => prev.filter(r => r.id !== tempId)); throw new Error(error.message) }
+    if (data) setSlipReactions(prev => prev.map(r => r.id === tempId ? data as SlipReaction : r))
+    // Post activity event to chat so everyone sees the reaction
+    const slipOwner = slipsRef.current.find(s => s.id === slipId)
+    const ownerMember = slipOwner ? membersRef.current.find(m => m.id === slipOwner.member_id) : null
+    if (ownerMember) {
+      await handleSendMessage(`reacted ${emoji} to ${ownerMember.name}'s slip`, undefined, true)
     }
   }
 
@@ -583,7 +642,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
           members={members}
           myUserId={myUserId}
           onStartSession={handleStartSession}
-          onCancel={() => router.push('/')}
+          onCancel={handleLeave}
           onAddSlip={() => setView('upload')}
           starting={starting}
           chatProps={chatProps}
@@ -615,7 +674,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
           onAddSlip={() => setView('upload')}
           onSettle={handleSettle}
           onLegToggle={handleLegToggle}
-          onLeave={() => router.push('/')}
+          onLeave={handleLeave}
           settling={settling}
           chatProps={chatProps}
           chatUnreadCount={chatUnreadCount}

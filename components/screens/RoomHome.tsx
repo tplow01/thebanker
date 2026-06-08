@@ -1,17 +1,18 @@
 'use client'
 
-import { useState, useRef } from 'react'
+import { useState, useRef, useCallback } from 'react'
 import { C, SF } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
 import LiveGameCard from '@/components/ui/LiveGameCard'
 import MatchStatsSheet from '@/components/ui/MatchStatsSheet'
 import GroupChat from '@/components/chat/GroupChat'
-import { calcMultiplier, calcStatus } from '@/lib/helpers'
+import { calcMultiplier, calcStatus, formatMult } from '@/lib/helpers'
 import { memberColor } from '@/lib/tokens'
 import { findPlayerMatchStats } from '@/lib/thestatsapi'
 import type { PlayerMatchStats } from '@/lib/thestatsapi'
 import type { Room, Member, Slip, Leg, SlipReaction } from '@/types'
 import type { ChatDrawerProps } from '@/components/chat/ChatDrawer'
+import ReactionPicker from '@/components/chat/ReactionPicker'
 
 type ActiveTab = 'slips' | 'stats' | 'chat'
 type StatsView = 'game' | 'player'
@@ -103,6 +104,7 @@ interface LeaderboardCardProps {
 
 function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onToggleSlipReaction }: LeaderboardCardProps) {
   const isBusted = entry.status === 'busted'
+  const [pickerOpen, setPickerOpen] = useState(false)
   const groups: Record<string, string[]> = {}
   for (const r of slipReactions.filter(r => r.slip_id === entry.slip.id)) {
     if (!groups[r.emoji]) groups[r.emoji] = []
@@ -131,13 +133,24 @@ function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onTogg
         {entry.rank === 1 && !isBusted && (
           <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 9, color: C.limeDarker, background: C.lime, borderRadius: 2, padding: '2px 5px', letterSpacing: '0.8px', flexShrink: 0 }}>LEADER</span>
         )}
-        <div style={{ display: 'flex', gap: 3, flexShrink: 0 }}>
-          {entry.slip.legs.map((l, i) => (
+        {(() => {
+          const legs = entry.slip.legs
+          const Dash = (l: typeof legs[0], i: number) => (
             <div key={i} style={{ width: 20, height: 7, borderRadius: 2, background: l.status === 'hit' ? C.lime : l.status === 'miss' ? C.red : C.card, border: l.status === 'pending' ? `1px solid ${C.borderAccent}` : 'none' }} />
-          ))}
-        </div>
+          )
+          if (legs.length <= 9) {
+            return <div style={{ display: 'flex', gap: 3, flexShrink: 0 }}>{legs.map(Dash)}</div>
+          }
+          const half = Math.ceil(legs.length / 2)
+          return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 3, flexShrink: 1 }}>
+              <div style={{ display: 'flex', gap: 3 }}>{legs.slice(0, half).map(Dash)}</div>
+              <div style={{ display: 'flex', gap: 3 }}>{legs.slice(half).map(Dash)}</div>
+            </div>
+          )
+        })()}
         <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 17, color: isBusted ? C.mutedAlt : entry.isMe ? C.lime : C.white, flexShrink: 0, minWidth: 44, textAlign: 'right' }}>
-          {isBusted ? 'Bust' : `x${entry.mult.toFixed(2)}`}
+          {isBusted ? 'Bust' : formatMult(entry.mult)}
         </span>
       </div>
 
@@ -160,19 +173,31 @@ function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onTogg
         </div>
       )}
 
-      {Object.keys(groups).length > 0 && (
-        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 10 }}>
-          {Object.entries(groups).map(([emoji, memberIds]) => {
-            const mine = memberIds.includes(myMemberId)
-            return (
-              <button key={emoji} type="button" onClick={() => onToggleSlipReaction(entry.slip.id, emoji)}
-                style={{ background: mine ? C.limeDarker : C.surface2, border: `1px solid ${mine ? C.lime : C.border}`, borderRadius: 4, padding: '2px 6px', cursor: 'pointer', fontFamily: SF, fontSize: 11, color: C.text, display: 'flex', alignItems: 'center', gap: 3, transition: 'border-color 120ms' }}>
-                {emoji} <span style={{ color: mine ? C.lime : C.muted }}>{memberIds.length}</span>
-              </button>
-            )
-          })}
-        </div>
-      )}
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 10, position: 'relative' }}>
+        {Object.entries(groups).map(([emoji, memberIds]) => {
+          const mine = memberIds.includes(myMemberId)
+          return (
+            <button key={emoji} type="button" onClick={() => onToggleSlipReaction(entry.slip.id, emoji)}
+              style={{ background: mine ? C.limeDarker : C.surface2, border: `1px solid ${mine ? C.lime : C.border}`, borderRadius: 4, padding: '2px 6px', cursor: 'pointer', fontFamily: SF, fontSize: 11, color: C.text, display: 'flex', alignItems: 'center', gap: 3, transition: 'border-color 120ms' }}>
+              {emoji} <span style={{ color: mine ? C.lime : C.muted }}>{memberIds.length}</span>
+            </button>
+          )
+        })}
+        {!entry.isMe && (
+          <div style={{ position: 'relative' }}>
+            <button type="button" onClick={() => setPickerOpen(v => !v)}
+              style={{ background: C.surface2, border: `1px solid ${C.border}`, borderRadius: 4, padding: '2px 7px', cursor: 'pointer', fontFamily: SF, fontSize: 13, color: C.mutedAlt, lineHeight: 1.4, transition: 'border-color 120ms' }}>
+              +
+            </button>
+            {pickerOpen && (
+              <ReactionPicker
+                onPick={emoji => { onToggleSlipReaction(entry.slip.id, emoji); setPickerOpen(false) }}
+                onDismiss={() => setPickerOpen(false)}
+              />
+            )}
+          </div>
+        )}
+      </div>
     </div>
   )
 }
@@ -268,49 +293,54 @@ function PlayerStatsView({ slips, members, players }: { slips: Slip[]; members: 
         }
 
         return (
-          <div key={playerName} style={{ background: C.surface2, border: `1px solid ${borderColor}`, borderRadius: 4, padding: 12, transition: 'border-color 0.3s ease' }}>
-            {/* Header: name + member chips */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-              <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 15, color: C.white, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <div key={playerName} style={{ position: 'relative', background: C.surface2, border: `1px solid ${borderColor}`, borderRadius: 4, padding: 14, transition: 'border-color 0.3s ease' }}>
+            {/* Left accent bar matching slip card style */}
+            <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, borderRadius: '4px 0 0 4px', background: allHit ? C.lime : anyMiss ? C.red : 'transparent' }} />
+
+            {/* Header: player name left, member chips right */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, paddingLeft: 4 }}>
+              <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 17, color: C.white, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {displayName}
               </span>
               <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
                 {Array.from(membersSeen.values()).map(m => (
-                  <div key={m.id} style={{ width: 22, height: 22, borderRadius: '50%', background: memberColor(m.id), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, color: '#000' }}>{m.name.charAt(0).toUpperCase()}</span>
+                  <div key={m.id} title={m.name} style={{ width: 24, height: 24, borderRadius: '50%', background: memberColor(m.id), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 11, color: '#000' }}>{m.name.charAt(0).toUpperCase()}</span>
                   </div>
                 ))}
               </div>
             </div>
 
             {/* Stat columns or shimmer */}
-            {liveStats ? (
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                {NBA_STAT_COLS.map(({ key, label }) => {
-                  const val = liveStats[key]
-                  if (val === undefined || val === null) return null
-                  const highlight = highlightedCols.get(key)
-                  const bg = highlight === 'hit' ? 'rgba(195,244,0,0.15)' : highlight === 'miss' ? 'rgba(255,80,80,0.15)' : C.card
-                  const textColor = highlight === 'hit' ? C.lime : highlight === 'miss' ? C.red : C.mutedAlt
-                  const valColor = highlight === 'hit' ? C.lime : highlight === 'miss' ? C.red : C.white
-                  return (
-                    <div key={key} style={{ background: bg, border: `1px solid ${highlight === 'hit' ? C.lime : highlight === 'miss' ? C.red : C.borderAccent}`, borderRadius: 4, padding: '5px 8px', minWidth: 36, textAlign: 'center', transition: 'background 0.3s ease' }}>
-                      <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: valColor }}>{val}</div>
-                      <div style={{ fontFamily: SF, fontSize: 9, letterSpacing: '0.5px', color: textColor, textTransform: 'uppercase', marginTop: 1 }}>{label}</div>
+            <div style={{ background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '8px 10px' }}>
+              {liveStats ? (
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {NBA_STAT_COLS.map(({ key, label }) => {
+                    const val = liveStats[key]
+                    if (val === undefined || val === null) return null
+                    const highlight = highlightedCols.get(key)
+                    const bg = highlight === 'hit' ? 'rgba(195,244,0,0.12)' : highlight === 'miss' ? 'rgba(255,80,80,0.12)' : 'transparent'
+                    const textColor = highlight === 'hit' ? C.lime : highlight === 'miss' ? C.red : C.mutedAlt
+                    const valColor = highlight === 'hit' ? C.lime : highlight === 'miss' ? C.red : C.white
+                    return (
+                      <div key={key} style={{ background: bg, border: `1px solid ${highlight === 'hit' ? C.lime : highlight === 'miss' ? C.red : C.borderAccent}`, borderRadius: 4, padding: '5px 8px', minWidth: 36, textAlign: 'center', transition: 'background 0.3s ease' }}>
+                        <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: valColor }}>{val}</div>
+                        <div style={{ fontFamily: SF, fontSize: 9, letterSpacing: '0.5px', color: textColor, textTransform: 'uppercase', marginTop: 1 }}>{label}</div>
+                      </div>
+                    )
+                  })}
+                </div>
+              ) : (
+                <div style={{ display: 'flex', gap: 6 }}>
+                  {NBA_STAT_COLS.map(({ label }) => (
+                    <div key={label} style={{ background: 'transparent', border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '5px 8px', minWidth: 36, textAlign: 'center' }}>
+                      <div style={{ height: 14, background: C.borderAccent, borderRadius: 2, marginBottom: 3, animation: 'pulse 1.5s ease-in-out infinite' }} />
+                      <div style={{ fontFamily: SF, fontSize: 9, letterSpacing: '0.5px', color: C.mutedAlt, textTransform: 'uppercase' }}>{label}</div>
                     </div>
-                  )
-                })}
-              </div>
-            ) : (
-              <div style={{ display: 'flex', gap: 6 }}>
-                {NBA_STAT_COLS.map(({ label }) => (
-                  <div key={label} style={{ background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '5px 8px', minWidth: 36, textAlign: 'center' }}>
-                    <div style={{ height: 14, background: C.borderAccent, borderRadius: 2, marginBottom: 3, animation: 'pulse 1.5s ease-in-out infinite' }} />
-                    <div style={{ fontFamily: SF, fontSize: 9, letterSpacing: '0.5px', color: C.mutedAlt, textTransform: 'uppercase' }}>{label}</div>
-                  </div>
-                ))}
-              </div>
-            )}
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )
       })}
@@ -359,7 +389,7 @@ export default function RoomHome({
     .reduce<Omit<LeaderboardEntry, 'rank'>[]>((acc, m) => {
       const slip = slips.find(s => s.member_id === m.id)
       if (!slip) return acc
-      const mult = calcMultiplier(slip.legs)
+      const mult = slip.mult ?? calcMultiplier(slip.legs)
       const status = calcStatus(slip.legs)
       acc.push({ member: m, slip, mult, status, potential: slip.wager * mult, isMe: m.user_id === myUserId })
       return acc
@@ -611,7 +641,7 @@ export default function RoomHome({
                 })}
               </div>
               <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 13, color: C.lime, marginTop: 12 }}>
-                x{mySlipEntry.mult.toFixed(2)} · ${mySlipEntry.slip.wager.toFixed(2)} → +${(mySlipEntry.slip.wager * mySlipEntry.mult).toFixed(2)} if hits
+                {formatMult(mySlipEntry.mult)} · ${mySlipEntry.slip.wager.toFixed(2)} → +${(mySlipEntry.slip.wager * mySlipEntry.mult).toFixed(2)} if hits
               </div>
             </div>
           </div>
