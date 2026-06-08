@@ -109,6 +109,7 @@ export interface Slip {
   notes: string
   sportsbook: string | null
   legs: Leg[]
+  mult: number | null
   created_at: string
   updated_at: string
 }
@@ -190,6 +191,7 @@ export interface Message {
   sender_member_id: string
   recipient_member_id: string | null
   content: string
+  is_activity: boolean
   created_at: string
 }
 

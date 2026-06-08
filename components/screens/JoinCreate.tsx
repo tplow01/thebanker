@@ -164,19 +164,22 @@ export default function JoinCreate({ defaultName, initialCode, onJoin, onCreate 
 
         <button
           type="button"
-          onClick={() => onCreate(name.trim() || 'You')}
+          onClick={() => {
+            if (!name.trim()) { setError('Enter your name first'); return }
+            onCreate(name.trim())
+          }}
           style={{
             width: '100%',
             padding: '16px 24px',
             background: 'transparent',
-            border: `1px solid ${C.limeOutline}`,
+            border: `1px solid ${name.trim() ? C.limeOutline : C.border}`,
             borderRadius: 4,
-            cursor: 'pointer',
+            cursor: name.trim() ? 'pointer' : 'default',
             fontFamily: SF,
             fontWeight: 700,
             fontSize: 12,
             letterSpacing: '0.96px',
-            color: C.white,
+            color: name.trim() ? C.white : C.mutedAlt,
             textTransform: 'uppercase',
             transition: 'border-color 150ms ease, color 150ms ease',
           }}

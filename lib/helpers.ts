@@ -55,9 +55,9 @@ function oddsToMultiplier(odds: string): number {
     if (n >= 100) return n / 100 + 1
   }
 
-  // Decimal — total payout per unit staked
+  // Decimal — total payout per unit staked, capped at 1001x (any higher is an OCR artifact)
   const decimal = Number.parseFloat(normalized)
-  if (Number.isFinite(decimal) && decimal >= 1.01) return decimal
+  if (Number.isFinite(decimal) && decimal >= 1.01 && decimal <= 1001) return decimal
 
   return 1
 }
@@ -113,6 +113,10 @@ export function calcPayout(wager: number, legs: Pick<Leg, 'odds'>[]): number {
 export function calcMultiplier(legs: Pick<Leg, 'odds'>[]): number {
   if (!legs.length) return 1
   return legs.reduce((acc, l) => acc * oddsToMultiplier(l.odds), 1)
+}
+
+export function formatMult(n: number): string {
+  return `x${n.toFixed(1)}`
 }
 
 export function calcStatus(legs: Pick<Leg, 'status'>[]): 'active' | 'won' | 'busted' {

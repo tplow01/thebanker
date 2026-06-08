@@ -27,7 +27,34 @@ export default function HomeClient({ initialCode }: { initialCode?: string }) {
         ? { data: { session: data.session }, error: null }
         : await supabase.auth.signInAnonymously()
       if (anonError) setAuthError(anonError.message)
-      setToken(anonData.session?.access_token ?? null)
+      const session = anonData.session
+      setToken(session?.access_token ?? null)
+
+      // Rejoin any active room the user is already a member of
+      const leftRoomId = localStorage.getItem('banker_left_room')
+      if (session?.user?.id) {
+        const { data: membership } = await supabase
+          .from('members')
+          .select('room_id')
+          .eq('user_id', session.user.id)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .single()
+        if (membership?.room_id && membership.room_id !== leftRoomId) {
+          const { data: room } = await supabase
+            .from('rooms')
+            .select('code, status')
+            .eq('id', membership.room_id)
+            .neq('status', 'settled')
+            .single()
+          if (room) {
+            router.replace(`/room/${room.code}`)
+            return
+          }
+        }
+      }
+      localStorage.removeItem('banker_left_room')
+
       setAuthReady(true)
     }).catch(err => {
       setAuthError(err instanceof Error ? err.message : 'Auth failed')

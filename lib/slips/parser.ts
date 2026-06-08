@@ -251,37 +251,53 @@ function detectBetType(text: string): 'parlay' | 'single' | 'teaser' | 'round ro
 
 function detectTotalOdds(text: string): string | null {
   const lines = text.split('\n').map(compactText).filter(Boolean)
-  for (const line of lines) {
-    const lowered = line.toLowerCase()
-    if (!/(total odds|parlay odds|combined odds|total payout odds)/.test(lowered)) continue
-    const match = line.match(/([+-]\d{2,6}|\d+\.\d+|\d+\/\d+)/)
-    if (match) return match[1]
+  for (let i = 0; i < lines.length; i++) {
+    const lowered = lines[i].toLowerCase()
+    if (!/(total odds|parlay odds|combined odds|total payout odds|overall odds|accumulator odds|acca odds)/.test(lowered)) continue
+    // Odds may be on the same line or the next line
+    const candidates = [lines[i], lines[i + 1]].filter(Boolean)
+    for (const c of candidates) {
+      const match = c.match(/([+-]\d{2,6}|\d{1,4}\/\d{1,4}|\d+\.\d{1,2})/)
+      if (match) return match[1]
+    }
   }
   return null
 }
+
+const PAYOUT_LABEL_RE = /potential payout|total payout|estimated payout|to win|potential winnings|potential return|max payout|total return|win amount|payout amount|you could win|profit|returns|winnings/
 
 function detectPotentialPayout(text: string): number | null {
   const lines = text.split('\n').map(compactText).filter(Boolean)
-  for (const line of lines) {
-    const lowered = line.toLowerCase()
-    if (!/(potential payout|total payout|estimated payout|to win|potential winnings|potential return|max payout|total return|win amount|payout amount)/.test(lowered)) continue
-    const match = line.match(/[$£€]?\s*([0-9]+(?:[.,][0-9]{1,2})?)/)
-    if (!match) continue
-    const parsed = Number.parseFloat(match[1].replace(',', '.'))
-    if (Number.isFinite(parsed) && parsed > 0) return parsed
+  for (let i = 0; i < lines.length; i++) {
+    const lowered = lines[i].toLowerCase()
+    if (!PAYOUT_LABEL_RE.test(lowered)) continue
+    // Amount may be on the same line or the very next line
+    const candidates = [lines[i], lines[i + 1]].filter(Boolean)
+    for (const c of candidates) {
+      const match = c.match(/[$£€]?\s*([0-9]{1,6}(?:[.,][0-9]{1,2})?)/)
+      if (!match) continue
+      const parsed = Number.parseFloat(match[1].replace(',', '.'))
+      if (Number.isFinite(parsed) && parsed > 0) return parsed
+    }
   }
   return null
 }
 
+const WAGER_LABEL_RE = /wager|stake|risk|bet amount|amount wagered|total stake|to risk|total bet|your stake|to pay|entry fee|entry|buy.?in/
+
 function detectWager(text: string): number | null {
   const lines = text.split('\n').map(compactText).filter(Boolean)
-  for (const line of lines) {
-    const lowered = line.toLowerCase()
-    if (!/(wager|stake|risk|bet amount|amount wagered|total stake|to risk|total bet|your stake|to pay)/.test(lowered)) continue
-    const match = line.match(/[$£€]?\s*([0-9]+(?:[.,][0-9]{1,2})?)/)
-    if (!match) continue
-    const parsed = Number.parseFloat(match[1].replace(',', '.'))
-    if (Number.isFinite(parsed)) return parsed
+  for (let i = 0; i < lines.length; i++) {
+    const lowered = lines[i].toLowerCase()
+    if (!WAGER_LABEL_RE.test(lowered)) continue
+    // Amount may be on the same line or the very next line
+    const candidates = [lines[i], lines[i + 1]].filter(Boolean)
+    for (const c of candidates) {
+      const match = c.match(/[$£€]?\s*([0-9]{1,6}(?:[.,][0-9]{1,2})?)/)
+      if (!match) continue
+      const parsed = Number.parseFloat(match[1].replace(',', '.'))
+      if (Number.isFinite(parsed)) return parsed
+    }
   }
   return null
 }
@@ -690,12 +706,14 @@ function parseLegFromLine(
         overUnder &&
         Number.isFinite(target) &&
         market !== 'custom'
-      ),
+      ) || (market === 'double_double' && !player.name),
       reviewReason: !((odds || oddsFormat === 'none') && overUnder && Number.isFinite(target))
         ? 'Missing odds or target line for player prop.'
-        : market === 'custom'
-          ? 'Unknown player market wording.'
-          : null,
+        : market === 'double_double' && !player.name
+          ? 'Double double must be tied to a specific player.'
+          : market === 'custom'
+            ? 'Unknown player market wording.'
+            : null,
       tracking: {
         playerId: player.id,
         playerName: player.name,
@@ -827,22 +845,48 @@ function parseLegFromLine(
   }
 }
 
+const CONFIDENCE_RANK: Record<string, number> = { high: 3, medium: 2, low: 1 }
+
 function dedupeLegs(legs: Leg[]): Leg[] {
   const seen = new Set<string>()
   let matchResultSeen = false
   const deduped: Leg[] = []
+
   for (const leg of legs) {
-    // Single-match rooms: only one match_result leg allowed — keep the first (highest-confidence)
     if (leg.action === 'match_result') {
       if (matchResultSeen) continue
       matchResultSeen = true
     }
-    const key = `${normalizeName(leg.text)}|${leg.odds}|${leg.pickType}|${leg.action}|${leg.target ?? ''}|${leg.overUnder ?? ''}`
+    // Normalize text to catch casing/whitespace variants of the same leg
+    const key = `${leg.text.toLowerCase().trim()}|${leg.action}|${leg.target ?? ''}|${leg.overUnder ?? ''}|${leg.pickType}`
     if (seen.has(key)) continue
     seen.add(key)
     deduped.push(leg)
   }
-  return deduped
+
+  // Secondary pass: dedupe by semantic identity, keeping the highest-confidence leg
+  const semantic = new Map<string, number>() // key → index in result
+  const result: Leg[] = []
+  for (const leg of deduped) {
+    const player = (leg.tracking?.playerName ?? '').toLowerCase().trim()
+    // For game-level legs (no player), ignore action in the key so that
+    // "Under 216.5 points" and "Over/under 216.5 (including overtime)" collapse
+    const sKey = player
+      ? `player|${player}|${leg.action}|${leg.target ?? ''}|${leg.overUnder ?? ''}`
+      : `game|${leg.target ?? ''}|${leg.overUnder ?? ''}|${leg.pickType}`
+    const existingIdx = semantic.get(sKey)
+    if (existingIdx !== undefined) {
+      const existing = result[existingIdx]
+      if ((CONFIDENCE_RANK[leg.parseConfidence ?? 'low'] ?? 0) > (CONFIDENCE_RANK[existing.parseConfidence ?? 'low'] ?? 0)) {
+        result[existingIdx] = leg
+      }
+      continue
+    }
+    semantic.set(sKey, result.length)
+    result.push(leg)
+  }
+
+  return result
 }
 
 export function analyzeOcrTextQuality(

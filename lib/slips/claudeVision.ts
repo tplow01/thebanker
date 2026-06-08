@@ -32,6 +32,10 @@ CRITICAL RULES:
 - Extract ONLY legs that are clearly visible in the image. Never invent or guess legs.
 - Mark parseConfidence 'low' if text is blurry, cut off, or ambiguous.
 - For 'action', choose the closest match from the exact list below. Use 'custom' ONLY if nothing fits.
+- DUPLICATE LEGS: If the same bet appears more than once (e.g. the same game total shown in two formats), extract it only once — keep the one with the clearest odds.
+- MULTI-LINE LEGS: If a player name appears on one line and the market description on the next line with no other player name between them, treat them as a single leg.
+- YES/NO PLAYER PROPS: For yes/no player markets (e.g. "Anytime Scorer", "To Score", "Double Double") where no numeric line is shown, set overUnder="over" and target=0.5.
+- PARSE CONFIDENCE: Set parseConfidence="high" only when player/team is unambiguous, market maps to a known action, and odds are clearly readable. Use "medium" if any one element is slightly unclear. Use "low" if text is blurry, cut off, or the market is unusual.
 
 VALID ACTIONS:
 shots, shots_on_goal, saves, goals, assists, cards, fouls_committed, fouls_drawn,
@@ -256,7 +260,7 @@ const EXTRACT_BETSLIP_TOOL: Anthropic.Tool = {
       },
       wager: {
         type: ['number', 'null'],
-        description: 'Stake amount as a number (e.g. 10.00), or null if not visible.',
+        description: 'Stake/entry amount as a number. Look for labels: "Wager", "Stake", "Risk", "To Pay", "Entry Fee", "Entry", "Buy-in". On PrizePicks/Underdog/Fliff use the entry fee amount.',
       },
       oddsFormat: {
         type: 'string',
@@ -265,11 +269,11 @@ const EXTRACT_BETSLIP_TOOL: Anthropic.Tool = {
       },
       parlay_odds: {
         type: ['string', 'null'],
-        description: 'Total/parlay odds for the whole slip as shown (e.g. "+610", "7.10", "22/1"). Null if not visible.',
+        description: 'Total/combined odds for the whole slip as a string in their displayed format (e.g. "+610", "7.10", "22/1"). Look for labels: "Total Odds", "Parlay Odds", "Combined Odds", "Overall Odds", "Acca Odds". Null if not shown as explicit odds.',
       },
       potential_payout: {
         type: ['number', 'null'],
-        description: 'Total potential payout/winnings shown on the slip as a number (e.g. 71.00). Null if not visible.',
+        description: 'Total potential payout/winnings as a number. Look for labels: "To Win", "Potential Payout", "Returns", "Winnings", "Profit", "You Could Win", "Estimated Payout", "Max Payout". On PrizePicks use the "To Win" amount. IMPORTANT: if the slip shows a stake/wager AND a payout/returns figure but no explicit total odds, always extract both wager and potential_payout so the multiplier can be calculated as payout/wager.',
       },
       legs: {
         type: 'array',
@@ -488,18 +492,15 @@ export async function parseSlipWithClaude(
     ? `Match: ${match.homeName} vs ${match.awayName}`
     : null
 
-  const userText = [
-    matchContext ? `Extract all visible bet legs. ${matchContext}.` : 'Extract all visible bet legs from this betslip screenshot.',
-    ocrText?.trim()
-      ? `\n\nOCR-extracted text from this image (use as a reference to cross-check player names and market labels — the image is authoritative):\n\`\`\`\n${ocrText.trim().slice(0, 3000)}\n\`\`\``
-      : '',
-  ].join('')
+  const userText = matchContext
+    ? `Extract all visible bet legs. ${matchContext}.`
+    : 'Extract all visible bet legs from this betslip screenshot.'
 
   const response = await anthropic.messages.create(
     {
       model,
-      max_tokens: model === 'claude-sonnet-4-6' ? 4096 : 2048,
-      system: SYSTEM_PROMPT,
+      max_tokens: model === 'claude-haiku-4-5-20251001' ? 1500 : 2500,
+      system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
       tools: [EXTRACT_BETSLIP_TOOL],
       tool_choice: { type: 'tool', name: 'extract_betslip' },
       messages: [

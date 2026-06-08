@@ -35,6 +35,7 @@ create table if not exists slips (
   notes text not null default '',
   sportsbook text,
   legs jsonb not null default '[]',
+  mult numeric(10, 4),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (room_id, member_id)

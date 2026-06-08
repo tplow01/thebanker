@@ -2,7 +2,7 @@
 
 import { C, SF } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
-import { calcMultiplier, calcStatus } from '@/lib/helpers'
+import { calcMultiplier, calcStatus, formatMult } from '@/lib/helpers'
 import type { Room, Member, Slip } from '@/types'
 
 interface SettleEntry {
@@ -43,7 +43,7 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
   const mvp = results[0]
 
   const handleShare = () => {
-    const text = `The Banker — ${room.name}\n🏆 ${mvp?.member.name ?? 'No MVP'} (x${mvp?.mult.toFixed(2)})\nSquad return: +$${totalReturn.toFixed(2)} (${roi}% ROI)`
+    const text = `The Banker — ${room.name}\n🏆 ${mvp?.member.name ?? 'No MVP'} (${mvp ? formatMult(mvp.mult) : 'x0'})\nSquad return: +$${totalReturn.toFixed(2)} (${roi}% ROI)`
     if (navigator.share) navigator.share({ title: 'The Banker results', text })
     else navigator.clipboard?.writeText(text)
   }
@@ -125,7 +125,7 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
             </div>
             <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: C.text }}>{mvp.member.name}</div>
             <div style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt }}>
-              x{mvp.mult.toFixed(2)} · {mvp.slip.legs.length}-leg parlay
+              {formatMult(mvp.mult)} · {mvp.slip.legs.length}-leg parlay
             </div>
           </div>
           <div style={{ textAlign: 'right', flexShrink: 0, position: 'relative' }}>
@@ -202,7 +202,7 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
                   >
                     {r.payout >= 0 ? '+' : ''}${r.payout.toFixed(2)}
                   </div>
-                  <Label style={{ color: C.mutedAlt }}>x{r.mult.toFixed(2)}</Label>
+                  <Label style={{ color: C.mutedAlt }}>{formatMult(r.mult)}</Label>
                 </div>
               </div>
             </div>
