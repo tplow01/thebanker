@@ -314,17 +314,16 @@ function PlayerStatsView({ slips, members, players }: { slips: Slip[]; members: 
             {/* Stat columns or shimmer */}
             <div style={{ background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '8px 10px' }}>
               {liveStats ? (
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', gap: 6 }}>
                   {NBA_STAT_COLS.map(({ key, label }) => {
                     const val = liveStats[key]
-                    if (val === undefined || val === null) return null
                     const highlight = highlightedCols.get(key)
                     const bg = highlight === 'hit' ? 'rgba(195,244,0,0.12)' : highlight === 'miss' ? 'rgba(255,80,80,0.12)' : 'transparent'
                     const textColor = highlight === 'hit' ? C.lime : highlight === 'miss' ? C.red : C.mutedAlt
                     const valColor = highlight === 'hit' ? C.lime : highlight === 'miss' ? C.red : C.white
                     return (
-                      <div key={key} style={{ background: bg, border: `1px solid ${highlight === 'hit' ? C.lime : highlight === 'miss' ? C.red : C.borderAccent}`, borderRadius: 4, padding: '5px 8px', minWidth: 36, textAlign: 'center', transition: 'background 0.3s ease' }}>
-                        <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: valColor }}>{val}</div>
+                      <div key={key} style={{ flex: 1, background: bg, border: `1px solid ${highlight === 'hit' ? C.lime : highlight === 'miss' ? C.red : C.borderAccent}`, borderRadius: 4, padding: '5px 8px', textAlign: 'center', transition: 'background 0.3s ease' }}>
+                        <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: valColor }}>{val ?? 0}</div>
                         <div style={{ fontFamily: SF, fontSize: 9, letterSpacing: '0.5px', color: textColor, textTransform: 'uppercase', marginTop: 1 }}>{label}</div>
                       </div>
                     )
@@ -333,7 +332,7 @@ function PlayerStatsView({ slips, members, players }: { slips: Slip[]; members: 
               ) : (
                 <div style={{ display: 'flex', gap: 6 }}>
                   {NBA_STAT_COLS.map(({ label }) => (
-                    <div key={label} style={{ background: 'transparent', border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '5px 8px', minWidth: 36, textAlign: 'center' }}>
+                    <div key={label} style={{ flex: 1, background: 'transparent', border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '5px 8px', textAlign: 'center' }}>
                       <div style={{ height: 14, background: C.borderAccent, borderRadius: 2, marginBottom: 3, animation: 'pulse 1.5s ease-in-out infinite' }} />
                       <div style={{ fontFamily: SF, fontSize: 9, letterSpacing: '0.5px', color: C.mutedAlt, textTransform: 'uppercase' }}>{label}</div>
                     </div>

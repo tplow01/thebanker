@@ -5,7 +5,7 @@ import { C, SF } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
 import SelectDropdown from '@/components/ui/SelectDropdown'
 import ComboBox from '@/components/ui/ComboBox'
-import { calcMultiplier } from '@/lib/helpers'
+import { calcMultiplier, formatMult } from '@/lib/helpers'
 import type {
   Leg,
   LegOverUnder,
@@ -30,7 +30,7 @@ interface ParsedSlip {
 
 interface UploadBetProps {
   match: Match
-  onSubmit: (slip: { legs: Leg[]; wager: number; notes: string; sportsbook?: string }) => Promise<void>
+  onSubmit: (slip: { legs: Leg[]; wager: number; notes: string; mult: number; sportsbook?: string }) => Promise<void>
   onBack: () => void
 }
 
@@ -274,12 +274,21 @@ function normalizeOddsInput(raw: string): string {
     }
   }
 
-  const american = value.match(/^([+-])?(\d{2,6})$/)
-  if (american) {
-    const n = Number.parseInt(american[2], 10)
+  // Signed american: +40 / -150 (sign required for 2-digit values)
+  const americanSigned = value.match(/^([+-])(\d{2,6})$/)
+  if (americanSigned) {
+    const n = Number.parseInt(americanSigned[2], 10)
     if (Number.isFinite(n) && n > 0) {
-      const signed = american[1] === '-' ? -n : n
+      const signed = americanSigned[1] === '-' ? -n : n
       return `${signed >= 0 ? '+' : ''}${signed}`
+    }
+  }
+  // Unsigned american: must be 3+ digits (≥100) to avoid treating decimal odds like "40" as american
+  const americanUnsigned = value.match(/^(\d{3,6})$/)
+  if (americanUnsigned) {
+    const n = Number.parseInt(americanUnsigned[1], 10)
+    if (Number.isFinite(n) && n >= 100) {
+      return `+${n}`
     }
   }
 
@@ -485,7 +494,6 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
   const [parsed, setParsed] = useState<ParsedSlip | null>(null)
   const [legs, setLegs] = useState<Leg[]>([])
   const [wager, setWager] = useState('')
-  const [notes, setNotes] = useState('')
   const [finalOdds, setFinalOdds] = useState('')
   const [addingLeg, setAddingLeg] = useState(false)
   const [comboParts, setComboParts] = useState<Record<string, string>>({})
@@ -590,7 +598,13 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
       setParsed(result as ParsedSlip)
       setLegs(result.legs as Leg[])
       if (result.wager) setWager(String(result.wager))
-      if (result.totalOdds && !result.potentialPayout) setFinalOdds(result.totalOdds)
+      if (result.totalOdds) {
+        setFinalOdds(result.totalOdds)
+      } else if (result.potentialPayout && result.wager && result.wager > 0) {
+        // Derive decimal odds from payout ÷ stake and pre-fill the odds field
+        const derived = (result.potentialPayout / result.wager).toFixed(2)
+        setFinalOdds(derived)
+      }
       setPhase('review')
     } catch (err) {
       const details = err instanceof Error ? err.message : ''
@@ -747,7 +761,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
 
     setSubmitting(true)
     try {
-      await onSubmit({ legs: legsForSubmit, wager: Number.isFinite(wagerAmount) ? wagerAmount : 0, notes, sportsbook: parsed?.sportsbook })
+      await onSubmit({ legs: legsForSubmit, wager: Number.isFinite(wagerAmount) ? wagerAmount : 0, notes: '', mult, sportsbook: parsed?.sportsbook })
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to submit slip. Please try again.'
       setSubmitError(message)
@@ -1708,7 +1722,25 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
             }}
           >
             <span style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>{legs.length}-leg parlay</span>
-            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.lime }}>x{mult.toFixed(2)}</span>
+            <input
+              value={finalOdds}
+              onChange={e => setFinalOdds(e.target.value)}
+              onBlur={() => { if (finalOdds.trim()) setFinalOdds(normalizeOddsInput(finalOdds)) }}
+              placeholder={formatMult(calcMultiplier(legs))}
+              inputMode="decimal"
+              style={{
+                background: 'transparent',
+                border: 'none',
+                outline: 'none',
+                fontFamily: SF,
+                fontWeight: 700,
+                fontSize: 24,
+                color: C.lime,
+                textAlign: 'right',
+                width: 100,
+                boxSizing: 'border-box',
+              }}
+            />
           </div>
         )}
       </div>
@@ -1750,73 +1782,6 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
         )}
       </div>
 
-      {/* Final odds override */}
-      <div style={{ margin: '16px 24px 0' }}>
-        <Label style={{ display: 'block', marginBottom: 8 }}>FINAL PARLAY ODDS (OPTIONAL)</Label>
-        <div
-          style={{
-            background: C.card,
-            border: `1px solid ${finalOdds ? C.borderAccent : C.border}`,
-            borderRadius: 4,
-            padding: '11px 16px',
-          }}
-        >
-          <input
-            value={finalOdds}
-            onChange={e => setFinalOdds(e.target.value)}
-            onBlur={() => {
-              if (!finalOdds.trim()) return
-              setFinalOdds(normalizeOddsInput(finalOdds))
-            }}
-            placeholder="e.g. +450, 7/2, 5.50"
-            style={{
-              width: '100%',
-              background: 'transparent',
-              border: 'none',
-              outline: 'none',
-              fontFamily: SF,
-              fontWeight: 700,
-              fontSize: 18,
-              color: C.white,
-              boxSizing: 'border-box',
-            }}
-          />
-        </div>
-        <p style={{ fontFamily: SF, fontSize: 12, color: C.mutedAlt, marginTop: 6 }}>
-          If set, this overrides leg odds for total multiplier calculations.
-        </p>
-      </div>
-
-      {/* Notes */}
-      <div style={{ margin: '16px 24px 0' }}>
-        <Label style={{ display: 'block', marginBottom: 8 }}>ROOM NOTES (OPTIONAL)</Label>
-        <div
-          style={{
-            background: C.card,
-            border: `1px solid ${C.border}`,
-            borderRadius: 4,
-            padding: 16,
-          }}
-        >
-          <textarea
-            value={notes}
-            onChange={e => setNotes(e.target.value)}
-            placeholder="Why are you taking this?"
-            rows={3}
-            style={{
-              width: '100%',
-              background: 'transparent',
-              border: 'none',
-              outline: 'none',
-              fontFamily: SF,
-              fontSize: 16,
-              color: C.white,
-              resize: 'none',
-              boxSizing: 'border-box',
-            }}
-          />
-        </div>
-      </div>
 
       {/* Submit */}
       <div
