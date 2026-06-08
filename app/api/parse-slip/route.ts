@@ -1,6 +1,7 @@
 import type { Leg, Match } from '@/types'
 import { analyzeOcrTextQuality, parseSlipFromOcrText } from '@/lib/slips/parser'
 import { parseSlipWithClaude } from '@/lib/slips/claudeVision'
+import { matchNbaSlip, nbaLegsToSlipLegs } from '@/lib/slips/nbaTextMatcher'
 const SUPPORTED_MEDIA_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'] as const
 type SupportedMediaType = (typeof SUPPORTED_MEDIA_TYPES)[number]
 
@@ -158,44 +159,59 @@ export async function POST(request: Request) {
       enableExtendedMarkets: process.env.SLIP_ENABLE_EXTENDED_MARKETS !== 'false',
     }
 
-    // ── Step 1: Run OCR text extraction in parallel with Claude Vision ─────────
-    // OCR text is fed to Claude as a cross-reference — Claude Vision reads the
-    // image for structure and semantics, OCR text helps with player name accuracy.
-    const ocrTextPromise: Promise<{ text: string; provider: string }> = (async () => {
-      try {
-        const text = await parseImageWithLlamaParse(base64, mediaType)
-        return { text, provider: 'llama-parse' }
-      } catch {
-        try {
-          const text = await parseImageWithOcrSpace(base64, mediaType)
-          return { text, provider: 'ocr-space' }
-        } catch {
-          return { text: '', provider: 'none' }
-        }
-      }
-    })()
-
-    // ── Step 2: Claude Vision (primary) — waits for OCR text to augment prompt ─
+    // ── Step 1: OCR.space + NBA fast-path dictionary matcher ─────────────────
+    // Race OCR.space with a 3s timeout. If it returns text fast enough, try the
+    // NBA dictionary matcher first — no Claude needed on the happy path.
     let ocrText = ''
     let ocrProvider = 'none'
-    try {
-      const ocrResult = await ocrTextPromise
-      ocrText = ocrResult.text
-      ocrProvider = ocrResult.provider
-    } catch { /* non-fatal — Claude Vision can still run without OCR text */ }
 
-    try {
-      const claudeResult = await parseSlipWithClaude(base64, mediaType, match, 'claude-sonnet-4-6', 8000, ocrText || null)
-      return Response.json(finalizeSlip(claudeResult))
-    } catch (sonnetErr) {
-      console.warn('Claude Sonnet failed; trying Haiku:', (sonnetErr as Error).message)
+    const ocrTextPromise: Promise<void> = parseImageWithOcrSpace(base64, mediaType)
+      .then(text => { ocrText = text; ocrProvider = 'ocr-space' })
+      .catch(() => { /* non-fatal */ })
+
+    // Give OCR.space up to 3s to come back — it's often <1s and enables the fast path
+    await Promise.race([ocrTextPromise, new Promise<void>(r => setTimeout(r, 3000))])
+
+    if (ocrText) {
+      const nbaMatch = matchNbaSlip(ocrText)
+      if (nbaMatch && nbaMatch.confidence === 'high') {
+        console.log(`[parse-slip] NBA fast-path: ${nbaMatch.legs.length} legs matched (${nbaMatch.sportsbook})`)
+        const legs = nbaLegsToSlipLegs(nbaMatch.legs)
+        return Response.json(finalizeSlip({
+          sportsbook: nbaMatch.sportsbook,
+          betType: 'parlay' as const,
+          wager: null,
+          legs,
+          totalOdds: null,
+          potentialPayout: null,
+          ocrProvider: 'nba-dictionary',
+          diagnostics: {
+            reason: 'NBA dictionary fast-path match',
+            confidence: 'high' as const,
+            unmatchedLines: nbaMatch.unmatchedBlocks,
+            legDiagnostics: [],
+            parsedLineCount: legs.length,
+          },
+        }))
+      }
     }
 
+    // ── Step 2: Claude Vision ─────────────────────────────────────────────────
     try {
-      const claudeResult = await parseSlipWithClaude(base64, mediaType, match, 'claude-haiku-4-5-20251001', 5000, ocrText || null)
+      const claudeResult = await parseSlipWithClaude(base64, mediaType, match, 'claude-haiku-4-5-20251001', 8000, null)
       return Response.json(finalizeSlip(claudeResult))
     } catch (haikuErr) {
-      console.warn('Claude Haiku failed; falling back to deterministic parser:', (haikuErr as Error).message)
+      console.warn('Claude Haiku failed; trying Sonnet:', (haikuErr as Error).message)
+    }
+
+    // Wait for OCR before Sonnet attempt (OCR.space likely done by now)
+    await ocrTextPromise.catch(() => {})
+
+    try {
+      const claudeResult = await parseSlipWithClaude(base64, mediaType, match, 'claude-sonnet-4-6', 12000, null)
+      return Response.json(finalizeSlip(claudeResult))
+    } catch (sonnetErr) {
+      console.warn('Claude Sonnet failed; falling back to deterministic parser:', (sonnetErr as Error).message)
     }
 
     // ── Step 3: Deterministic text parser (fallback) ───────────────────────────
