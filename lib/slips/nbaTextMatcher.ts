@@ -1,5 +1,5 @@
 import type { Leg, TrackableMarket } from '@/types'
-import nbaPlayersRaw from './data/nba-players.json'
+import { NBA_PLAYERS_DATA } from './data/nbaPlayersData'
 import { LABEL_TO_MARKET, SPORTSBOOK_SIGNATURES } from './nbaMarkets'
 
 interface NbaPlayer {
@@ -8,7 +8,7 @@ interface NbaPlayer {
   teamCode: string
 }
 
-const NBA_PLAYERS: NbaPlayer[] = nbaPlayersRaw as NbaPlayer[]
+const NBA_PLAYERS: NbaPlayer[] = NBA_PLAYERS_DATA as unknown as NbaPlayer[]
 
 // Normalise text for matching: lowercase, remove punctuation, collapse spaces
 function norm(s: string): string {
