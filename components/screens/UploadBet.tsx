@@ -492,6 +492,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
   const [phase, setPhase] = useState<'idle' | 'parsing' | 'review' | 'error'>('idle')
   const [preview, setPreview] = useState<string | null>(null)
   const [parsed, setParsed] = useState<ParsedSlip | null>(null)
+  const isPrizePicks = parsed?.sportsbook === 'PrizePicks'
   const [legs, setLegs] = useState<Leg[]>([])
   const [wager, setWager] = useState('')
   const [finalOdds, setFinalOdds] = useState('')
@@ -835,7 +836,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
               Tap to Upload Screenshot
             </h3>
             <p style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt, margin: 0 }}>
-              Reads Bet365, DraftKings, Sky Bet, FanDuel, William Hill and more
+              Show the full slip — all legs and wager visible
             </p>
           </div>
         )}
@@ -1635,70 +1636,20 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
             }}
           >
             <div style={{ flex: 1 }}>
-              <div style={{ fontFamily: SF, fontSize: 14, color: C.white, marginBottom: 2 }}>{leg.text}</div>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                <Label style={{ color: C.mutedAlt }}>{leg.odds || 'N/A'}</Label>
-                <Label style={{ color: C.mutedAlt }}>{leg.pickType ?? (leg.tracking ? 'player' : 'team')}</Label>
+              <div style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, letterSpacing: '0.3px', marginBottom: 3 }}>
+                {(leg.pickType ?? (leg.tracking ? 'player' : 'team')).charAt(0).toUpperCase() + (leg.pickType ?? (leg.tracking ? 'player' : 'team')).slice(1)}
+              </div>
+              <div style={{ fontFamily: SF, fontSize: 15, color: C.white, fontWeight: 500, marginBottom: 3 }}>{leg.text}</div>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                {(() => {
+                  const detail = formatLegPreviewDetail(leg)
+                  return detail ? <Label style={{ color: C.mutedAlt }}>{detail}</Label> : null
+                })()}
                 {leg.teamCode && <Label style={{ color: C.mutedAlt }}>{leg.teamCode}</Label>}
                 {leg.needsReview && <Label style={{ color: C.red }}>REVIEW</Label>}
                 {leg.locked && <Label style={{ color: C.lime }}>LOCKED</Label>}
               </div>
-              {(() => {
-                const detail = formatLegPreviewDetail(leg)
-                return detail ? (
-                  <div style={{ marginTop: 6 }}>
-                    <Label style={{ color: C.mutedAlt }}>{detail}</Label>
-                  </div>
-                ) : null
-              })()}
             </div>
-            <button
-              onClick={() =>
-                setLegs(prev =>
-                  prev.map((l, idx) =>
-                    idx === i
-                      ? { ...l, status: l.status === 'pending' ? 'hit' : l.status === 'hit' ? 'miss' : 'pending' }
-                      : l
-                  )
-                )
-              }
-              style={{
-                background: leg.status === 'hit' ? C.successDark : leg.status === 'miss' ? C.redDark : C.surface2,
-                border: `1px solid ${leg.status === 'hit' ? C.borderAccent : leg.status === 'miss' ? C.red : C.border}`,
-                borderRadius: 4,
-                padding: '4px 8px',
-                cursor: 'pointer',
-                fontFamily: SF,
-                fontSize: 11,
-                color: leg.status === 'hit' ? C.lime : leg.status === 'miss' ? C.red : C.mutedAlt,
-                letterSpacing: '0.5px',
-              }}
-            >
-              {leg.status.toUpperCase()}
-            </button>
-            <input
-              value={leg.odds}
-              onChange={(event) => {
-                const next = event.target.value
-                setLegs(prev => prev.map((entry, idx) => (idx === i ? { ...entry, odds: next } : entry)))
-              }}
-              onBlur={() => {
-                setLegs(prev => prev.map((entry, idx) => (idx === i ? { ...entry, odds: normalizeOddsInput(entry.odds) } : entry)))
-              }}
-              placeholder="Odds"
-              style={{
-                width: 88,
-                background: C.card,
-                border: `1px solid ${C.border}`,
-                borderRadius: 4,
-                padding: '6px 8px',
-                fontFamily: SF,
-                fontSize: 16,
-                color: C.white,
-                outline: 'none',
-                boxSizing: 'border-box',
-              }}
-            />
             <button
               onClick={() => setLegs(prev => prev.filter((_, idx) => idx !== i))}
               style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.red, fontSize: 14 }}

@@ -371,25 +371,15 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
               <span
                 style={{
                   position: 'absolute',
-                  top: -6,
-                  right: -6,
-                  background: C.lime,
-                  color: C.limeDark,
+                  top: -4,
+                  right: -4,
+                  background: '#22c55e',
                   borderRadius: '50%',
-                  width: 18,
-                  height: 18,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontFamily: SF,
-                  fontSize: 9,
-                  fontWeight: 800,
-                  animation: 'chatBadgePulse 1.4s ease-in-out infinite',
+                  width: 10,
+                  height: 10,
                   pointerEvents: 'none',
                 }}
-              >
-                {chatUnreadCount}
-              </span>
+              />
             )}
           </button>
           <button
@@ -444,7 +434,7 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
         )}
       </div>
 
-      <ChatDrawer {...chatProps} onLeave={() => setLeaveOpen(true)} onShareCode={handleShare} />
+      <ChatDrawer {...chatProps} onLeave={() => setLeaveOpen(true)} onShareCode={handleShare} groupOnly />
 
       {/* Leave confirmation */}
       {leaveOpen && (

@@ -184,7 +184,10 @@ EXAMPLES from a real slip:
   Card: "Fermín López / BAR • Midfielder • #28 / ↑ 0.5 Goals" → text="Fermín López – Over 0.5 Goals", playerName="Fermín López", action=goals, overUnder=over, target=0.5, odds=""
   Card: "Thibaut Courtois / BAR • Goalkeeper • #13 / ↑ 2.5 Goalie Saves" → text="Thibaut Courtois – Over 2.5 Goalie Saves", playerName="Thibaut Courtois", action=saves, overUnder=over, target=2.5, odds=""
   Card: "Trent Alexander-Arnold / BAR • Defender • #12 / ↑ 44.5 Passes Attempted" → text="Trent Alexander-Arnold – Over 44.5 Passes Attempted", playerName="Trent Alexander-Arnold", action=passes, overUnder=over, target=44.5, odds=""
-The wager is shown in the header as "$X to pay $Y" — extract X as the wager.
+The wager and payout are shown in two formats depending on the sport:
+- Soccer/other: header reads "$X to pay $Y" — extract X as the wager, Y as the potential_payout.
+- NBA/basketball: a bottom panel shows two columns. Left column: label "Entry fee" with dollar amount below it (e.g. "$ 20"). Right column: label "To Win [Nx]" (where N is the multiplier, shown in green) with dollar amount below it (e.g. "$ 240"). Extract the Entry fee dollar amount as wager and the To Win dollar amount as potential_payout. The $ sign may have a space before the number — ignore the space and read the digits.
+EXAMPLE: "Entry fee / $ 20 / To Win 12x / $ 240" → wager=20, potential_payout=240.
 
 BASKETBALL (NBA / NCAAB) BETTING — CRITICAL:
 Basketball slips look structurally identical to soccer slips on DraftKings, FanDuel, BetMGM, etc.

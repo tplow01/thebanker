@@ -227,7 +227,7 @@ function PlayerStatsView({ slips, members, players }: { slips: Slip[]; members: 
   const membersById = new Map(members.map(m => [m.id, m]))
 
   // Build player → { liveStats, legs: [{ market, target, overUnder, hit, member }] }
-  type LegSlot = { market: string; target: number; overUnder?: string; hit?: boolean; current?: number | null; member: Member }
+  type LegSlot = { playerName: string; market: string; target: number; overUnder?: string; hit?: boolean; current?: number | null; member: Member }
   type PlayerSlot = { liveStats: PlayerMatchStats | null; legs: LegSlot[] }
   const playerMap = new Map<string, PlayerSlot>()
 
@@ -242,6 +242,7 @@ function PlayerStatsView({ slips, members, players }: { slips: Slip[]; members: 
         playerMap.set(key, { liveStats: findPlayerMatchStats(players, t.playerName), legs: [] })
       }
       playerMap.get(key)!.legs.push({
+        playerName: t.playerName,
         market: t.market,
         target: t.target,
         overUnder: t.overUnder,
@@ -266,13 +267,13 @@ function PlayerStatsView({ slips, members, players }: { slips: Slip[]; members: 
     <div style={{ padding: '12px 24px', display: 'flex', flexDirection: 'column', gap: 10 }}>
       {Array.from(playerMap.entries()).map(([, slot]) => {
         const { liveStats, legs } = slot
-        const displayName = liveStats?.name ?? legs[0]?.member?.name ?? 'Player'
-        const playerName = liveStats?.name ?? legs[0]?.member?.name ?? ''
+        const displayName = liveStats?.name ?? legs[0]?.playerName ?? 'Player'
+        const playerName = liveStats?.name ?? legs[0]?.playerName ?? ''
 
         // Row border: lime if all legs hitting, red if any missing, neutral if pending
         const allHit = legs.length > 0 && legs.every(l => l.hit === true)
         const anyMiss = legs.some(l => l.hit === false)
-        const borderColor = allHit ? C.lime : anyMiss ? C.red : C.borderAccent
+        const borderColor = C.borderAccent
 
         // Collect unique members for avatar chips
         const membersSeen = new Map<string, Member>()
@@ -293,9 +294,7 @@ function PlayerStatsView({ slips, members, players }: { slips: Slip[]; members: 
         }
 
         return (
-          <div key={playerName} style={{ position: 'relative', background: C.surface2, border: `1px solid ${borderColor}`, borderRadius: 4, padding: 14, transition: 'border-color 0.3s ease' }}>
-            {/* Left accent bar matching slip card style */}
-            <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, borderRadius: '4px 0 0 4px', background: allHit ? C.lime : anyMiss ? C.red : 'transparent' }} />
+          <div key={playerName} style={{ background: C.surface2, border: `1px solid ${borderColor}`, borderRadius: 4, padding: 14 }}>
 
             {/* Header: player name left, member chips right */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, paddingLeft: 4 }}>
@@ -350,12 +349,17 @@ function PlayerStatsView({ slips, members, players }: { slips: Slip[]; members: 
 export default function RoomHome({
   room, members, slips, myUserId,
   onAddSlip, onSettle, onLegToggle, onLeave,
-  settling, chatProps, chatUnreadCount,
+  settling, chatProps, chatUnreadCount, onOpenChat,
   slipReactions, onToggleSlipReaction,
   livePlayerStats = [],
 }: RoomHomeProps) {
   const { match } = room
   const [activeTab, setActiveTab] = useState<ActiveTab>('slips')
+  const handleSetActiveTab = (tab: ActiveTab) => {
+    if (tab === 'chat') onOpenChat()
+    else if (activeTab === 'chat') chatProps.onClose()
+    setActiveTab(tab)
+  }
   const [statsView, setStatsView] = useState<StatsView>('game')
   const [leaveOpen, setLeaveOpen] = useState(false)
   const [slipSheetOpen, setSlipSheetOpen] = useState(false)
@@ -404,8 +408,8 @@ export default function RoomHome({
   const handleTouchEnd = (e: React.TouchEvent) => {
     const delta = touchStartX.current - e.changedTouches[0].clientX
     const current = TABS.indexOf(activeTab)
-    if (delta > 50 && current < TABS.length - 1) setActiveTab(TABS[current + 1])
-    if (delta < -50 && current > 0) setActiveTab(TABS[current - 1])
+    if (delta > 50 && current < TABS.length - 1) handleSetActiveTab(TABS[current + 1])
+    if (delta < -50 && current > 0) handleSetActiveTab(TABS[current - 1])
   }
 
   const handleShare = () => {
@@ -442,7 +446,7 @@ export default function RoomHome({
 
       {/* Score card + squad pot + tabs — all sticky together as one block */}
       <div style={{ position: 'sticky', top: 72, zIndex: 50, background: C.bg }}>
-        <LiveGameCard match={match} onOpenStats={() => setActiveTab('stats')} />
+        <LiveGameCard match={match} onOpenStats={() => handleSetActiveTab('stats')} />
         <div style={{ margin: '8px 24px 0', background: C.lime, borderRadius: 4, padding: 16, display: 'flex', justifyContent: 'space-between' }}>
           <div>
             <Label style={{ color: C.limeDark, display: 'block', marginBottom: 4 }}>SQUAD POT</Label>
@@ -461,7 +465,7 @@ export default function RoomHome({
               const isActive = activeTab === tab
               const labels = { slips: 'SLIPS', stats: 'STATS', chat: 'CHAT' }
               return (
-                <button key={tab} type="button" onClick={() => setActiveTab(tab)}
+                <button key={tab} type="button" onClick={() => handleSetActiveTab(tab)}
                   style={{
                     flex: 1, padding: '8px 0',
                     background: isActive ? C.lime : 'transparent',
@@ -475,8 +479,8 @@ export default function RoomHome({
                   }}
                 >
                   {labels[tab]}
-                  {chatUnreadCount > 0 && tab === 'chat' && !isActive && (
-                    <span style={{ position: 'absolute', top: 4, right: 8, width: 6, height: 6, borderRadius: '50%', background: C.lime }} />
+                  {chatUnreadCount > 0 && tab === 'chat' && activeTab !== 'chat' && (
+                    <span style={{ position: 'absolute', top: -4, right: -4, width: 10, height: 10, borderRadius: '50%', background: '#22c55e', pointerEvents: 'none' }} />
                   )}
                 </button>
               )
@@ -515,7 +519,7 @@ export default function RoomHome({
           <div>
             {statsView === 'game' ? (
               <div style={{ margin: '12px 0 0' }}>
-                <MatchStatsSheet match={match} open inline onClose={() => setActiveTab('slips')} />
+                <MatchStatsSheet match={match} open inline onClose={() => handleSetActiveTab('slips')} />
               </div>
             ) : (
               <PlayerStatsView slips={slips} members={members} players={livePlayerStats} />

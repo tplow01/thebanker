@@ -85,6 +85,8 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
   const [starting, setStarting] = useState(false)
   const [settling, setSettling] = useState(false)
   const [messages, setMessages] = useState<Message[]>([])
+  const messagesRef = useRef<Message[]>([])
+  useEffect(() => { messagesRef.current = messages }, [messages])
   const [reactions, setReactions] = useState<MessageReaction[]>([])
   const [slipReactions, setSlipReactions] = useState<SlipReaction[]>([])
   const [settleReady, setSettleReady] = useState(false)
@@ -135,17 +137,33 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
     () => members.find(m => m.user_id === myUserId)?.id ?? '',
     [myUserId, members]
   )
+  const lastReadStorageKey = useMemo(() => `lastRead:${room.id}:${myMemberId}`, [room.id, myMemberId])
 
-  useEffect(() => { if (!chatOpen) setLastReadAt(new Date()) }, [chatOpen])
+  // Load persisted lastReadAt once memberId is known
+  useEffect(() => {
+    if (!myMemberId) return
+    const stored = typeof window !== 'undefined' ? localStorage.getItem(lastReadStorageKey) : null
+    setLastReadAt(stored ? new Date(stored) : new Date(0))
+  }, [myMemberId, lastReadStorageKey])
+
+  // Mark as read as soon as chat opens — use latest server timestamp to avoid client/server clock skew
+  useEffect(() => {
+    if (!myMemberId || !chatOpen) return
+    const msgs = messagesRef.current
+    const latest = msgs.reduce<string | null>((max, m) => (!max || m.created_at > max ? m.created_at : max), null)
+    const readTime = latest ? new Date(new Date(latest).getTime() + 1) : new Date()
+    setLastReadAt(readTime)
+    localStorage.setItem(lastReadStorageKey, readTime.toISOString())
+  }, [chatOpen, myMemberId, lastReadStorageKey])
 
   const chatUnreadCount = useMemo(() => {
-    if (chatOpen || !myMemberId) return 0
+    if (!myMemberId) return 0
     return messages.filter(m =>
       m.sender_member_id !== myMemberId && (
         m.recipient_member_id === null || m.recipient_member_id === myMemberId
       ) && new Date(m.created_at) > lastReadAt
     ).length
-  }, [chatOpen, messages, myMemberId, lastReadAt])
+  }, [messages, myMemberId, lastReadAt])
 
   useEffect(() => {
     if (!myMemberId) return
@@ -187,6 +205,8 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
       .then(({ data }) => { if (data) setSlips(data as Slip[]) })
     supabase.from('slip_reactions').select('*').eq('room_id', room.id)
       .then(({ data }) => { if (data) setSlipReactions(data as SlipReaction[]) })
+    supabase.from('messages').select('*').eq('room_id', room.id).order('created_at', { ascending: true })
+      .then(({ data }) => { if (data) setMessages(data as Message[]) })
   }, [room.id])
 
   // Re-fetch when the user returns to the tab/app after being away
@@ -196,12 +216,14 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [refetchLiveState])
 
-  // Realtime subscriptions
+  // Realtime subscriptions — reconnect on token expiry / channel error
+  const [realtimeKey, setRealtimeKey] = useState(0)
+
   useEffect(() => {
     const supabase = createClient()
 
     const channel = supabase
-      .channel(`room:${room.id}`)
+      .channel(`room:${room.id}-${realtimeKey}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'rooms', filter: `id=eq.${room.id}` },
@@ -303,11 +325,13 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
         if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
           console.error('[realtime] channel error:', status, err)
           refetchLiveState()
+          // Reconnect by bumping the key — triggers this effect to re-run
+          setTimeout(() => setRealtimeKey(k => k + 1), 2000)
         }
       })
 
     return () => { supabase.removeChannel(channel) }
-  }, [room.id, refetchLiveState])
+  }, [room.id, refetchLiveState, realtimeKey])
 
   // Poll lineups in pregame until players are confirmed — lineups drop ~1h before KO
   useEffect(() => {

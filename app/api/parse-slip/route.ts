@@ -177,13 +177,29 @@ export async function POST(request: Request) {
       if (nbaMatch && nbaMatch.confidence === 'high') {
         console.log(`[parse-slip] NBA fast-path: ${nbaMatch.legs.length} legs matched (${nbaMatch.sportsbook})`)
         const legs = nbaLegsToSlipLegs(nbaMatch.legs)
+
+        // Extract wager + payout from OCR text (PrizePicks: "Entry fee $20 / To Win 12x $240")
+        // Strategy: collect all explicit $N amounts, ignore $0, take smallest=wager largest=payout
+        let fastWager: number | null = null
+        let fastPayout: number | null = null
+        if (nbaMatch.sportsbook === 'PrizePicks') {
+          const dollarAmounts = [...ocrText.matchAll(/\$\s*(\d{1,6}(?:[.,]\d{1,2})?)/g)]
+            .map(m => parseFloat(m[1].replace(',', '.')))
+            .filter(v => v > 0)
+          if (dollarAmounts.length >= 2) {
+            dollarAmounts.sort((a, b) => a - b)
+            fastWager = dollarAmounts[0]
+            fastPayout = dollarAmounts[dollarAmounts.length - 1]
+          }
+        }
+
         return Response.json(finalizeSlip({
           sportsbook: nbaMatch.sportsbook,
           betType: 'parlay' as const,
-          wager: null,
+          wager: fastWager,
           legs,
           totalOdds: null,
-          potentialPayout: null,
+          potentialPayout: fastPayout,
           ocrProvider: 'nba-dictionary',
           diagnostics: {
             reason: 'NBA dictionary fast-path match',

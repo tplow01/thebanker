@@ -21,13 +21,14 @@ export interface ChatDrawerProps {
   onToggleReaction: (messageId: string, emoji: string) => Promise<void>
   onLeave?: () => void
   onShareCode?: () => void
+  groupOnly?: boolean
 }
 
 export default function ChatDrawer({
   members, myMemberId, messages, reactions,
   isOpen, onClose, lastReadAt,
   onSendMessage, onToggleReaction,
-  onLeave, onShareCode,
+  onLeave, onShareCode, groupOnly,
 }: ChatDrawerProps) {
   const [snap, setSnap] = useState<'half' | 'full'>('half')
   const [tab, setTab] = useState<Tab>('group')
@@ -120,26 +121,28 @@ export default function ChatDrawer({
           </div>
         )}
 
-        {/* Tabs */}
-        <div style={{ display: 'flex', borderBottom: `1px solid ${C.border}`, padding: '0 16px', flexShrink: 0 }}>
-          {(['group', 'dms'] as Tab[]).map(t => (
-            <button
-              key={t}
-              type="button"
-              onClick={() => { setTab(t); setDmPartnerId(null) }}
-              style={{ background: 'none', border: 'none', borderBottom: `2px solid ${tab === t ? C.lime : 'transparent'}`, padding: '8px 16px 8px 0', marginRight: 8, cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 11, letterSpacing: '0.8px', color: tab === t ? C.white : C.mutedAlt, textTransform: 'uppercase', position: 'relative' }}
-            >
-              {t === 'group' ? 'GROUP' : 'DMS'}
-              {t === 'dms' && dmUnread > 0 && (
-                <span style={{ position: 'absolute', top: 6, right: -2, background: C.red, borderRadius: '50%', width: 7, height: 7, display: 'block' }} />
-              )}
-            </button>
-          ))}
-        </div>
+        {/* Tabs — hidden in groupOnly mode */}
+        {!groupOnly && (
+          <div style={{ display: 'flex', borderBottom: `1px solid ${C.border}`, padding: '0 16px', flexShrink: 0 }}>
+            {(['group', 'dms'] as Tab[]).map(t => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => { setTab(t); setDmPartnerId(null) }}
+                style={{ background: 'none', border: 'none', borderBottom: `2px solid ${tab === t ? C.lime : 'transparent'}`, padding: '8px 16px 8px 0', marginRight: 8, cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 11, letterSpacing: '0.8px', color: tab === t ? C.white : C.mutedAlt, textTransform: 'uppercase', position: 'relative' }}
+              >
+                {t === 'group' ? 'GROUP' : 'DMS'}
+                {t === 'dms' && dmUnread > 0 && (
+                  <span style={{ position: 'absolute', top: 6, right: -2, background: C.red, borderRadius: '50%', width: 7, height: 7, display: 'block' }} />
+                )}
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Content */}
         <div style={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-          {tab === 'group' && (
+          {(groupOnly || tab === 'group') && (
             <GroupChat
               messages={messages}
               reactions={reactions}
@@ -149,7 +152,7 @@ export default function ChatDrawer({
               onToggleReaction={onToggleReaction}
             />
           )}
-          {tab === 'dms' && !partner && (
+          {!groupOnly && tab === 'dms' && !partner && (
             <DMInbox
               members={members}
               myMemberId={myMemberId}
@@ -158,7 +161,7 @@ export default function ChatDrawer({
               onOpenThread={setDmPartnerId}
             />
           )}
-          {tab === 'dms' && partner && (
+          {!groupOnly && tab === 'dms' && partner && (
             <DMThread
               partner={partner}
               messages={messages}
