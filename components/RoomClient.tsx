@@ -325,13 +325,42 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
         if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
           console.error('[realtime] channel error:', status, err)
           refetchLiveState()
-          // Reconnect by bumping the key — triggers this effect to re-run
-          setTimeout(() => setRealtimeKey(k => k + 1), 2000)
+          // The anonymous JWT expires after ~1h. On a long live game the
+          // background tab stops auto-refreshing it, so the channel dies with
+          // "InvalidJWTToken: Token has expired". Refresh the session and hand
+          // Realtime the fresh token BEFORE resubscribing — otherwise we loop
+          // forever reconnecting with the same dead token.
+          setTimeout(() => {
+            void (async () => {
+              try {
+                const { data } = await supabase.auth.refreshSession()
+                const fresh = data.session?.access_token
+                if (fresh) await supabase.realtime.setAuth(fresh)
+              } catch (e) {
+                console.error('[realtime] token refresh failed:', e)
+              }
+              setRealtimeKey(k => k + 1)
+            })()
+          }, 2000)
         }
       })
 
     return () => { supabase.removeChannel(channel) }
   }, [room.id, refetchLiveState, realtimeKey])
+
+  // Keep Realtime authed across token refreshes. The anonymous JWT rotates
+  // roughly hourly; when it does, push the new token to Realtime and resubscribe
+  // so a long live game (e.g. a 2.5h NBA game) never drops sync mid-match.
+  useEffect(() => {
+    const supabase = createClient()
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') {
+        if (session?.access_token) void supabase.realtime.setAuth(session.access_token)
+        setRealtimeKey(k => k + 1)
+      }
+    })
+    return () => { sub.subscription.unsubscribe() }
+  }, [])
 
   // Poll lineups in pregame until players are confirmed — lineups drop ~1h before KO
   useEffect(() => {
