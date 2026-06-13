@@ -40,9 +40,15 @@ const SOCCER_MARKET_OPTIONS: { value: TrackableMarket; label: string; helper: st
   { value: 'saves', label: 'Saves', helper: 'Goalkeeper saves' },
   { value: 'goals', label: 'Goals', helper: 'Goals scored' },
   { value: 'assists', label: 'Assists', helper: 'Assists' },
-  { value: 'cards', label: 'Cards', helper: 'Yellow + red cards' },
+  { value: 'to_score_or_assist', label: 'To Score or Assist', helper: 'Goal or assist' },
+  { value: 'yellow_cards', label: 'Yellow Card', helper: 'Yellow cards' },
+  { value: 'red_cards', label: 'Red Card', helper: 'Red cards' },
+  { value: 'cards', label: 'Cards (Any)', helper: 'Yellow + red cards' },
   { value: 'fouls_committed', label: 'Fouls Given', helper: 'Fouls committed' },
   { value: 'fouls_drawn', label: 'Fouls Received', helper: 'Fouls drawn' },
+  { value: 'tackles', label: 'Tackles', helper: 'Total tackles' },
+  { value: 'passes', label: 'Passes', helper: 'Total passes' },
+  { value: 'offsides', label: 'Offsides', helper: 'Times offside' },
   { value: 'custom', label: 'Custom', helper: 'Track manually' },
 ]
 
@@ -64,16 +70,29 @@ const BASKETBALL_MARKET_OPTIONS: { value: TrackableMarket; label: string; helper
   { value: 'custom', label: 'Custom', helper: 'Track manually' },
 ]
 
-type TargetKind = 'none' | 'over_under' | 'handicap' | 'ht_ft' | 'yes_no' | 'milestone' | 'custom'
+type TargetKind = 'none' | 'over_under' | 'handicap' | 'ht_ft' | 'yes_no' | 'odd_even' | 'milestone' | 'custom'
 
 const SOCCER_TEAM_ACTION_OPTIONS: { value: string; label: string; targetKind: TargetKind }[] = [
   { value: 'match_result', label: 'Match Result', targetKind: 'none' },
-  { value: 'team_total_goals', label: 'Team Total Goals', targetKind: 'over_under' },
+  { value: 'double_chance', label: 'Double Chance (Team or Draw)', targetKind: 'none' },
   { value: 'draw_no_bet', label: 'Draw No Bet', targetKind: 'none' },
   { value: 'asian_handicap', label: 'Asian Handicap', targetKind: 'handicap' },
-  { value: 'team_to_score_first', label: 'Team to Score First', targetKind: 'none' },
-  { value: 'win_either_half', label: 'To Win Either Half', targetKind: 'none' },
   { value: 'half_time_full_time', label: 'Half-Time/Full-Time', targetKind: 'ht_ft' },
+  { value: 'half_time_result', label: 'Half-Time Result', targetKind: 'none' },
+  { value: 'team_total_goals', label: 'Team Total Goals', targetKind: 'over_under' },
+  { value: 'team_goals_odd_even', label: 'Team Goals Odd/Even', targetKind: 'odd_even' },
+  { value: 'team_total_shots', label: 'Team Total Shots', targetKind: 'over_under' },
+  { value: 'team_total_shots_on_target', label: 'Team Total Shots on Target', targetKind: 'over_under' },
+  { value: 'team_total_corners', label: 'Team Total Corners', targetKind: 'over_under' },
+  { value: 'team_total_cards', label: 'Team Total Cards', targetKind: 'over_under' },
+  { value: 'team_total_fouls', label: 'Team Total Fouls', targetKind: 'over_under' },
+  { value: 'team_to_score_first', label: 'Team to Score First', targetKind: 'none' },
+  { value: 'team_to_score_last', label: 'Team to Score Last', targetKind: 'none' },
+  { value: 'win_either_half', label: 'To Win Either Half', targetKind: 'none' },
+  { value: 'win_both_halves', label: 'To Win Both Halves', targetKind: 'yes_no' },
+  { value: 'clean_sheet', label: 'Clean Sheet', targetKind: 'yes_no' },
+  { value: 'win_to_nil', label: 'Win to Nil', targetKind: 'yes_no' },
+  { value: 'score_both_halves', label: 'To Score in Both Halves', targetKind: 'yes_no' },
   { value: 'custom', label: 'Custom', targetKind: 'custom' },
 ]
 
@@ -86,9 +105,21 @@ const BASKETBALL_TEAM_ACTION_OPTIONS: { value: string; label: string; targetKind
 
 const SOCCER_GAME_ACTION_OPTIONS: { value: string; label: string; targetKind: TargetKind }[] = [
   { value: 'total_goals', label: 'Total Goals', targetKind: 'over_under' },
+  { value: 'total_goals_odd_even', label: 'Total Goals Odd/Even', targetKind: 'odd_even' },
+  { value: 'first_half_goals', label: 'First Half Goals', targetKind: 'over_under' },
+  { value: 'second_half_goals', label: 'Second Half Goals', targetKind: 'over_under' },
   { value: 'both_teams_to_score', label: 'Both Teams to Score', targetKind: 'yes_no' },
+  { value: 'btts_both_halves', label: 'BTTS in Both Halves', targetKind: 'yes_no' },
+  { value: 'goal_both_halves', label: 'Goal in Both Halves', targetKind: 'yes_no' },
   { value: 'total_corners', label: 'Total Corners', targetKind: 'over_under' },
   { value: 'total_cards', label: 'Total Cards', targetKind: 'over_under' },
+  { value: 'total_fouls', label: 'Total Fouls', targetKind: 'over_under' },
+  { value: 'total_shots', label: 'Total Shots', targetKind: 'over_under' },
+  { value: 'total_shots_on_target', label: 'Total Shots on Target', targetKind: 'over_under' },
+  { value: 'total_offsides', label: 'Total Offsides', targetKind: 'over_under' },
+  { value: 'total_throw_ins', label: 'Total Throw-ins', targetKind: 'over_under' },
+  { value: 'penalty_awarded', label: 'Penalty Awarded', targetKind: 'yes_no' },
+  { value: 'red_card_shown', label: 'Red Card Shown', targetKind: 'yes_no' },
   { value: 'custom', label: 'Custom', targetKind: 'custom' },
 ]
 
@@ -103,6 +134,41 @@ const GAME_TOTAL_GOAL_LINES = [0.5, 1.5, 2.5, 3.5, 4.5]
 const CORNER_LINES = [7.5, 8.5, 9.5, 10.5, 11.5]
 const CARD_LINES = [2.5, 3.5, 4.5, 5.5]
 const SOCCER_HANDICAP_LINES = [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5]
+// Extra soccer market lines
+const HALF_GOAL_LINES = [0.5, 1.5, 2.5, 3.5]
+const TOTAL_SHOTS_LINES = [16.5, 18.5, 20.5, 22.5, 24.5, 26.5, 28.5]
+const TOTAL_SOT_LINES = [5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5]
+const OFFSIDE_LINES = [1.5, 2.5, 3.5, 4.5, 5.5]
+const THROW_IN_LINES = [25.5, 30.5, 35.5, 40.5]
+const TOTAL_FOULS_LINES = [18.5, 20.5, 21.5, 22.5, 24.5, 26.5, 28.5]
+const TEAM_GOAL_LINES = [0.5, 1.5, 2.5, 3.5]
+const TEAM_CORNER_LINES = [3.5, 4.5, 5.5, 6.5, 7.5]
+const TEAM_CARD_LINES = [0.5, 1.5, 2.5, 3.5]
+const TEAM_SHOTS_LINES = [3.5, 4.5, 5.5, 6.5, 7.5, 8.5]
+const TEAM_SOT_LINES = [1.5, 2.5, 3.5, 4.5, 5.5]
+const TEAM_FOULS_LINES = [7.5, 8.5, 9.5, 10.5, 11.5, 12.5]
+
+// Maps an over/under action value to its target lines.
+const SOCCER_OU_LINES: Record<string, number[]> = {
+  // game markets
+  total_goals: GAME_TOTAL_GOAL_LINES,
+  total_corners: CORNER_LINES,
+  total_cards: CARD_LINES,
+  first_half_goals: HALF_GOAL_LINES,
+  second_half_goals: HALF_GOAL_LINES,
+  total_shots: TOTAL_SHOTS_LINES,
+  total_shots_on_target: TOTAL_SOT_LINES,
+  total_offsides: OFFSIDE_LINES,
+  total_throw_ins: THROW_IN_LINES,
+  total_fouls: TOTAL_FOULS_LINES,
+  // team markets
+  team_total_goals: TEAM_GOAL_LINES,
+  team_total_corners: TEAM_CORNER_LINES,
+  team_total_cards: TEAM_CARD_LINES,
+  team_total_shots: TEAM_SHOTS_LINES,
+  team_total_shots_on_target: TEAM_SOT_LINES,
+  team_total_fouls: TEAM_FOULS_LINES,
+}
 
 // Basketball lines
 const BASKETBALL_PLAYER_LINES = [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 9.5, 14.5, 19.5, 24.5, 29.5, 34.5, 39.5, 49.5]
@@ -250,9 +316,7 @@ function getPlayerTargetLines(market: TrackableMarket, isBasketball: boolean): n
 
 function getGameTargetLines(gameAction: string, isBasketball: boolean): number[] {
   if (isBasketball) return gameAction === 'team_total_points' ? BASKETBALL_TEAM_TOTAL_LINES : BASKETBALL_GAME_TOTAL_LINES
-  if (gameAction === 'total_corners') return CORNER_LINES
-  if (gameAction === 'total_cards') return CARD_LINES
-  return GAME_TOTAL_GOAL_LINES
+  return SOCCER_OU_LINES[gameAction] ?? GAME_TOTAL_GOAL_LINES
 }
 
 function getHandicapLines(isBasketball: boolean): number[] {
@@ -640,7 +704,7 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
           ? 'milestone'
           : 'over_under'
     const needsTarget = targetKind === 'over_under' || targetKind === 'handicap'
-    const needsOutcome = targetKind === 'ht_ft' || targetKind === 'yes_no'
+    const needsOutcome = targetKind === 'ht_ft' || targetKind === 'yes_no' || targetKind === 'odd_even'
     // Milestone bets (double-double, triple-double) are Yes/No with no explicit target
     const isMilestoneLeg = targetKind === 'milestone'
     const hasTarget = isMilestoneLeg || (Number.isFinite(target) && (targetKind === 'handicap' ? target !== 0 : target > 0))
@@ -1434,6 +1498,34 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
                   />
                 </div>
               )}
+              {getTeamTargetKind(newLeg.teamAction, isBasketball) === 'yes_no' && (
+                <div>
+                  <Label style={{ display: 'block', marginBottom: 6 }}>Outcome</Label>
+                  <SelectDropdown
+                    value={newLeg.outcome}
+                    onChange={value => setNewLeg(p => ({ ...p, outcome: value }))}
+                    options={[
+                      { value: '', label: 'Select outcome' },
+                      { value: 'Yes', label: 'Yes' },
+                      { value: 'No', label: 'No' },
+                    ]}
+                  />
+                </div>
+              )}
+              {getTeamTargetKind(newLeg.teamAction, isBasketball) === 'odd_even' && (
+                <div>
+                  <Label style={{ display: 'block', marginBottom: 6 }}>Outcome</Label>
+                  <SelectDropdown
+                    value={newLeg.outcome}
+                    onChange={value => setNewLeg(p => ({ ...p, outcome: value }))}
+                    options={[
+                      { value: '', label: 'Select outcome' },
+                      { value: 'Odd', label: 'Odd' },
+                      { value: 'Even', label: 'Even' },
+                    ]}
+                  />
+                </div>
+              )}
             </>
           )}
           {newLeg.pickType === 'game' && (
@@ -1541,6 +1633,20 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
                       { value: '', label: 'Select outcome' },
                       { value: 'Yes', label: 'Yes' },
                       { value: 'No', label: 'No' },
+                    ]}
+                  />
+                </div>
+              )}
+              {getGameTargetKind(newLeg.gameAction, isBasketball) === 'odd_even' && (
+                <div>
+                  <Label style={{ display: 'block', marginBottom: 6 }}>Outcome</Label>
+                  <SelectDropdown
+                    value={newLeg.outcome}
+                    onChange={value => setNewLeg(p => ({ ...p, outcome: value }))}
+                    options={[
+                      { value: '', label: 'Select outcome' },
+                      { value: 'Odd', label: 'Odd' },
+                      { value: 'Even', label: 'Even' },
                     ]}
                   />
                 </div>

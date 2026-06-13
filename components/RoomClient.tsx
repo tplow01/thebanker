@@ -218,6 +218,11 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
 
   // Realtime subscriptions — reconnect on token expiry / channel error
   const [realtimeKey, setRealtimeKey] = useState(0)
+  // Serialize reconnect attempts: without this, concurrent refreshSession() calls
+  // steal each other's auth lock ("Lock ... was released because another request
+  // stole it") and a dead connection spams CHANNEL_ERROR in a tight loop.
+  const reconnectingRef = useRef(false)
+  const reconnectAttemptsRef = useRef(0)
 
   useEffect(() => {
     const supabase = createClient()
@@ -322,14 +327,25 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
         }
       )
       .subscribe((status, err) => {
+        if (status === 'SUBSCRIBED') {
+          reconnectAttemptsRef.current = 0
+          return
+        }
         if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-          console.error('[realtime] channel error:', status, err)
+          // Already handling a reconnect — don't pile on more refreshSession()
+          // calls (that's what steals the auth lock and spams the console).
+          if (reconnectingRef.current) return
+          reconnectingRef.current = true
+          const attempt = (reconnectAttemptsRef.current += 1)
+          console.warn('[realtime] channel error, reconnecting…', status, err ?? '', `(attempt ${attempt})`)
           refetchLiveState()
           // The anonymous JWT expires after ~1h. On a long live game the
           // background tab stops auto-refreshing it, so the channel dies with
           // "InvalidJWTToken: Token has expired". Refresh the session and hand
           // Realtime the fresh token BEFORE resubscribing — otherwise we loop
-          // forever reconnecting with the same dead token.
+          // forever reconnecting with the same dead token. Back off (capped at
+          // 30s) so a genuinely-offline tab doesn't hammer the endpoint.
+          const delay = Math.min(30000, 2000 * 2 ** (attempt - 1))
           setTimeout(() => {
             void (async () => {
               try {
@@ -337,11 +353,12 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
                 const fresh = data.session?.access_token
                 if (fresh) await supabase.realtime.setAuth(fresh)
               } catch (e) {
-                console.error('[realtime] token refresh failed:', e)
+                console.warn('[realtime] token refresh failed:', e)
               }
+              reconnectingRef.current = false
               setRealtimeKey(k => k + 1)
             })()
-          }, 2000)
+          }, delay)
         }
       })
 
@@ -379,7 +396,10 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
         awayCode: room.match.awayCode,
       })
       try {
-        const res = await fetch(`/api/live-stats/fixture/${encodeURIComponent(room.match.fixtureId ?? '')}?${params.toString()}`)
+        const lineupUrl = room.match.provider === 'espn'
+          ? `/api/live-stats/world-cup/${encodeURIComponent(room.match.fixtureId ?? '')}`
+          : `/api/live-stats/fixture/${encodeURIComponent(room.match.fixtureId ?? '')}?${params.toString()}`
+        const res = await fetch(lineupUrl)
         if (!res.ok || cancelled) return
         const payload = (await res.json()) as {
           roster?: { players?: Room['match']['players']; rosterStatus?: Room['match']['rosterStatus']; rosterError?: string | null } | null
@@ -433,9 +453,12 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
 
       try {
         const isBasketball = room.match.sport === 'basketball'
+        const isEspnSoccer = room.match.provider === 'espn'
         const statsUrl = isBasketball
           ? `/api/live-stats/nba/${encodeURIComponent(room.match.fixtureId ?? '')}`
-          : `/api/live-stats/fixture/${encodeURIComponent(room.match.fixtureId ?? '')}?${params.toString()}`
+          : isEspnSoccer
+            ? `/api/live-stats/world-cup/${encodeURIComponent(room.match.fixtureId ?? '')}`
+            : `/api/live-stats/fixture/${encodeURIComponent(room.match.fixtureId ?? '')}?${params.toString()}`
         const res = await fetch(statsUrl)
         if (!res.ok) return
         const payload = (await res.json()) as {

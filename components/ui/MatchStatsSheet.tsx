@@ -166,6 +166,7 @@ export default function MatchStatsSheet({ match, open, onClose, inline }: MatchS
         { label: 'Tackles', keys: ['tackles'] },
         { label: 'Free kicks', keys: ['freekicks'] },
         { label: 'Yellow cards', keys: ['yellowcards'] },
+        { label: 'Red cards', keys: ['redcards'] },
       ]
 
   const isUpcoming = match.time === 0

@@ -10,7 +10,7 @@ import { calcMultiplier, calcStatus, formatMult } from '@/lib/helpers'
 import { memberColor } from '@/lib/tokens'
 import { findPlayerMatchStats } from '@/lib/thestatsapi'
 import type { PlayerMatchStats } from '@/lib/thestatsapi'
-import type { Room, Member, Slip, Leg, SlipReaction } from '@/types'
+import type { Room, Member, Slip, Leg, SlipReaction, MatchPlayer } from '@/types'
 import type { ChatDrawerProps } from '@/components/chat/ChatDrawer'
 import ReactionPicker from '@/components/chat/ReactionPicker'
 
@@ -212,8 +212,33 @@ const NBA_STAT_COLS: { key: keyof PlayerMatchStats; label: string }[] = [
   { key: 'turnovers', label: 'TO' },
 ]
 
-// Markets that map to a single NBA stat column for highlight purposes
-const MARKET_TO_COL: Partial<Record<string, keyof PlayerMatchStats>> = {
+// Outfield players: shooting/creating stats, no saves.
+const SOCCER_OUTFIELD_STAT_COLS: { key: keyof PlayerMatchStats; label: string }[] = [
+  { key: 'goals', label: 'G' },
+  { key: 'assists', label: 'AST' },
+  { key: 'shotsTotal', label: 'SH' },
+  { key: 'shotsOnTarget', label: 'SOT' },
+  { key: 'foulsCommitted', label: 'FLS' },
+  { key: 'yellowCards', label: 'YC' },
+]
+
+// Goalkeepers: saves-led, drop shooting columns.
+const SOCCER_GK_STAT_COLS: { key: keyof PlayerMatchStats; label: string }[] = [
+  { key: 'saves', label: 'SV' },
+  { key: 'goals', label: 'G' },
+  { key: 'assists', label: 'AST' },
+  { key: 'foulsCommitted', label: 'FLS' },
+  { key: 'yellowCards', label: 'YC' },
+]
+
+function isGoalkeeper(position?: string | null, stats?: PlayerMatchStats | null): boolean {
+  if (position) return /^g/i.test(position.trim()) // 'G', 'GK', 'Goalkeeper'
+  // Fallback when position is unknown: a keeper has saves but takes no shots.
+  return !!stats && stats.saves > 0 && stats.shotsTotal === 0
+}
+
+// Markets that map to a single stat column for highlight purposes
+const NBA_MARKET_TO_COL: Partial<Record<string, keyof PlayerMatchStats>> = {
   points: 'points',
   rebounds: 'rebounds',
   assists: 'assists',
@@ -223,7 +248,28 @@ const MARKET_TO_COL: Partial<Record<string, keyof PlayerMatchStats>> = {
   turnovers: 'turnovers',
 }
 
-function PlayerStatsView({ slips, members, players }: { slips: Slip[]; members: Member[]; players: PlayerMatchStats[] }) {
+const SOCCER_MARKET_TO_COL: Partial<Record<string, keyof PlayerMatchStats>> = {
+  goals: 'goals',
+  assists: 'assists',
+  shots: 'shotsTotal',
+  shots_on_goal: 'shotsOnTarget',
+  saves: 'saves',
+  fouls_committed: 'foulsCommitted',
+  fouls_drawn: 'foulsDrawn',
+  cards: 'yellowCards',
+  yellow_cards: 'yellowCards',
+  red_cards: 'redCards',
+}
+
+function PlayerStatsView({ slips, members, players, sport, rosterPlayers }: { slips: Slip[]; members: Member[]; players: PlayerMatchStats[]; sport: string; rosterPlayers: MatchPlayer[] }) {
+  const isBasketball = sport === 'basketball'
+  const MARKET_TO_COL = isBasketball ? NBA_MARKET_TO_COL : SOCCER_MARKET_TO_COL
+  // Position lookup (by player name) so soccer columns can match the role.
+  const positionByName = new Map(rosterPlayers.map(p => [p.name.toLowerCase(), p.position ?? null]))
+  const colsFor = (liveStats: PlayerMatchStats | null, name: string): { key: keyof PlayerMatchStats; label: string }[] => {
+    if (isBasketball) return NBA_STAT_COLS
+    return isGoalkeeper(positionByName.get(name.toLowerCase()), liveStats) ? SOCCER_GK_STAT_COLS : SOCCER_OUTFIELD_STAT_COLS
+  }
   const membersById = new Map(members.map(m => [m.id, m]))
 
   // Build player → { liveStats, legs: [{ market, target, overUnder, hit, member }] }
@@ -269,6 +315,7 @@ function PlayerStatsView({ slips, members, players }: { slips: Slip[]; members: 
         const { liveStats, legs } = slot
         const displayName = liveStats?.name ?? legs[0]?.playerName ?? 'Player'
         const playerName = liveStats?.name ?? legs[0]?.playerName ?? ''
+        const STAT_COLS = colsFor(liveStats, playerName)
 
         // Row border: lime if all legs hitting, red if any missing, neutral if pending
         const allHit = legs.length > 0 && legs.every(l => l.hit === true)
@@ -314,7 +361,7 @@ function PlayerStatsView({ slips, members, players }: { slips: Slip[]; members: 
             <div style={{ background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '8px 10px' }}>
               {liveStats ? (
                 <div style={{ display: 'flex', gap: 6 }}>
-                  {NBA_STAT_COLS.map(({ key, label }) => {
+                  {STAT_COLS.map(({ key, label }) => {
                     const val = liveStats[key]
                     const highlight = highlightedCols.get(key)
                     const bg = highlight === 'hit' ? 'rgba(195,244,0,0.12)' : highlight === 'miss' ? 'rgba(255,80,80,0.12)' : 'transparent'
@@ -330,7 +377,7 @@ function PlayerStatsView({ slips, members, players }: { slips: Slip[]; members: 
                 </div>
               ) : (
                 <div style={{ display: 'flex', gap: 6 }}>
-                  {NBA_STAT_COLS.map(({ label }) => (
+                  {STAT_COLS.map(({ label }) => (
                     <div key={label} style={{ flex: 1, background: 'transparent', border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '5px 8px', textAlign: 'center' }}>
                       <div style={{ height: 14, background: C.borderAccent, borderRadius: 2, marginBottom: 3, animation: 'pulse 1.5s ease-in-out infinite' }} />
                       <div style={{ fontFamily: SF, fontSize: 9, letterSpacing: '0.5px', color: C.mutedAlt, textTransform: 'uppercase' }}>{label}</div>
@@ -522,7 +569,7 @@ export default function RoomHome({
                 <MatchStatsSheet match={match} open inline onClose={() => handleSetActiveTab('slips')} />
               </div>
             ) : (
-              <PlayerStatsView slips={slips} members={members} players={livePlayerStats} />
+              <PlayerStatsView slips={slips} members={members} players={livePlayerStats} sport={room.match.sport ?? 'soccer'} rosterPlayers={room.match.players ?? []} />
             )}
           </div>
         )}
