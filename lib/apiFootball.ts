@@ -434,9 +434,18 @@ export function getPlayerStatValue(
     case 'assists':
     case 'player_assists':
       return stats.goals?.assists ?? null
+    case 'to_score_or_assist': {
+      const g = stats.goals?.total ?? null
+      const a = stats.goals?.assists ?? null
+      return g !== null && a !== null ? g + a : null
+    }
     case 'cards':
     case 'player_cards':
       return (stats.cards?.yellow ?? 0) + (stats.cards?.red ?? 0)
+    case 'yellow_cards':
+      return stats.cards?.yellow ?? null
+    case 'red_cards':
+      return stats.cards?.red ?? null
     case 'fouls_committed':
     case 'fouls_given':
     case 'player_fouls_committed':

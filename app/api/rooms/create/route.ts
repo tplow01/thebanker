@@ -16,6 +16,7 @@ interface GamePayload {
   id: string
   sport: string
   competition: string
+  provider?: string | null
   fixtureId?: string | null
   homeProviderId?: string | null
   awayProviderId?: string | null
@@ -51,6 +52,9 @@ export async function POST(request: Request) {
     }
 
     const isBasketball = game.sport === 'basketball'
+    // ESPN-native soccer (e.g. World Cup): the ESPN event id is the fixture id and
+    // lineups/stats come free from /api/live-stats/world-cup — no paid provider.
+    const isEspnSoccer = !isBasketball && game.provider === 'espn'
 
     let fixtureId = isBasketball ? game.id : (game.fixtureId ?? null)
     let homeProviderId = game.homeProviderId ?? null
@@ -59,7 +63,7 @@ export async function POST(request: Request) {
     let rosterStatus: RosterStatus = isBasketball ? 'unavailable' : (game.rosterStatus ?? (players.length > 0 ? 'ready' : 'pending'))
     let rosterError: string | null = isBasketball ? null : (game.rosterError ?? null)
 
-    if (!isBasketball) {
+    if (!isBasketball && !isEspnSoccer) {
       // Resolve fixture ID if not already set (fallback for any edge cases)
       if (!fixtureId) {
         try {
@@ -141,7 +145,7 @@ export async function POST(request: Request) {
     const match = {
       sport: game.sport,
       competition: game.competition,
-      provider: isBasketball ? ('api-football' as const) : ('thestatsapi' as const),
+      provider: isBasketball ? ('api-football' as const) : isEspnSoccer ? ('espn' as const) : ('thestatsapi' as const),
       fixtureId,
       homeProviderId,
       awayProviderId,

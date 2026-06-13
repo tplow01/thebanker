@@ -318,8 +318,16 @@ export function getStatValue(player: PlayerMatchStats, market: TrackableMarket):
       return player.shotsTotal
     case 'saves':
       return player.saves
+    case 'to_score_or_assist':
+      return player.goals + player.assists
+    case 'offsides':
+      return null
     case 'cards':
       return player.yellowCards + player.redCards
+    case 'yellow_cards':
+      return player.yellowCards
+    case 'red_cards':
+      return player.redCards
     case 'fouls_committed':
       return player.foulsCommitted
     case 'fouls_drawn':

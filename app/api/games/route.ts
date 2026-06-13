@@ -261,6 +261,10 @@ async function fetchLeagueOdds(competition: string): Promise<ParlayOddsEvent[]> 
   }
 }
 
+// Competitions that ESPN serves full live + player stats for free (no paid
+// fixture-matching needed — the ESPN event id IS the fixture id).
+const ESPN_NATIVE_COMPETITIONS = new Set(['World Cup'])
+
 async function fetchLeagueDate(sport: string, league: string, competition: string, date: string): Promise<Game[]> {
   try {
     const res = await fetch(
@@ -278,12 +282,14 @@ async function fetchLeagueDate(sport: string, league: string, competition: strin
         const home = comp.competitors.find(c => c.homeAway === 'home')!
         const away = comp.competitors.find(c => c.homeAway === 'away')!
         const isLive = isLiveStatus(comp.status)
+        const espnNative = ESPN_NATIVE_COMPETITIONS.has(competition)
         return {
           id: e.id,
           sport,
           competition,
-          provider: 'api-football',
-          fixtureId: null,
+          // ESPN-native competitions track live for free: the event id is the fixture id.
+          provider: espnNative ? 'espn' : 'api-football',
+          fixtureId: espnNative ? e.id : null,
           homeProviderId: null,
           awayProviderId: null,
           startDate: e.date,
@@ -342,6 +348,9 @@ async function enrichGamesWithFixtures(games: Game[]): Promise<Game[]> {
   const liveFixtures = games.some((g) => g.live) ? await fetchLiveFixtures() : []
 
   return games.map((game) => {
+    // ESPN-native games already carry their fixture id — skip paid matching.
+    if (game.provider === 'espn') return game
+
     const date = game.startDate ? new Date(game.startDate).toISOString().slice(0, 10) : ''
     const summaries = scheduleByDate.get(date) ?? []
     const match =

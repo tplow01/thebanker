@@ -191,8 +191,9 @@ export interface PlayerMatchStats {
   foulsDrawn: number
   yellowCards: number
   redCards: number
-  passes: number
-  tackles: number
+  passes: number | null
+  tackles: number | null
+  offsides?: number | null
   points?: number
   rebounds?: number
   threes?: number
@@ -517,14 +518,18 @@ export function getStatValue(player: PlayerMatchStats, market: TrackableMarket):
   switch (market) {
     case 'goals': return player.goals
     case 'assists': return player.assists
+    case 'to_score_or_assist': return player.goals + player.assists
     case 'shots_on_goal': return player.shotsOnTarget
     case 'shots': return player.shotsTotal
     case 'saves': return player.saves
     case 'cards': return player.yellowCards + player.redCards
+    case 'yellow_cards': return player.yellowCards
+    case 'red_cards': return player.redCards
     case 'fouls_committed': return player.foulsCommitted
     case 'fouls_drawn': return player.foulsDrawn
-    case 'passes': return player.passes
-    case 'tackles': return player.tackles
+    case 'passes': return player.passes ?? null
+    case 'tackles': return player.tackles ?? null
+    case 'offsides': return player.offsides ?? null
     case 'points': return player.points ?? null
     case 'rebounds': return player.rebounds ?? null
     case 'threes': return player.threes ?? null

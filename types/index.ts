@@ -11,11 +11,15 @@ export type TrackableMarket =
   | 'saves'
   | 'goals'
   | 'assists'
+  | 'to_score_or_assist'
   | 'cards'
+  | 'yellow_cards'
+  | 'red_cards'
   | 'fouls_committed'
   | 'fouls_drawn'
   | 'passes'
   | 'tackles'
+  | 'offsides'
   // NBA player props
   | 'points'
   | 'rebounds'
@@ -50,7 +54,7 @@ export interface LegTracking {
 }
 
 export type RosterStatus = 'ready' | 'pending' | 'unavailable'
-export type MatchProvider = 'api-football' | 'sportradar' | 'sportmonks' | 'thestatsapi'
+export type MatchProvider = 'api-football' | 'sportradar' | 'sportmonks' | 'thestatsapi' | 'espn'
 
 export interface MatchPlayer {
   id: string | number
