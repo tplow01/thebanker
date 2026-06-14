@@ -56,7 +56,12 @@ function getScoreboardDates(daysAhead = 3): string[] {
   const dates: string[] = []
   const now = new Date()
 
-  for (let offset = 0; offset <= daysAhead; offset += 1) {
+  // Start at yesterday (offset -1): ESPN files US games (NBA) by US Eastern date,
+  // so an evening game tipping just after UTC midnight (e.g. 00:30Z) is filed
+  // under the *previous* UTC day. Without this, an about-to-start NBA game
+  // vanishes from the picker between UTC midnight and ~5am UTC. Only pre/in
+  // games are shown, so this never surfaces stale finished games.
+  for (let offset = -1; offset <= daysAhead; offset += 1) {
     const date = new Date(now)
     date.setDate(now.getDate() + offset)
     dates.push(date.toISOString().slice(0, 10).replace(/-/g, ''))
