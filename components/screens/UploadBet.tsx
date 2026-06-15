@@ -817,12 +817,29 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
       return
     }
 
-    const legsForSubmit = finalOdds.trim()
+    // Stamp every leg (manual + OCR) with its game so it can resolve against the
+    // right fixture in multi-game/cross-game parlays. For now all legs belong to
+    // this room's anchor match; the game selector (Phase 3) will set this per leg.
+    const gameContext = {
+      sport: match.sport,
+      provider: match.provider,
+      competition: match.competition,
+      homeCode: match.homeCode,
+      awayCode: match.awayCode,
+    }
+    const stampGame = (leg: Leg): Leg => ({
+      ...leg,
+      fixtureId: leg.fixtureId ?? match.fixtureId ?? null,
+      game: leg.game ?? gameContext,
+    })
+
+    const legsForSubmit = (finalOdds.trim()
       ? legs.map((leg, index) => ({
           ...leg,
           odds: index === 0 ? normalizedFinalOdds : 'N/A',
         }))
       : legs
+    ).map(stampGame)
 
     setSubmitting(true)
     try {

@@ -12,7 +12,7 @@ import { C, SF } from '@/lib/tokens'
 import ChatToast from '@/components/chat/ChatToast'
 import type { Room, Member, Slip, Leg, Message, MessageReaction, SlipReaction } from '@/types'
 import type { PlayerMatchStats } from '@/lib/sportmonks'
-import { resolveTrackedLegs } from '@/lib/legTracking'
+import { resolveTrackedLegs, type GameLive } from '@/lib/legTracking'
 
 interface RoomClientProps {
   initialRoom: Room
@@ -496,9 +496,16 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
           firstScoringSide: payload.matchPatch?.firstScoringSide ?? room.match.firstScoringSide,
           stats: payload.matchPatch?.stats ?? room.match.stats,
         }
+        // Per-game live data keyed by fixtureId. Single-game today; Phase 3 adds
+        // more entries as extra games join the room.
+        const fixtureId = String(room.match.fixtureId ?? '')
+        const gamesByFixture = new Map<string, GameLive>()
+        if (fixtureId) {
+          gamesByFixture.set(fixtureId, { players: livePlayers, isFinal: isFinal ?? false, match: liveMatch })
+        }
         const changedSlips = currentSlips
           .map(slip => {
-            const { legs: resolvedLegs, changed } = resolveTrackedLegs(slip.legs, livePlayers, isFinal ?? false, liveMatch)
+            const { legs: resolvedLegs, changed } = resolveTrackedLegs(slip.legs, gamesByFixture, fixtureId)
             return { slip, resolvedLegs, changed }
           })
           .filter(r => r.changed)

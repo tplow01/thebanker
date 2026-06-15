@@ -12,12 +12,20 @@ function legsEqual(a: Leg[], b: Leg[]): boolean {
   })
 }
 
-export function resolveTrackedLegs(
-  legs: Leg[],
-  players: PlayerMatchStats[],
-  isFinal: boolean,
-  match?: Pick<Match, 'homeScore' | 'awayScore' | 'stats' | 'halfTimeHomeScore' | 'halfTimeAwayScore' | 'firstScoringSide'>
-): { legs: Leg[]; changed: boolean } {
+export type LiveMatchInfo = Pick<Match, 'homeScore' | 'awayScore' | 'stats' | 'halfTimeHomeScore' | 'halfTimeAwayScore' | 'firstScoringSide'>
+
+// One game's live data, used to resolve the legs that belong to it.
+export interface GameLive {
+  players: PlayerMatchStats[]
+  isFinal: boolean
+  match?: LiveMatchInfo
+}
+
+// Build a resolver bound to ONE game. The per-leg logic below is unchanged — it
+// just closes over a single game instead of the whole room, so a cross-game
+// parlay can resolve each leg against its own fixture.
+function buildGameResolver(game: GameLive): (leg: Leg) => Leg {
+  const { players, isFinal, match } = game
   const statsMap = new Map(
     (match?.stats ?? []).map(([label, value]) => [label.toLowerCase().replace(/[^a-z0-9]/g, ''), value])
   )
@@ -41,7 +49,7 @@ export function resolveTrackedLegs(
     return null
   }
 
-  const resolved = legs.map((leg) => {
+  return (leg: Leg): Leg => {
     if (leg.action === 'both_teams_to_score') {
       const yes = (match?.homeScore ?? 0) > 0 && (match?.awayScore ?? 0) > 0
       const outcome = (leg.outcome ?? '').toLowerCase()
@@ -304,8 +312,37 @@ export function resolveTrackedLegs(
     }
 
     return { ...leg, status, tracking: updatedTracking }
+  }
+}
+
+/**
+ * Resolve every leg against ITS game. `gamesByFixture` maps a fixtureId to that
+ * game's live data. Legs carry `fixtureId` (Phase 1 stamping); legacy legs
+ * without one fall back to `fallbackFixtureId`, then to the sole game if there's
+ * exactly one — so single-game rooms behave exactly as before.
+ */
+export function resolveTrackedLegs(
+  legs: Leg[],
+  gamesByFixture: Map<string, GameLive>,
+  fallbackFixtureId?: string | null,
+): { legs: Leg[]; changed: boolean } {
+  const onlyEntry = gamesByFixture.size === 1 ? Array.from(gamesByFixture.entries())[0] : null
+  const resolverCache = new Map<string, (leg: Leg) => Leg>()
+  const resolverFor = (key: string, game: GameLive) => {
+    let r = resolverCache.get(key)
+    if (!r) { r = buildGameResolver(game); resolverCache.set(key, r) }
+    return r
+  }
+
+  const resolved = legs.map((leg) => {
+    const fx = leg.fixtureId ?? fallbackFixtureId ?? null
+    if (fx != null && gamesByFixture.has(fx)) {
+      return resolverFor(fx, gamesByFixture.get(fx)!)(leg)
+    }
+    // Legacy leg with no fixture and exactly one game → resolve against it.
+    if (onlyEntry) return resolverFor(onlyEntry[0], onlyEntry[1])(leg)
+    return leg
   })
 
-  const resolvedLegs = resolved as Leg[]
-  return { legs: resolvedLegs, changed: !legsEqual(legs, resolvedLegs) }
+  return { legs: resolved, changed: !legsEqual(legs, resolved) }
 }

@@ -1,7 +1,22 @@
-import type { Leg } from '@/types'
+import type { Leg, Match, Room } from '@/types'
 
 export function generateCode(): string {
   return Math.floor(100000 + Math.random() * 900000).toString()
+}
+
+/**
+ * The set of games a room tracks. Until extra games are persisted, this is
+ * derived as [match] so single-game rooms behave identically. `match` is always
+ * the anchor (games[0]).
+ */
+export function roomGames(room: Pick<Room, 'games' | 'match'>): Match[] {
+  if (room.games && room.games.length > 0) return room.games
+  return room.match ? [room.match] : []
+}
+
+/** The anchor game for a room (games[0]). */
+export function primaryMatch(room: Pick<Room, 'games' | 'match'>): Match {
+  return roomGames(room)[0] ?? room.match
 }
 
 export function getOrCreateSession(): string {

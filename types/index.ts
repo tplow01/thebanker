@@ -67,11 +67,24 @@ export interface MatchPlayer {
   shirtNumber?: number | null
 }
 
+// Light game context carried on every leg so a leg knows which game it belongs
+// to (for multi-game/cross-game parlays). fixtureId is the key used to resolve a
+// leg against its own game's live data.
+export interface LegGameContext {
+  sport?: string
+  provider?: MatchProvider
+  competition?: string
+  homeCode?: string
+  awayCode?: string
+}
+
 export interface Leg {
   text: string
   odds: string
   status: LegStatus
   pickType?: LegPickType
+  fixtureId?: string | null
+  game?: LegGameContext
   teamSide?: MatchTeamSide
   teamName?: string
   teamCode?: string
@@ -160,6 +173,10 @@ export interface Room {
   code: string
   name: string
   match: Match
+  // A room tracks a set of games (1…N). Until extra games are persisted
+  // (cross-game parlays), this is derived as [match] via roomGames(); match
+  // remains the anchor (games[0]).
+  games?: Match[]
   status: RoomStatus
   host_user_id: string
   created_at: string
