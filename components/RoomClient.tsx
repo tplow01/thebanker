@@ -10,9 +10,16 @@ import SettleLoader from '@/components/screens/SettleLoader'
 import UploadBet from '@/components/screens/UploadBet'
 import { C, SF } from '@/lib/tokens'
 import ChatToast from '@/components/chat/ChatToast'
-import type { Room, Member, Slip, Leg, Message, MessageReaction, SlipReaction } from '@/types'
+import type { Room, Member, Slip, Leg, Match, Message, MessageReaction, SlipReaction } from '@/types'
 import type { PlayerMatchStats } from '@/lib/sportmonks'
 import { resolveTrackedLegs, type GameLive } from '@/lib/legTracking'
+import { roomGames } from '@/lib/helpers'
+
+type LiveStatsPayload = {
+  matchPatch?: Partial<Match> | null
+  roster?: { players?: Match['players']; rosterStatus?: Match['rosterStatus']; rosterError?: string | null } | null
+  players?: PlayerMatchStats[]
+}
 
 interface RoomClientProps {
   initialRoom: Room
@@ -242,6 +249,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
                 code: urlCode,
                 name: (next.name as string | undefined) ?? prev.name,
                 match: next.match ?? prev.match,
+                games: next.games ?? prev.games,
               }
             })
           }
@@ -379,133 +387,152 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
     return () => { sub.subscription.unsubscribe() }
   }, [])
 
-  // Poll lineups in pregame until players are confirmed — lineups drop ~1h before KO
+  // Poll lineups in pregame until players are confirmed — lineups drop ~1h before KO.
+  // Re-runs when any game's roster readiness changes (so confirmed games drop out).
+  const pregameGamesKey = roomGames(room)
+    .map(g => `${g.fixtureId ?? ''}:${g.rosterStatus ?? ''}:${g.rosterError ? 'e' : 'r'}`)
+    .join(',')
+
   useEffect(() => {
     if (room.status !== 'pregame') return
-    if (!room.match.fixtureId) return
-    if (room.match.sport === 'basketball') return  // NBA rosters fetched via live-stats polling
-    // Keep polling when squad is loaded (rosterError set) — stops once confirmed lineup arrives (rosterError null)
-    if (room.match.rosterStatus === 'ready' && !room.match.rosterError) return
+    // Games still needing a confirmed lineup (skip basketball — rosters arrive live).
+    const games = roomGames(room).filter(g =>
+      g.fixtureId &&
+      g.sport !== 'basketball' &&
+      !(g.rosterStatus === 'ready' && !g.rosterError)
+    )
+    if (games.length === 0) return
 
     let cancelled = false
-    const pollLineup = async () => {
-      const params = new URLSearchParams({
-        homeName: room.match.homeName,
-        homeCode: room.match.homeCode,
-        awayName: room.match.awayName,
-        awayCode: room.match.awayCode,
+    const pollLineups = async () => {
+      const results = await Promise.all(games.map(async (m) => {
+        const params = new URLSearchParams({
+          homeName: m.homeName, homeCode: m.homeCode, awayName: m.awayName, awayCode: m.awayCode,
+        })
+        const lineupUrl = m.provider === 'espn'
+          ? `/api/live-stats/world-cup/${encodeURIComponent(m.fixtureId ?? '')}`
+          : `/api/live-stats/fixture/${encodeURIComponent(m.fixtureId ?? '')}?${params.toString()}`
+        try {
+          const res = await fetch(lineupUrl)
+          if (!res.ok) return null
+          const payload = (await res.json()) as LiveStatsPayload
+          return payload.roster?.rosterStatus === 'ready'
+            ? { fx: String(m.fixtureId), roster: payload.roster }
+            : null
+        } catch {
+          return null
+        }
+      }))
+      if (cancelled) return
+      const ready = results.filter((r): r is { fx: string; roster: NonNullable<LiveStatsPayload['roster']> } => r != null)
+      if (ready.length === 0) return
+      const byFx = new Map(ready.map(r => [r.fx, r.roster]))
+      setRoom(prev => {
+        const nextGames = roomGames(prev).map(g => {
+          const roster = byFx.get(String(g.fixtureId ?? ''))
+          if (!roster) return g
+          return { ...g, players: roster.players ?? g.players, rosterStatus: 'ready' as const, rosterError: null }
+        })
+        return { ...prev, games: nextGames, match: nextGames[0] ?? prev.match }
       })
-      try {
-        const lineupUrl = room.match.provider === 'espn'
-          ? `/api/live-stats/world-cup/${encodeURIComponent(room.match.fixtureId ?? '')}`
-          : `/api/live-stats/fixture/${encodeURIComponent(room.match.fixtureId ?? '')}?${params.toString()}`
-        const res = await fetch(lineupUrl)
-        if (!res.ok || cancelled) return
-        const payload = (await res.json()) as {
-          roster?: { players?: Room['match']['players']; rosterStatus?: Room['match']['rosterStatus']; rosterError?: string | null } | null
-        }
-        if (payload.roster?.rosterStatus === 'ready') {
-          setRoom(prev => ({
-            ...prev,
-            match: {
-              ...prev.match,
-              players: payload.roster?.players ?? prev.match.players,
-              rosterStatus: 'ready',
-              rosterError: null,
-            },
-          }))
-        }
-      } catch {
-        // ignore, retry next interval
-      }
     }
 
-    void pollLineup()
-    const timer = window.setInterval(() => { void pollLineup() }, 90000)
+    void pollLineups()
+    const timer = window.setInterval(() => { void pollLineups() }, 90000)
     return () => {
       cancelled = true
       window.clearInterval(timer)
     }
-  }, [
-    room.status,
-    room.match.fixtureId,
-    room.match.rosterStatus,
-    room.match.homeName,
-    room.match.homeCode,
-    room.match.awayName,
-    room.match.awayCode,
-  ])
+  }, [room.status, pregameGamesKey])
+
+  // Re-run the live poll only when the SET of tracked games changes (not on every
+  // score update), so adding a game restarts the fan-out but ticks don't churn.
+  const liveGamesKey = roomGames(room).map(g => String(g.fixtureId ?? '')).join(',')
 
   useEffect(() => {
     if (room.status !== 'live') return
-    if (!room.match.fixtureId) return
+    const games = roomGames(room).filter(g => g.fixtureId)
+    if (games.length === 0) return
 
     let cancelled = false
-    const pollLiveFixture = async () => {
+
+    // Fetch one game's live stats, routed to its provider's endpoint.
+    const pollGame = async (m: Match): Promise<LiveStatsPayload | null> => {
       const params = new URLSearchParams({
-        homeName: room.match.homeName,
-        homeCode: room.match.homeCode,
-        awayName: room.match.awayName,
-        awayCode: room.match.awayCode,
+        homeName: m.homeName,
+        homeCode: m.homeCode,
+        awayName: m.awayName,
+        awayCode: m.awayCode,
       })
-      if (room.match.homeProviderId != null) params.set('homeProviderId', String(room.match.homeProviderId))
-      if (room.match.awayProviderId != null) params.set('awayProviderId', String(room.match.awayProviderId))
+      if (m.homeProviderId != null) params.set('homeProviderId', String(m.homeProviderId))
+      if (m.awayProviderId != null) params.set('awayProviderId', String(m.awayProviderId))
+      const isBasketball = m.sport === 'basketball'
+      const isEspnSoccer = m.provider === 'espn'
+      const statsUrl = isBasketball
+        ? `/api/live-stats/nba/${encodeURIComponent(m.fixtureId ?? '')}`
+        : isEspnSoccer
+          ? `/api/live-stats/world-cup/${encodeURIComponent(m.fixtureId ?? '')}`
+          : `/api/live-stats/fixture/${encodeURIComponent(m.fixtureId ?? '')}?${params.toString()}`
+      const res = await fetch(statsUrl)
+      if (!res.ok) return null
+      return (await res.json()) as LiveStatsPayload
+    }
 
+    const pollLiveFixture = async () => {
       try {
-        const isBasketball = room.match.sport === 'basketball'
-        const isEspnSoccer = room.match.provider === 'espn'
-        const statsUrl = isBasketball
-          ? `/api/live-stats/nba/${encodeURIComponent(room.match.fixtureId ?? '')}`
-          : isEspnSoccer
-            ? `/api/live-stats/world-cup/${encodeURIComponent(room.match.fixtureId ?? '')}`
-            : `/api/live-stats/fixture/${encodeURIComponent(room.match.fixtureId ?? '')}?${params.toString()}`
-        const res = await fetch(statsUrl)
-        if (!res.ok) return
-        const payload = (await res.json()) as {
-          matchPatch?: Partial<Room['match']> | null
-          roster?: { players?: Room['match']['players']; rosterStatus?: Room['match']['rosterStatus']; rosterError?: string | null } | null
-          players?: PlayerMatchStats[]
-        }
-
+        // Poll every tracked game in parallel.
+        const results = await Promise.all(
+          games.map(async (m) => ({ fx: String(m.fixtureId), payload: await pollGame(m).catch(() => null) }))
+        )
         if (cancelled) return
+        const byFx = new Map(results.map((r) => [r.fx, r.payload]))
 
-        if (payload.matchPatch) {
-          setRoom(prev => ({
-            ...prev,
-            match: {
-              ...prev.match,
-              ...payload.matchPatch,
-              players: payload.roster?.players ?? prev.match.players,
-              rosterStatus: payload.roster?.rosterStatus ?? prev.match.rosterStatus,
-              rosterError: payload.roster?.rosterError ?? prev.match.rosterError,
-            },
-          }))
-        }
+        // Merge each game's patch into its slot; match stays the anchor (games[0]).
+        setRoom(prev => {
+          const nextGames = roomGames(prev).map(g => {
+            const p = byFx.get(String(g.fixtureId ?? ''))
+            if (!p?.matchPatch) return g
+            return {
+              ...g,
+              ...p.matchPatch,
+              players: p.roster?.players ?? g.players,
+              rosterStatus: p.roster?.rosterStatus ?? g.rosterStatus,
+              rosterError: p.roster?.rosterError ?? g.rosterError,
+            }
+          })
+          return { ...prev, games: nextGames, match: nextGames[0] ?? prev.match }
+        })
 
-        // Auto-resolve tracked legs for ALL slips in the room so busted/hit
-        // statuses propagate even when a member is not actively viewing.
-        const livePlayers = payload.players ?? []
-        if (livePlayers.length > 0) setLivePlayerStats(livePlayers)
-        const isFinal = payload.matchPatch?.time === -1
-        const currentSlips = slipsRef.current
-        const liveMatch = {
-          homeScore: payload.matchPatch?.homeScore ?? room.match.homeScore,
-          awayScore: payload.matchPatch?.awayScore ?? room.match.awayScore,
-          halfTimeHomeScore: payload.matchPatch?.halfTimeHomeScore ?? room.match.halfTimeHomeScore,
-          halfTimeAwayScore: payload.matchPatch?.halfTimeAwayScore ?? room.match.halfTimeAwayScore,
-          firstScoringSide: payload.matchPatch?.firstScoringSide ?? room.match.firstScoringSide,
-          stats: payload.matchPatch?.stats ?? room.match.stats,
-        }
-        // Per-game live data keyed by fixtureId. Single-game today; Phase 3 adds
-        // more entries as extra games join the room.
-        const fixtureId = String(room.match.fixtureId ?? '')
+        // Per-game resolution data + a union of live players for the stats panel.
         const gamesByFixture = new Map<string, GameLive>()
-        if (fixtureId) {
-          gamesByFixture.set(fixtureId, { players: livePlayers, isFinal: isFinal ?? false, match: liveMatch })
+        const allPlayers: PlayerMatchStats[] = []
+        for (const m of games) {
+          const fx = String(m.fixtureId)
+          const p = byFx.get(fx)
+          if (!p) continue
+          const players = p.players ?? []
+          allPlayers.push(...players)
+          gamesByFixture.set(fx, {
+            players,
+            isFinal: p.matchPatch?.time === -1,
+            match: {
+              homeScore: p.matchPatch?.homeScore ?? m.homeScore,
+              awayScore: p.matchPatch?.awayScore ?? m.awayScore,
+              halfTimeHomeScore: p.matchPatch?.halfTimeHomeScore ?? m.halfTimeHomeScore,
+              halfTimeAwayScore: p.matchPatch?.halfTimeAwayScore ?? m.halfTimeAwayScore,
+              firstScoringSide: p.matchPatch?.firstScoringSide ?? m.firstScoringSide,
+              stats: p.matchPatch?.stats ?? m.stats,
+            },
+          })
         }
+        if (allPlayers.length > 0) setLivePlayerStats(allPlayers)
+
+        // Resolve every slip's legs against their own games.
+        const currentSlips = slipsRef.current
+        const anchorFx = String(games[0].fixtureId ?? '')
         const changedSlips = currentSlips
           .map(slip => {
-            const { legs: resolvedLegs, changed } = resolveTrackedLegs(slip.legs, gamesByFixture, fixtureId)
+            const { legs: resolvedLegs, changed } = resolveTrackedLegs(slip.legs, gamesByFixture, anchorFx)
             return { slip, resolvedLegs, changed }
           })
           .filter(r => r.changed)
@@ -521,7 +548,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
           )
         }
       } catch {
-        // Keep the previous match state if polling fails.
+        // Keep the previous state if polling fails.
       }
     }
 
@@ -534,16 +561,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
       cancelled = true
       window.clearInterval(timer)
     }
-  }, [
-    room.status,
-    room.match.fixtureId,
-    room.match.homeName,
-    room.match.homeCode,
-    room.match.awayName,
-    room.match.awayCode,
-    room.match.homeProviderId,
-    room.match.awayProviderId,
-  ])
+  }, [room.status, liveGamesKey])
 
   const handleStartSession = useCallback(async () => {
     setStarting(true)
@@ -569,10 +587,27 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
     setSettling(false)
   }, [room.id])
 
-  const handleSlipSubmit = useCallback(async (slip: { legs: Leg[]; wager: number; notes: string; mult: number; sportsbook?: string }) => {
+  const handleSlipSubmit = useCallback(async (slip: { legs: Leg[]; wager: number; notes: string; mult: number; sportsbook?: string; games?: Match[] }) => {
     const supabase = createClient()
     const myMember = membersRef.current.find(m => m.user_id === myUserIdRef.current)
     if (!myMember) throw new Error('You must be in the room before submitting a slip.')
+
+    // Persist any games this slip references that the room isn't tracking yet, so
+    // a cross-game parlay pulls those games into the room. Read current games from
+    // the DB to stay correct under concurrent slip submissions.
+    if (slip.games && slip.games.length > 0) {
+      const { data: roomRow } = await supabase.from('rooms').select('games, match').eq('id', room.id).single()
+      const current = roomGames((roomRow as Pick<Room, 'games' | 'match'>) ?? room)
+      const byFx = new Map(current.map(g => [String(g.fixtureId ?? ''), g]))
+      let grew = false
+      for (const g of slip.games) {
+        const fx = String(g.fixtureId ?? '')
+        if (fx && !byFx.has(fx)) { byFx.set(fx, g); grew = true }
+      }
+      if (grew) {
+        await supabase.from('rooms').update({ games: Array.from(byFx.values()) }).eq('id', room.id)
+      }
+    }
 
     const existing = slipsRef.current.find(s => s.member_id === myMember.id)
     if (existing) {

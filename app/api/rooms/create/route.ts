@@ -174,6 +174,7 @@ export async function POST(request: Request) {
           code,
           name: roomName.trim().slice(0, 48),
           match,
+          games: [match], // anchor game; more join as members' slips reference them
           host_user_id: user.id,
         })
 

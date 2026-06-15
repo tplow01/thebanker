@@ -6,6 +6,9 @@ create table if not exists rooms (
   code char(6) unique not null,
   name text not null,
   match jsonb not null,
+  -- The set of games this room tracks (cross-game parlays). games[0] is the
+  -- anchor and mirrors `match`. Defaults to [match] for single-game rooms.
+  games jsonb,
   status text not null default 'pregame'
     check (status in ('pregame', 'live', 'settled')),
   host_user_id uuid not null references auth.users(id) on delete cascade,
