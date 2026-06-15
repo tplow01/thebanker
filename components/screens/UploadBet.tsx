@@ -7,6 +7,7 @@ import SelectDropdown from '@/components/ui/SelectDropdown'
 import ComboBox from '@/components/ui/ComboBox'
 import { calcMultiplier, formatMult } from '@/lib/helpers'
 import type {
+  Game,
   Leg,
   LegOverUnder,
   LegPickType,
@@ -16,6 +17,30 @@ import type {
   ParseDiagnostics,
   TrackableMarket,
 } from '@/types'
+
+// A game from the picker (/api/games) as a Match the room can track.
+function gameToMatch(g: Game): Match {
+  return {
+    sport: g.sport,
+    competition: g.competition,
+    provider: g.provider,
+    fixtureId: g.fixtureId,
+    homeProviderId: g.homeProviderId,
+    awayProviderId: g.awayProviderId,
+    startDate: g.startDate,
+    time: g.live ? 1 : 0,
+    homeName: g.homeName,
+    homeCode: g.homeCode,
+    homeScore: g.homeScore,
+    awayName: g.awayName,
+    awayCode: g.awayCode,
+    awayScore: g.awayScore,
+    stats: g.stats,
+    players: g.players,
+    rosterStatus: g.rosterStatus,
+    rosterError: g.rosterError,
+  }
+}
 
 interface ParsedSlip {
   sportsbook: string
@@ -30,7 +55,8 @@ interface ParsedSlip {
 
 interface UploadBetProps {
   match: Match
-  onSubmit: (slip: { legs: Leg[]; wager: number; notes: string; mult: number; sportsbook?: string }) => Promise<void>
+  roomGames: Match[]
+  onSubmit: (slip: { legs: Leg[]; wager: number; notes: string; mult: number; sportsbook?: string; games?: Match[] }) => Promise<void>
   onBack: () => void
 }
 
@@ -547,7 +573,13 @@ function BasketballPlayerInput({ playerName, playerId, players, onChange }: Bask
   )
 }
 
-export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
+export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onBack }: UploadBetProps) {
+  // The game the leg being built belongs to. Defaults to the room's anchor; the
+  // game selector switches it to any in-room or league game. Every `match.`
+  // reference below follows this selection.
+  const [activeGame, setActiveGame] = useState<Match>(anchorMatch)
+  const [otherGames, setOtherGames] = useState<Match[]>([])
+  const match = activeGame
   const isBasketball = match.sport === 'basketball'
   const MARKET_OPTIONS = isBasketball ? BASKETBALL_MARKET_OPTIONS : SOCCER_MARKET_OPTIONS
   const TEAM_ACTION_OPTIONS = isBasketball ? BASKETBALL_TEAM_ACTION_OPTIONS : SOCCER_TEAM_ACTION_OPTIONS
@@ -581,7 +613,65 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
   const [manualError, setManualError] = useState('')
   const [submitError, setSubmitError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [rosterLoading, setRosterLoading] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+
+  // Games a leg can reference: in-room games first, then the live/upcoming league
+  // list. Deduped by fixtureId.
+  const availableGames: Match[] = (() => {
+    const byFx = new Map<string, Match>()
+    for (const g of [...roomGames, ...otherGames]) {
+      const fx = String(g.fixtureId ?? '')
+      if (fx && !byFx.has(fx)) byFx.set(fx, g)
+    }
+    return Array.from(byFx.values())
+  })()
+
+  // Fetch the league game list once so legs can reference games not yet in the room.
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      try {
+        const res = await fetch('/api/games')
+        if (!res.ok || cancelled) return
+        const games = (await res.json()) as Game[]
+        const inRoom = new Set(roomGames.map(g => String(g.fixtureId ?? '')))
+        setOtherGames(games.filter(g => g.fixtureId && !inRoom.has(String(g.fixtureId))).map(gameToMatch))
+      } catch { /* ignore */ }
+    })()
+    return () => { cancelled = true }
+  }, [roomGames])
+
+  // Load the selected game's roster (for player picks) when it isn't loaded yet.
+  useEffect(() => {
+    const g = activeGame
+    if (!g.fixtureId) return
+    if (g.sport === 'basketball') return // NBA rosters arrive live; free-text entry handles it
+    if ((g.players?.length ?? 0) > 0 && g.rosterStatus === 'ready') return
+    let cancelled = false
+    void (async () => {
+      setRosterLoading(true)
+      try {
+        const params = new URLSearchParams({ homeName: g.homeName, homeCode: g.homeCode, awayName: g.awayName, awayCode: g.awayCode })
+        const url = g.provider === 'espn'
+          ? `/api/live-stats/world-cup/${encodeURIComponent(g.fixtureId ?? '')}`
+          : `/api/live-stats/fixture/${encodeURIComponent(g.fixtureId ?? '')}?${params.toString()}`
+        const res = await fetch(url)
+        if (!res.ok || cancelled) return
+        const payload = (await res.json()) as { roster?: { players?: Match['players']; rosterStatus?: Match['rosterStatus']; rosterError?: string | null } | null }
+        if (payload.roster?.players?.length) {
+          const players = payload.roster.players
+          const rosterStatus = payload.roster.rosterStatus ?? 'ready'
+          const rosterError = payload.roster.rosterError ?? null
+          setActiveGame(prev => prev.fixtureId === g.fixtureId ? { ...prev, players, rosterStatus, rosterError } : prev)
+          setOtherGames(prev => prev.map(o => o.fixtureId === g.fixtureId ? { ...o, players, rosterStatus, rosterError } : o))
+        }
+      } catch { /* ignore */ } finally {
+        if (!cancelled) setRosterLoading(false)
+      }
+    })()
+    return () => { cancelled = true }
+  }, [activeGame.fixtureId]) // eslint-disable-line react-hooks/exhaustive-deps
   const normalizedFinalOdds = finalOdds.trim() ? normalizeOddsInput(finalOdds) : ''
   const finalOddsMultiplier = normalizedFinalOdds ? oddsToMultiplier(normalizedFinalOdds) : null
   const wagerNum = parseFloat(wager)
@@ -770,6 +860,15 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
         odds: normalizeOddsInput(newLeg.odds),
         status: 'pending',
         pickType: newLeg.pickType,
+        // Stamp the leg with the game active when it was built (cross-game parlays).
+        fixtureId: match.fixtureId ?? null,
+        game: {
+          sport: match.sport,
+          provider: match.provider,
+          competition: match.competition,
+          homeCode: match.homeCode,
+          awayCode: match.awayCode,
+        },
         teamSide: isPlayerPick && isBasketball && !selectedPlayer ? undefined : selectedTeam.side,
         teamName: isPlayerPick && isBasketball && !selectedPlayer ? undefined : selectedTeam.name,
         teamCode: isPlayerPick && isBasketball && !selectedPlayer ? undefined : selectedTeam.code,
@@ -817,20 +916,19 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
       return
     }
 
-    // Stamp every leg (manual + OCR) with its game so it can resolve against the
-    // right fixture in multi-game/cross-game parlays. For now all legs belong to
-    // this room's anchor match; the game selector (Phase 3) will set this per leg.
-    const gameContext = {
-      sport: match.sport,
-      provider: match.provider,
-      competition: match.competition,
-      homeCode: match.homeCode,
-      awayCode: match.awayCode,
+    // Manual legs are stamped at creation with their active game. Anything still
+    // unstamped (OCR legs) falls back to the room's anchor game.
+    const anchorContext = {
+      sport: anchorMatch.sport,
+      provider: anchorMatch.provider,
+      competition: anchorMatch.competition,
+      homeCode: anchorMatch.homeCode,
+      awayCode: anchorMatch.awayCode,
     }
     const stampGame = (leg: Leg): Leg => ({
       ...leg,
-      fixtureId: leg.fixtureId ?? match.fixtureId ?? null,
-      game: leg.game ?? gameContext,
+      fixtureId: leg.fixtureId ?? anchorMatch.fixtureId ?? null,
+      game: leg.game ?? anchorContext,
     })
 
     const legsForSubmit = (finalOdds.trim()
@@ -841,9 +939,14 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
       : legs
     ).map(stampGame)
 
+    // The distinct games this slip references, so the room can start tracking any
+    // that aren't in it yet.
+    const referencedFx = new Set(legsForSubmit.map(l => l.fixtureId).filter(Boolean) as string[])
+    const referencedGames = availableGames.filter(g => g.fixtureId && referencedFx.has(String(g.fixtureId)))
+
     setSubmitting(true)
     try {
-      await onSubmit({ legs: legsForSubmit, wager: Number.isFinite(wagerAmount) ? wagerAmount : 0, notes: '', mult, sportsbook: parsed?.sportsbook })
+      await onSubmit({ legs: legsForSubmit, wager: Number.isFinite(wagerAmount) ? wagerAmount : 0, notes: '', mult, sportsbook: parsed?.sportsbook, games: referencedGames })
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to submit slip. Please try again.'
       setSubmitError(message)
@@ -1107,6 +1210,43 @@ export default function UploadBet({ match, onSubmit, onBack }: UploadBetProps) {
               CLOSE
             </button>
           </div>
+          {availableGames.length > 1 && (
+            <div>
+              <Label style={{ display: 'block', marginBottom: 6 }}>Game</Label>
+              <SelectDropdown
+                value={String(activeGame.fixtureId ?? '')}
+                onChange={(value) => {
+                  const g = availableGames.find(x => String(x.fixtureId ?? '') === value)
+                  if (!g) return
+                  const sportChanged = (g.sport === 'basketball') !== (activeGame.sport === 'basketball')
+                  setActiveGame(g)
+                  if (sportChanged) {
+                    const bb = g.sport === 'basketball'
+                    setNewLeg(p => ({
+                      ...p,
+                      playerId: '', playerName: '',
+                      market: (bb ? 'points' : 'shots') as TrackableMarket,
+                      teamAction: bb ? 'match_winner' : 'match_result',
+                      gameAction: bb ? 'total_points' : 'total_goals',
+                      target: '', outcome: '',
+                    }))
+                  } else {
+                    setNewLeg(p => ({ ...p, playerId: '', playerName: '' }))
+                  }
+                }}
+                options={availableGames.map(g => {
+                  const inRoom = roomGames.some(r => String(r.fixtureId ?? '') === String(g.fixtureId ?? ''))
+                  return {
+                    value: String(g.fixtureId ?? ''),
+                    label: `${g.homeCode} v ${g.awayCode} · ${g.competition}${inRoom ? '' : ' (+)'}`,
+                  }
+                })}
+              />
+              {rosterLoading && (
+                <p style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, margin: '6px 0 0' }}>Loading players…</p>
+              )}
+            </div>
+          )}
           <div
             style={{
               display: 'grid',

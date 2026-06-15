@@ -747,7 +747,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
 
   // Upload view always renders on top regardless of room status
   if (view === 'upload') {
-    return <UploadBet match={room.match} onSubmit={handleSlipSubmit} onBack={() => setView('room')} />
+    return <UploadBet match={room.match} roomGames={roomGames(room)} onSubmit={handleSlipSubmit} onBack={() => setView('room')} />
   }
 
   if (showStartLoader) return <SettleLoader />
