@@ -12,9 +12,6 @@ const EASE_OUT_FAST   = 'cubic-bezier(0, 0, 0.3, 1)'     // quick flash/pop, fas
 interface LiveGameCardProps {
   match: Match
   onOpenStats: () => void
-  isHost?: boolean
-  onSettle?: () => Promise<void>
-  settling?: boolean
 }
 
 function getLiveText(match: Match): string {
@@ -83,7 +80,7 @@ function AnimatedScore({ value }: { value: number }) {
   )
 }
 
-export default function LiveGameCard({ match, onOpenStats, isHost, onSettle, settling }: LiveGameCardProps) {
+export default function LiveGameCard({ match, onOpenStats }: LiveGameCardProps) {
   const isLive = match.time > 0
   const isFinal = match.time < 0
   const liveText = getLiveText(match)
@@ -114,10 +111,10 @@ export default function LiveGameCard({ match, onOpenStats, isHost, onSettle, set
         ['TO',   isUpcoming ? '—' : (statsMap.get('to')   ?? statsMap.get('turnovers') ?? '—')],
       ] as const)
     : ([
-        ['POSS',    statsMap.get('poss')    ?? statsMap.get('possession')    ?? '—'],
-        ['SOT',     statsMap.get('sot')     ?? statsMap.get('shotsontarget') ?? '—'],
-        ['SHOTS',   statsMap.get('shots')   ?? statsMap.get('totalshots')    ?? '—'],
-        ['CORNERS', statsMap.get('corners') ?? statsMap.get('cornerkicks')   ?? '—'],
+        ['POSS',    isUpcoming ? '—' : (statsMap.get('poss')    ?? statsMap.get('possession')    ?? '—')],
+        ['SOT',     isUpcoming ? '—' : (statsMap.get('sot')     ?? statsMap.get('shotsontarget') ?? '—')],
+        ['SHOTS',   isUpcoming ? '—' : (statsMap.get('shots')   ?? statsMap.get('totalshots')    ?? '—')],
+        ['CORNERS', isUpcoming ? '—' : (statsMap.get('corners') ?? statsMap.get('cornerkicks')   ?? '—')],
       ] as const)
 
   return (
@@ -207,45 +204,21 @@ export default function LiveGameCard({ match, onOpenStats, isHost, onSettle, set
           </div>
         </div>
 
-        {isFinal && isHost && onSettle && (
-          <button
-            type="button"
-            onClick={e => { e.stopPropagation(); void onSettle() }}
-            disabled={settling}
-            style={{
-              width: '100%',
-              padding: '12px 0',
-              background: settling ? C.surface2 : C.lime,
-              border: `1px solid ${settling ? C.borderAccent : C.lime}`,
-              borderRadius: 4,
-              cursor: settling ? 'default' : 'pointer',
-              fontFamily: SF,
-              fontWeight: 700,
-              fontSize: 12,
-              letterSpacing: '0.96px',
-              color: settling ? C.mutedAlt : C.limeDark,
-              textTransform: 'uppercase',
-              opacity: settling ? 0.6 : 1,
-              transition: `background 150ms ${EASE_OUT_FAST}, color 150ms ${EASE_OUT_FAST}`,
-            }}
-          >
-            {settling ? 'SETTLING...' : 'SETTLE SESSION →'}
-          </button>
-        )}
-
-        {isLive && stats.length > 0 && (
-          <>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontFamily: SF, fontSize: 14, color: C.lime, letterSpacing: '0.56px', fontWeight: 500 }}>GAME STATS</span>
-              <span style={{ fontFamily: SF, fontSize: 14, color: C.lime, letterSpacing: '0.56px', fontWeight: 500 }}>SEE MORE →</span>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12, alignItems: 'center', width: '100%' }}>
-              {stats.map(([label, value], index) => (
-                <StatCell key={`${label}-${index}`} label={label} value={value} />
-              ))}
-            </div>
-          </>
-        )}
+        {/* Bottom band — always rendered at the same height across every game
+            state so the carousel never jumps. Only the header + values change. */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span style={{ fontFamily: SF, fontSize: 14, color: isUpcoming ? C.mutedAlt : C.lime, letterSpacing: '0.56px', fontWeight: 500 }}>
+            {isUpcoming ? 'AWAITING KICK-OFF' : isFinal ? 'FULL TIME' : 'GAME STATS'}
+          </span>
+          {!isUpcoming && (
+            <span style={{ fontFamily: SF, fontSize: 14, color: C.lime, letterSpacing: '0.56px', fontWeight: 500 }}>SEE MORE →</span>
+          )}
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12, alignItems: 'center', width: '100%' }}>
+          {stats.map(([label, value], index) => (
+            <StatCell key={`${label}-${index}`} label={label} value={value} />
+          ))}
+        </div>
       </button>
     </>
   )
