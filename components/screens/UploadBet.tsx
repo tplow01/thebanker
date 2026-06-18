@@ -42,6 +42,49 @@ function gameToMatch(g: Game): Match {
   }
 }
 
+// Light game context stamped onto a leg so it knows which game it belongs to.
+function gameContextFor(match: Match): Leg['game'] {
+  return {
+    sport: match.sport,
+    provider: match.provider,
+    competition: match.competition,
+    homeCode: match.homeCode,
+    awayCode: match.awayCode,
+  }
+}
+
+// Bind a leg to a specific game: stamps the fixtureId, game context, and (for
+// player props) the tracking fixtureId so resolution can route it correctly.
+function stampLegGame(leg: Leg, match: Match): Leg {
+  const fixtureId = match.fixtureId ?? null
+  return {
+    ...leg,
+    fixtureId,
+    game: gameContextFor(match),
+    tracking: leg.tracking ? { ...leg.tracking, fixtureId } : leg.tracking,
+  }
+}
+
+function normalizeTeam(s: string): string {
+  return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '')
+}
+
+// Best-effort auto-detect of which game a parsed leg belongs to, by matching the
+// leg's matchup hint / text / team fields against each game's team names + codes.
+function matchLegToGame(leg: Leg, games: Match[]): Match | null {
+  const hay = normalizeTeam([leg.matchup, leg.text, leg.teamName, leg.teamCode].filter(Boolean).join(' '))
+  if (!hay) return null
+  let best: Match | null = null
+  let bestScore = 0
+  for (const g of games) {
+    const tokens = [g.homeName, g.awayName, g.homeCode, g.awayCode].filter(Boolean).map(normalizeTeam).filter(t => t.length >= 3)
+    let score = 0
+    for (const t of tokens) if (hay.includes(t)) score += 1
+    if (score > bestScore) { bestScore = score; best = g }
+  }
+  return bestScore > 0 ? best : null
+}
+
 interface ParsedSlip {
   sportsbook: string
   betType: string
@@ -751,7 +794,13 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
         throw new Error(result.error ?? 'No legs found')
       }
       setParsed(result as ParsedSlip)
-      setLegs(result.legs as Leg[])
+      // Auto-assign each parsed leg to its game by matching team names. Legs that
+      // can't be matched stay unstamped and surface a warning in the review list.
+      setLegs((result.legs as Leg[]).map(leg => {
+        if (leg.fixtureId) return leg
+        const g = matchLegToGame(leg, availableGames)
+        return g ? stampLegGame(leg, g) : leg
+      }))
       if (result.wager) setWager(String(result.wager))
       if (result.totalOdds) {
         setFinalOdds(result.totalOdds)
@@ -925,11 +974,18 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
       homeCode: anchorMatch.homeCode,
       awayCode: anchorMatch.awayCode,
     }
-    const stampGame = (leg: Leg): Leg => ({
-      ...leg,
-      fixtureId: leg.fixtureId ?? anchorMatch.fixtureId ?? null,
-      game: leg.game ?? anchorContext,
-    })
+    // Legs already bound to a game (manual, auto-detected, or hand-assigned in
+    // review) keep that game. Only genuinely unbound legs fall back to the
+    // room's anchor game — the safe default for a single-game room.
+    const anchorFixtureId = anchorMatch.fixtureId ?? null
+    const stampGame = (leg: Leg): Leg => leg.fixtureId
+      ? leg
+      : {
+          ...leg,
+          fixtureId: anchorFixtureId,
+          game: leg.game ?? anchorContext,
+          tracking: leg.tracking ? { ...leg.tracking, fixtureId: leg.tracking.fixtureId ?? anchorFixtureId } : leg.tracking,
+        }
 
     const legsForSubmit = (finalOdds.trim()
       ? legs.map((leg, index) => ({
@@ -1911,7 +1967,28 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
                 {leg.teamCode && <Label style={{ color: C.mutedAlt }}>{leg.teamCode}</Label>}
                 {leg.needsReview && <Label style={{ color: C.red }}>REVIEW</Label>}
                 {leg.locked && <Label style={{ color: C.lime }}>LOCKED</Label>}
+                {availableGames.length > 1 && !leg.fixtureId && <Label style={{ color: C.red }}>NO GAME</Label>}
               </div>
+              {availableGames.length > 1 && (
+                <div style={{ marginTop: 8 }}>
+                  <Label style={{ color: C.mutedAlt, marginBottom: 4, display: 'block' }}>GAME</Label>
+                  <SelectDropdown
+                    value={leg.fixtureId ?? ''}
+                    onChange={(fx) => {
+                      const g = availableGames.find(gm => String(gm.fixtureId ?? '') === fx)
+                      if (!g) return
+                      setLegs(prev => prev.map((l, idx) => idx === i ? stampLegGame(l, g) : l))
+                    }}
+                    options={[
+                      { value: '', label: 'Assign game…' },
+                      ...availableGames.map(g => ({
+                        value: String(g.fixtureId ?? ''),
+                        label: `${g.homeCode || g.homeName} v ${g.awayCode || g.awayName}`,
+                      })),
+                    ]}
+                  />
+                </div>
+              )}
             </div>
             <button
               onClick={() => setLegs(prev => prev.filter((_, idx) => idx !== i))}

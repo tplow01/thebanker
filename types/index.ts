@@ -88,6 +88,8 @@ export interface Leg {
   teamSide?: MatchTeamSide
   teamName?: string
   teamCode?: string
+  /** OCR hint: the two team names shown near this leg, used to auto-assign its game. */
+  matchup?: string
   source?: LegSource
   locked?: boolean
   lockedAt?: string

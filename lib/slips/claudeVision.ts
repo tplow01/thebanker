@@ -244,7 +244,8 @@ If unsure whether a "Total Points" market is basketball or soccer, default to to
 
 FOR PLAYER PROPS: set pickType='player', include playerName as shown.
 FOR TEAM BETS: set pickType='team', set teamSide='home' or 'away' if determinable from match context.
-FOR GAME-LEVEL BETS (BTTS, total goals, correct score, corners, etc.): set pickType='game'.`
+FOR GAME-LEVEL BETS (BTTS, total goals, correct score, corners, etc.): set pickType='game'.
+MULTI-GAME PARLAYS: when the slip mixes legs from different fixtures, set each leg's "matchup" to the two team names shown for that leg (e.g. "Arsenal v Chelsea") so every leg can be tied to its own game.`
 
 const EXTRACT_BETSLIP_TOOL: Anthropic.Tool = {
   name: 'extract_betslip',
@@ -306,6 +307,10 @@ const EXTRACT_BETSLIP_TOOL: Anthropic.Tool = {
               type: ['string', 'null'],
               description: 'Full player name for player props. Null otherwise.',
             },
+            matchup: {
+              type: ['string', 'null'],
+              description: 'The fixture/game this leg belongs to, as the two team names shown near the leg (e.g. "Arsenal v Chelsea"). Critical for multi-game parlays so each leg can be tied to its own game. Null if not shown.',
+            },
             teamSide: {
               type: ['string', 'null'],
               enum: ['home', 'away', null],
@@ -350,6 +355,7 @@ interface ClaudeExtractedSlip {
     action: string
     pickType: 'player' | 'team' | 'game'
     playerName?: string | null
+    matchup?: string | null
     teamSide?: 'home' | 'away' | null
     overUnder?: 'over' | 'under' | null
     target?: number | null
@@ -432,6 +438,7 @@ function mapToLeg(raw: ClaudeExtractedSlip['legs'][number], match: Match | undef
     overUnder,
     target,
     outcome: raw.outcome ?? undefined,
+    matchup: raw.matchup ?? undefined,
     needsReview: raw.parseConfidence === 'low',
     reviewReason: raw.parseConfidence === 'low' ? 'Low confidence parse — please verify' : null,
   }
