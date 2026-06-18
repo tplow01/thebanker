@@ -6,6 +6,7 @@ import Label from '@/components/ui/Label'
 import SelectDropdown from '@/components/ui/SelectDropdown'
 import ComboBox from '@/components/ui/ComboBox'
 import { calcMultiplier, formatMult } from '@/lib/helpers'
+import { assignLegGames } from '@/lib/slips/gameAssignment'
 import type {
   Game,
   Leg,
@@ -916,32 +917,16 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
       return
     }
 
-    // Manual legs are stamped at creation with their active game. Anything still
-    // unstamped (OCR legs) falls back to the room's anchor game.
-    const anchorContext = {
-      sport: anchorMatch.sport,
-      provider: anchorMatch.provider,
-      competition: anchorMatch.competition,
-      homeCode: anchorMatch.homeCode,
-      awayCode: anchorMatch.awayCode,
-    }
-    const stampGame = (leg: Leg): Leg => ({
-      ...leg,
-      fixtureId: leg.fixtureId ?? anchorMatch.fixtureId ?? null,
-      game: leg.game ?? anchorContext,
-    })
-
-    const legsForSubmit = (finalOdds.trim()
-      ? legs.map((leg, index) => ({
-          ...leg,
-          odds: index === 0 ? normalizedFinalOdds : 'N/A',
-        }))
+    const oddsAdjustedLegs = finalOdds.trim()
+      ? legs.map((leg, index) => ({ ...leg, odds: index === 0 ? normalizedFinalOdds : 'N/A' }))
       : legs
-    ).map(stampGame)
 
-    // The distinct games this slip references, so the room can start tracking any
-    // that aren't in it yet.
-    const referencedFx = new Set(legsForSubmit.map(l => l.fixtureId).filter(Boolean) as string[])
+    // Bind each leg to the game it actually belongs to. On a cross-game parlay
+    // this stamps each leg with its own fixture (or leaves it un-resolvable when
+    // its game can't be identified) instead of blanket-stamping the anchor —
+    // which is what made legs for other matches tick off against the live game.
+    const { legs: legsForSubmit, referencedGames: matchedGames } = assignLegGames(oddsAdjustedLegs, availableGames, anchorMatch)
+    const referencedFx = new Set(matchedGames.map(g => String(g.fixtureId)))
     const referencedGames = availableGames.filter(g => g.fixtureId && referencedFx.has(String(g.fixtureId)))
 
     setSubmitting(true)

@@ -76,6 +76,11 @@ export interface LegGameContext {
   competition?: string
   homeCode?: string
   awayCode?: string
+  // Team names exactly as read off the slip for THIS leg's match. Used to map a
+  // leg to its own fixture on cross-game (multi-match) parlays before fixture
+  // codes are known.
+  homeTeam?: string
+  awayTeam?: string
 }
 
 export interface Leg {
