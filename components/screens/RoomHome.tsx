@@ -10,7 +10,7 @@ import { calcMultiplier, calcStatus, formatMult, roomGames, hasPendingLegs, getG
 import { memberColor } from '@/lib/tokens'
 import { findPlayerMatchStats } from '@/lib/thestatsapi'
 import type { PlayerMatchStats } from '@/lib/thestatsapi'
-import type { Room, Member, Slip, Leg, SlipReaction, MatchPlayer } from '@/types'
+import type { Room, Member, Slip, Leg, SlipReaction, MatchPlayer, Match } from '@/types'
 import type { ChatDrawerProps } from '@/components/chat/ChatDrawer'
 import ReactionPicker from '@/components/chat/ReactionPicker'
 
@@ -277,7 +277,7 @@ const SOCCER_MARKET_TO_COL: Partial<Record<string, keyof PlayerMatchStats>> = {
   red_cards: 'redCards',
 }
 
-function PlayerStatsView({ slips, members, players, sport, rosterPlayers }: { slips: Slip[]; members: Member[]; players: PlayerMatchStats[]; sport: string; rosterPlayers: MatchPlayer[] }) {
+function PlayerStatsView({ slips, members, players, sport, rosterPlayers, fixtureId, hideEmpty }: { slips: Slip[]; members: Member[]; players: PlayerMatchStats[]; sport: string; rosterPlayers: MatchPlayer[]; fixtureId?: string | null; hideEmpty?: boolean }) {
   const isBasketball = sport === 'basketball'
   const MARKET_TO_COL = isBasketball ? NBA_MARKET_TO_COL : SOCCER_MARKET_TO_COL
   // Position lookup (by player name) so soccer columns can match the role.
@@ -297,6 +297,8 @@ function PlayerStatsView({ slips, members, players, sport, rosterPlayers }: { sl
     const member = membersById.get(slip.member_id)
     if (!member) continue
     for (const leg of slip.legs) {
+      // When scoped to one game (cross-game parlay), only that game's legs.
+      if (fixtureId != null && leg.fixtureId !== fixtureId) continue
       const t = leg.tracking
       if (!t?.playerName) continue
       const key = t.playerName.toLowerCase()
@@ -316,6 +318,7 @@ function PlayerStatsView({ slips, members, players, sport, rosterPlayers }: { sl
   }
 
   if (playerMap.size === 0) {
+    if (hideEmpty) return null
     return (
       <div style={{ padding: '32px 24px', textAlign: 'center' }}>
         <div style={{ fontFamily: SF, fontSize: 28, marginBottom: 8 }}>📊</div>
@@ -409,6 +412,24 @@ function PlayerStatsView({ slips, members, players, sport, rosterPlayers }: { sl
   )
 }
 
+// Section label above a game's stats/players block when a slip spans several
+// games, so each block is clearly tied to its fixture.
+function GameSectionHeading({ match }: { match: Match }) {
+  const state = match.time < 0 ? 'FINAL' : match.time > 0 ? 'LIVE' : 'UPCOMING'
+  const stateColor = match.time > 0 ? C.red : C.mutedAlt
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0 24px 10px', paddingTop: 4 }}>
+      <div style={{ width: 7, height: 7, borderRadius: '50%', background: stateColor, flexShrink: 0 }} />
+      <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 13, color: C.white, letterSpacing: '0.4px' }}>
+        {match.homeCode} v {match.awayCode}
+      </span>
+      <Label style={{ color: C.mutedAlt }}>{match.competition}</Label>
+      <div style={{ flex: 1 }} />
+      <Label style={{ color: stateColor }}>{state}</Label>
+    </div>
+  )
+}
+
 export default function RoomHome({
   room, members, slips, myUserId,
   onAddSlip, onSettle, onLegToggle, onLeave,
@@ -417,6 +438,8 @@ export default function RoomHome({
   livePlayerStats = [],
 }: RoomHomeProps) {
   const { match } = room
+  // A room tracks 1…N games (cross-game parlays). Multi-game rooms show a
+  // swipe carousel of score cards; focusedGameIndex drives both it and stats.
   const games = roomGames(room)
   const isMultiGame = games.length > 1
   const [focusedGameIndex, setFocusedGameIndex] = useState(0)
@@ -700,8 +723,33 @@ export default function RoomHome({
                 )}
                 <MatchStatsSheet match={focusedGame} open inline onClose={() => handleSetActiveTab('slips')} />
               </div>
+            ) : isMultiGame ? (
+              (() => {
+                // Per-game player stats. Skip games with no player props so the
+                // view stays tight; if no game has any, show the empty state once.
+                const anyProps = games.some(g =>
+                  slips.some(s => s.legs.some(l => l.fixtureId === g.fixtureId && l.tracking?.playerName))
+                )
+                if (!anyProps) {
+                  return <PlayerStatsView slips={slips} members={members} players={livePlayerStats} sport={match.sport ?? 'soccer'} rosterPlayers={match.players ?? []} />
+                }
+                return games.map((g, i) => (
+                  <div key={g.fixtureId ?? i} style={{ marginTop: i === 0 ? 12 : 4 }}>
+                    <GameSectionHeading match={g} />
+                    <PlayerStatsView
+                      slips={slips}
+                      members={members}
+                      players={livePlayerStats}
+                      sport={g.sport ?? 'soccer'}
+                      rosterPlayers={g.players ?? []}
+                      fixtureId={g.fixtureId}
+                      hideEmpty
+                    />
+                  </div>
+                ))
+              })()
             ) : (
-              <PlayerStatsView slips={slips} members={members} players={livePlayerStats} sport={room.match.sport ?? 'soccer'} rosterPlayers={room.match.players ?? []} />
+              <PlayerStatsView slips={slips} members={members} players={livePlayerStats} sport={match.sport ?? 'soccer'} rosterPlayers={match.players ?? []} />
             )}
           </div>
         )}

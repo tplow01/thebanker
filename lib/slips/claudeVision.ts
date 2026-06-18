@@ -33,6 +33,7 @@ CRITICAL RULES:
 - Mark parseConfidence 'low' if text is blurry, cut off, or ambiguous.
 - For 'action', choose the closest match from the exact list below. Use 'custom' ONLY if nothing fits.
 - DUPLICATE LEGS: If the same bet appears more than once (e.g. the same game total shown in two formats), extract it only once — keep the one with the clearest odds.
+- MULTI-MATCH PARLAYS: A slip can combine legs from DIFFERENT games (often labelled "Same Game Parlay+", "Multi", "Acca", or simply showing different fixtures). For EVERY leg, set homeTeam and awayTeam to the two teams of THAT leg's own match as shown on the slip. Two legs from different games must carry different teams. If a leg's match isn't shown for that leg, leave homeTeam/awayTeam null — never copy another leg's teams or guess.
 - MULTI-LINE LEGS: If a player name appears on one line and the market description on the next line with no other player name between them, treat them as a single leg.
 - YES/NO PLAYER PROPS: For yes/no player markets (e.g. "Anytime Scorer", "To Score", "Double Double") where no numeric line is shown, set overUnder="over" and target=0.5.
 - PARSE CONFIDENCE: Set parseConfidence="high" only when player/team is unambiguous, market maps to a known action, and odds are clearly readable. Use "medium" if any one element is slightly unclear. Use "low" if text is blurry, cut off, or the market is unusual.
@@ -311,6 +312,14 @@ const EXTRACT_BETSLIP_TOOL: Anthropic.Tool = {
               type: ['string', 'null'],
               description: 'The fixture/game this leg belongs to, as the two team names shown near the leg (e.g. "Arsenal v Chelsea"). Critical for multi-game parlays so each leg can be tied to its own game. Null if not shown.',
             },
+            homeTeam: {
+              type: ['string', 'null'],
+              description: "Home team of THIS leg's match, as shown on the slip. Critical for multi-match parlays so each leg maps to its own game. Null if not shown for this leg.",
+            },
+            awayTeam: {
+              type: ['string', 'null'],
+              description: "Away team of THIS leg's match, as shown on the slip. Null if not shown for this leg.",
+            },
             teamSide: {
               type: ['string', 'null'],
               enum: ['home', 'away', null],
@@ -356,6 +365,8 @@ interface ClaudeExtractedSlip {
     pickType: 'player' | 'team' | 'game'
     playerName?: string | null
     matchup?: string | null
+    homeTeam?: string | null
+    awayTeam?: string | null
     teamSide?: 'home' | 'away' | null
     overUnder?: 'over' | 'under' | null
     target?: number | null
@@ -441,6 +452,22 @@ function mapToLeg(raw: ClaudeExtractedSlip['legs'][number], match: Match | undef
     matchup: raw.matchup ?? undefined,
     needsReview: raw.parseConfidence === 'low',
     reviewReason: raw.parseConfidence === 'low' ? 'Low confidence parse — please verify' : null,
+  }
+
+  // Carry the leg's own match so cross-game parlays can bind each leg to its
+  // fixture (rather than all legs inheriting the anchor game).
+  if (raw.homeTeam || raw.awayTeam) {
+    leg.game = {
+      sport: match?.sport,
+      competition: match?.competition,
+      homeTeam: raw.homeTeam ?? undefined,
+      awayTeam: raw.awayTeam ?? undefined,
+    }
+    // Restore the matchup into the display text for game/team legs when it's not
+    // already there, so a multi-match slip reads which game each leg is from.
+    if (raw.homeTeam && raw.awayTeam && raw.pickType !== 'player' && !/\sv(?:s)?\.?\s/i.test(raw.text)) {
+      leg.text = `${raw.homeTeam} v ${raw.awayTeam} - ${raw.text}`
+    }
   }
 
   if (raw.pickType === 'player') {

@@ -9,6 +9,9 @@ interface MatchStatsSheetProps {
   open: boolean
   onClose: () => void
   inline?: boolean
+  // When rendered inline, show the score/teams header too. Used when several
+  // games are stacked so each block is identifiable.
+  inlineScoreHeader?: boolean
 }
 
 function getStateLabel(match: Match): string {
@@ -141,7 +144,7 @@ function StatsBody({ match, statRows, hideScoreHeader }: StatsBodyProps) {
   )
 }
 
-export default function MatchStatsSheet({ match, open, onClose, inline }: MatchStatsSheetProps) {
+export default function MatchStatsSheet({ match, open, onClose, inline, inlineScoreHeader }: MatchStatsSheetProps) {
   if (!open && !inline) return null
   const statsMap = new Map(
     match.stats.map(([label, value]) => [normalizeStatKey(label), value])
@@ -179,7 +182,7 @@ export default function MatchStatsSheet({ match, open, onClose, inline }: MatchS
   if (inline) {
     return (
       <div style={{ padding: '0 24px 24px' }}>
-        <StatsBody match={match} statRows={statRows} hideScoreHeader />
+        <StatsBody match={match} statRows={statRows} hideScoreHeader={!inlineScoreHeader} />
       </div>
     )
   }

@@ -10,7 +10,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:slip-parser": "tsx --test lib/slips/parser.test.ts"
+    "test:slip-parser": "tsx --test lib/slips/parser.test.ts",
+    "test:leg-tracking": "tsx --test lib/legTracking.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.91.0",
