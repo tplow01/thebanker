@@ -1,7 +1,7 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { C, SF } from '@/lib/tokens'
+import { useState, useEffect, useCallback, type CSSProperties } from 'react'
+import { C, SF, E } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
 import type { Game } from '@/types'
 
@@ -42,6 +42,32 @@ function formatLocalTime(game: Game): string {
   return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) + ` ${timeStr}`
 }
 
+/** Shimmer placeholder matching the real game-card shape. */
+function GameCardSkeleton() {
+  const bar = (w: string | number, h: number, extra?: CSSProperties): CSSProperties => ({
+    width: w, height: h, borderRadius: 3, background: C.surface, ...extra,
+  })
+  return (
+    <div className="gp-skeleton" style={{ width: '100%', background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '12px 14px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12 }}>
+        <div className="gp-shimmer" style={bar('40%', 10)} />
+        <div className="gp-shimmer" style={bar(44, 10)} />
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div className="gp-shimmer" style={bar(56, 22)} />
+          <div className="gp-shimmer" style={bar('60%', 9)} />
+        </div>
+        <div className="gp-shimmer" style={bar(20, 13)} />
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
+          <div className="gp-shimmer" style={bar(56, 22)} />
+          <div className="gp-shimmer" style={bar('60%', 9)} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
   const [roomName, setRoomName] = useState('')
   const [nameError, setNameError] = useState(false)
@@ -55,12 +81,16 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [activeCompetitions, setActiveCompetitions] = useState<Set<string>>(new Set())
 
-  useEffect(() => {
+  const loadGames = useCallback(() => {
+    setLoading(true)
+    setFetchError(false)
     fetch('/api/games')
       .then(r => r.json())
       .then(data => { setGames(data); setLoading(false) })
       .catch(() => { setFetchError(true); setLoading(false) })
   }, [])
+
+  useEffect(() => { loadGames() }, [loadGames])
 
   const sportGames = activeSport === 'All' ? games : games.filter(g => SPORT_MAP[g.sport] === activeSport)
   const competitions = Array.from(new Set(sportGames.map(g => g.competition))).sort()
@@ -98,6 +128,12 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
 
   return (
     <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: C.bg, overflow: 'hidden' }}>
+      <style>{`
+        @media (prefers-reduced-motion: no-preference) {
+          @keyframes gp-shimmer { 0% { opacity: 0.45; } 50% { opacity: 0.85; } 100% { opacity: 0.45; } }
+          .gp-shimmer { animation: gp-shimmer 1.3s ${E.spring} infinite; }
+        }
+      `}</style>
 
       {/* ── Sticky top ── */}
       <div style={{ flexShrink: 0, background: C.bg, zIndex: 10 }}>
@@ -281,22 +317,36 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
       <div style={{ flex: 1, overflowY: 'auto', padding: '0 16px', paddingBottom: selectedGame ? 96 : 24 }}>
 
         {loading && (
-          <div style={{ textAlign: 'center', padding: '48px 0' }}>
-            <span style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt }}>Loading games...</span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 4 }}>
+            {Array.from({ length: 5 }).map((_, i) => <GameCardSkeleton key={i} />)}
           </div>
         )}
         {fetchError && (
-          <div style={{ textAlign: 'center', padding: '48px 0' }}>
-            <span style={{ fontFamily: SF, fontSize: 14, color: C.red }}>Failed to load games. Check your connection.</span>
+          <div style={{ textAlign: 'center', padding: '48px 24px' }}>
+            <div style={{ fontFamily: SF, fontSize: 32, marginBottom: 8 }}>📡</div>
+            <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 16, color: C.white, marginBottom: 4 }}>Couldn&apos;t load games</div>
+            <div style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt, marginBottom: 16 }}>Check your connection and try again.</div>
+            <button
+              onClick={loadGames}
+              style={{ background: C.lime, border: 'none', borderRadius: 4, cursor: 'pointer', padding: '12px 24px', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.96px', color: C.limeDark, textTransform: 'uppercase', transition: `background 150ms ${E.pop}` }}
+            >
+              RETRY
+            </button>
           </div>
         )}
         {!loading && !fetchError && filtered.length === 0 && (
-          <div style={{ textAlign: 'center', padding: '48px 0' }}>
-            <span style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt }}>No games found.</span>
+          <div style={{ textAlign: 'center', padding: '48px 24px' }}>
+            <div style={{ fontFamily: SF, fontSize: 32, marginBottom: 8 }}>🔍</div>
+            <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 16, color: C.white }}>
+              {filterCount > 0 ? 'Nothing matches those filters' : 'No games on right now'}
+            </div>
+            <div style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt, marginTop: 4 }}>
+              {filterCount > 0 ? 'Try widening your search.' : 'Check back closer to kickoff.'}
+            </div>
             {filterCount > 0 && (
               <button
                 onClick={clearFilters}
-                style={{ display: 'block', margin: '10px auto 0', background: 'none', border: 'none', cursor: 'pointer', fontFamily: SF, fontSize: 12, color: C.lime }}
+                style={{ display: 'block', margin: '14px auto 0', background: 'transparent', border: `1px solid ${C.limeOutline}`, borderRadius: 4, cursor: 'pointer', padding: '10px 20px', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.6px', color: C.lime, textTransform: 'uppercase' }}
               >
                 Clear filters
               </button>

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { C, SF } from '@/lib/tokens'
+import { C, SF, E } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
 
 interface JoinCreateProps {
@@ -14,17 +14,19 @@ interface JoinCreateProps {
 export default function JoinCreate({ defaultName, initialCode, onJoin, onCreate }: JoinCreateProps) {
   const [name, setName] = useState(defaultName)
   const [code, setCode] = useState(initialCode?.replace(/\D/g, '').slice(0, 6) ?? '')
-  const [error, setError] = useState('')
+  const [nameError, setNameError] = useState('')
+  const [codeError, setCodeError] = useState('')
   const [joining, setJoining] = useState(false)
   const handleJoin = async () => {
-    if (!name.trim()) { setError('Enter your name first'); return }
-    if (code.length !== 6) { setError('Enter a 6-digit code'); return }
+    if (!name.trim()) { setNameError('Enter your name first'); return }
+    if (code.length !== 6) { setCodeError('Enter a 6-digit code'); return }
     setJoining(true)
-    setError('')
+    setNameError('')
+    setCodeError('')
     try {
       await onJoin(code, name.trim())
     } catch {
-      setError('Room not found or full')
+      setCodeError('Room not found or full')
       setJoining(false)
     }
   }
@@ -47,14 +49,14 @@ export default function JoinCreate({ defaultName, initialCode, onJoin, onCreate 
           <div
             style={{
               background: C.card,
-              border: `1px solid ${C.border}`,
+              border: `1px solid ${nameError ? C.red : C.border}`,
               borderRadius: 4,
               padding: '12px 16px',
             }}
           >
             <input
               value={name}
-              onChange={e => { setName(e.target.value); setError('') }}
+              onChange={e => { setName(e.target.value); setNameError('') }}
               placeholder="e.g. J. Smith"
               maxLength={20}
               style={{
@@ -69,6 +71,11 @@ export default function JoinCreate({ defaultName, initialCode, onJoin, onCreate 
               }}
             />
           </div>
+          {nameError && (
+            <p style={{ fontFamily: SF, fontSize: 12, color: C.red, marginTop: 6 }}>
+              {nameError}
+            </p>
+          )}
         </div>
 
         {/* Join card */}
@@ -99,14 +106,14 @@ export default function JoinCreate({ defaultName, initialCode, onJoin, onCreate 
             <div
               style={{
                 background: C.card,
-                border: `1px solid ${error ? C.red : C.border}`,
+                border: `1px solid ${codeError ? C.red : C.border}`,
                 borderRadius: 4,
                 padding: '12px 14px',
               }}
             >
               <input
                 value={code}
-                onChange={e => { setCode(e.target.value.replace(/\D/g, '').slice(0, 6)); setError('') }}
+                onChange={e => { setCode(e.target.value.replace(/\D/g, '').slice(0, 6)); setCodeError('') }}
                 placeholder="123456"
                 maxLength={6}
                 inputMode="numeric"
@@ -125,9 +132,9 @@ export default function JoinCreate({ defaultName, initialCode, onJoin, onCreate 
                 }}
               />
             </div>
-            {error && (
+            {codeError && (
               <p style={{ fontFamily: SF, fontSize: 12, color: C.red, textAlign: 'center', marginTop: 6 }}>
-                {error}
+                {codeError}
               </p>
             )}
           </div>
@@ -149,7 +156,7 @@ export default function JoinCreate({ defaultName, initialCode, onJoin, onCreate 
               color: code.length === 6 && name.trim() ? C.limeDark : C.mutedAlt,
               textTransform: 'uppercase',
               opacity: joining ? 0.6 : 1,
-              transition: 'background 150ms ease, color 150ms ease, opacity 150ms ease',
+              transition: `background 150ms ${E.pop}, color 150ms ${E.pop}, opacity 150ms ${E.pop}`,
             }}
           >
             {joining ? 'JOINING...' : 'ENTER LOBBY →'}
@@ -165,7 +172,7 @@ export default function JoinCreate({ defaultName, initialCode, onJoin, onCreate 
         <button
           type="button"
           onClick={() => {
-            if (!name.trim()) { setError('Enter your name first'); return }
+            if (!name.trim()) { setNameError('Enter your name first'); return }
             onCreate(name.trim())
           }}
           style={{
@@ -181,7 +188,7 @@ export default function JoinCreate({ defaultName, initialCode, onJoin, onCreate 
             letterSpacing: '0.96px',
             color: name.trim() ? C.white : C.mutedAlt,
             textTransform: 'uppercase',
-            transition: 'border-color 150ms ease, color 150ms ease',
+            transition: `border-color 150ms ${E.pop}, color 150ms ${E.pop}`,
           }}
         >
           BEGIN NEW SESSION →

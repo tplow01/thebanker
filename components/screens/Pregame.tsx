@@ -1,9 +1,10 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { C, SF } from '@/lib/tokens'
+import { C, SF, E } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
-import type { Room, Member } from '@/types'
+import { roomGames } from '@/lib/helpers'
+import type { Room, Member, Match } from '@/types'
 import ChatDrawer from '@/components/chat/ChatDrawer'
 import type { ChatDrawerProps } from '@/components/chat/ChatDrawer'
 
@@ -40,19 +41,8 @@ function formLetterColor(letter: string, colors: { lime: string; mutedAlt: strin
   return colors.mutedAlt
 }
 
-export default function Pregame({ room, members, myUserId, onStartSession, onCancel, onAddSlip, starting, chatProps, chatUnreadCount, onOpenChat, hostHasSlip, myMemberId }: PregameProps) {
-  const isHost = room.host_user_id === myUserId
-  const canStart = members.length >= 2
-  const match = room.match
-  const [leaveOpen, setLeaveOpen] = useState(false)
-  const [copied, setCopied] = useState(false)
-
-  const handleCopy = () => {
-    void navigator.clipboard?.writeText(room.code).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    })
-  }
+/** One fixture card; fetches its own recent-form line per team. */
+function FixtureCard({ match }: { match: Match }) {
   const [homeForm, setHomeForm] = useState('')
   const [awayForm, setAwayForm] = useState('')
 
@@ -70,11 +60,61 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
         }
       })
       .catch(() => { /* form data unavailable — non-critical */ })
-
-    return () => {
-      cancelled = true
-    }
+    return () => { cancelled = true }
   }, [match.homeProviderId, match.awayProviderId])
+
+  return (
+    <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 4, padding: '14px 16px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+        <Label style={{ fontSize: 10 }}>{match.competition}</Label>
+        {match.startDate && (
+          <span style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt }}>{formatKickoff(match.startDate)}</span>
+        )}
+      </div>
+      <div style={{ display: 'flex', alignItems: 'flex-start' }}>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: C.white, lineHeight: 1.1 }}>{match.homeCode}</div>
+          <div style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, marginTop: 3 }}>{match.homeName}</div>
+          {homeForm && (
+            <div style={{ display: 'flex', gap: 4, marginTop: 6 }}>
+              {homeForm.split('').map((letter, i) => (
+                <span key={i} style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, color: formLetterColor(letter, C) }}>{letter}</span>
+              ))}
+            </div>
+          )}
+        </div>
+        <div style={{ padding: '3px 12px', flexShrink: 0 }}>
+          <span style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>vs</span>
+        </div>
+        <div style={{ flex: 1, textAlign: 'right' }}>
+          <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: C.white, lineHeight: 1.1 }}>{match.awayCode}</div>
+          <div style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, marginTop: 3 }}>{match.awayName}</div>
+          {awayForm && (
+            <div style={{ display: 'flex', gap: 4, marginTop: 6, justifyContent: 'flex-end' }}>
+              {awayForm.split('').map((letter, i) => (
+                <span key={i} style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, color: formLetterColor(letter, C) }}>{letter}</span>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default function Pregame({ room, members, myUserId, onStartSession, onCancel, onAddSlip, starting, chatProps, chatUnreadCount, onOpenChat, hostHasSlip, myMemberId }: PregameProps) {
+  const isHost = room.host_user_id === myUserId
+  const canStart = members.length >= 2
+  const [leaveOpen, setLeaveOpen] = useState(false)
+  const [copied, setCopied] = useState(false)
+
+  const handleCopy = () => {
+    void navigator.clipboard?.writeText(room.code).then(() => {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    })
+  }
+  const games = roomGames(room)
 
   const handleShare = () => {
     const url = `${window.location.origin}/?code=${room.code}`
@@ -167,7 +207,7 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
                 fontSize: 12,
                 color: copied ? C.lime : C.mutedAlt,
                 letterSpacing: '0.6px',
-                transition: 'all 150ms ease',
+                transition: `background 150ms ${E.pop}, border-color 150ms ${E.pop}, color 150ms ${E.pop}`,
               }}
             >
               {copied ? 'COPIED' : 'COPY'}
@@ -175,47 +215,13 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
           </div>
         </div>
 
-        {/* Fixture card */}
-        <div style={{
-          background: C.surface,
-          border: `1px solid ${C.border}`,
-          borderRadius: 4,
-          padding: '14px 16px',
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-            <Label style={{ fontSize: 10 }}>{match.competition}</Label>
-            {match.startDate && (
-              <span style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt }}>{formatKickoff(match.startDate)}</span>
-            )}
-          </div>
-          <div style={{ display: 'flex', alignItems: 'flex-start' }}>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: C.white, lineHeight: 1.1 }}>{match.homeCode}</div>
-              <div style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, marginTop: 3 }}>{match.homeName}</div>
-              {homeForm && (
-                <div style={{ display: 'flex', gap: 4, marginTop: 6 }}>
-                  {homeForm.split('').map((letter, i) => (
-                    <span key={i} style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, color: formLetterColor(letter, C) }}>{letter}</span>
-                  ))}
-                </div>
-              )}
-            </div>
-            <div style={{ padding: '3px 12px', flexShrink: 0 }}>
-              <span style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>vs</span>
-            </div>
-            <div style={{ flex: 1, textAlign: 'right' }}>
-              <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: C.white, lineHeight: 1.1 }}>{match.awayCode}</div>
-              <div style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, marginTop: 3 }}>{match.awayName}</div>
-              {awayForm && (
-                <div style={{ display: 'flex', gap: 4, marginTop: 6, justifyContent: 'flex-end' }}>
-                  {awayForm.split('').map((letter, i) => (
-                    <span key={i} style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, color: formLetterColor(letter, C) }}>{letter}</span>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+        {/* Fixture card(s) — one per tracked game */}
+        {games.length > 1 && (
+          <Label style={{ color: C.mutedAlt }}>{games.length} GAMES IN PLAY</Label>
+        )}
+        {games.map((g, i) => (
+          <FixtureCard key={g.fixtureId ?? i} match={g} />
+        ))}
 
         {/* Members */}
         <div style={{ paddingBottom: 8 }}>

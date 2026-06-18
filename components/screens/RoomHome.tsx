@@ -1,12 +1,12 @@
 'use client'
 
 import { useState, useRef, useCallback } from 'react'
-import { C, SF } from '@/lib/tokens'
+import { C, SF, E } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
 import LiveGameCard from '@/components/ui/LiveGameCard'
 import MatchStatsSheet from '@/components/ui/MatchStatsSheet'
 import GroupChat from '@/components/chat/GroupChat'
-import { calcMultiplier, calcStatus, formatMult } from '@/lib/helpers'
+import { calcMultiplier, calcStatus, formatMult, roomGames, hasPendingLegs } from '@/lib/helpers'
 import { memberColor } from '@/lib/tokens'
 import { findPlayerMatchStats } from '@/lib/thestatsapi'
 import type { PlayerMatchStats } from '@/lib/thestatsapi'
@@ -38,6 +38,7 @@ interface RoomHomeProps {
   onLegToggle: (slipId: string, legIndex: number) => Promise<void>
   onLeave: () => void
   settling: boolean
+  settleReady: boolean
   chatProps: ChatDrawerProps
   chatUnreadCount: number
   onOpenChat: () => void
@@ -72,9 +73,18 @@ function TrackingProgress({ leg }: { leg: Leg }) {
   )
 }
 
-function LegRow({ leg }: { leg: Leg }) {
+/** "ARS·MCI" badge identifying which game a leg belongs to (multi-game rooms only). */
+function legGameBadge(leg: Leg): string | null {
+  const home = leg.game?.homeCode
+  const away = leg.game?.awayCode
+  if (!home || !away) return null
+  return `${home}·${away}`
+}
+
+function LegRow({ leg, showGameBadge }: { leg: Leg; showGameBadge?: boolean }) {
   const colors = { hit: C.lime, miss: C.red, pending: C.mutedAlt }
   const icons = { hit: '✓', miss: '✗', pending: '○' }
+  const badge = showGameBadge ? legGameBadge(leg) : null
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
       <span style={{ color: colors[leg.status], fontSize: 12, width: 14, flexShrink: 0, paddingTop: 2 }}>{icons[leg.status]}</span>
@@ -83,6 +93,11 @@ function LegRow({ leg }: { leg: Leg }) {
           {leg.text}
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 3 }}>
+          {badge && (
+            <span style={{ fontFamily: SF, fontSize: 9, fontWeight: 700, letterSpacing: '0.5px', color: C.mutedAlt, background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 3, padding: '2px 5px' }}>
+              {badge}
+            </span>
+          )}
           <Label style={{ color: C.mutedAlt }}>{leg.odds}</Label>
           <Label style={{ color: C.mutedAlt }}>{leg.pickType ?? (leg.tracking ? 'player' : 'team')}</Label>
           {leg.teamCode && <Label style={{ color: C.mutedAlt }}>{leg.teamCode}</Label>}
@@ -100,9 +115,10 @@ interface LeaderboardCardProps {
   myMemberId: string
   onLegToggle: (slipId: string, legIndex: number) => Promise<void>
   onToggleSlipReaction: (slipId: string, emoji: string) => Promise<void>
+  showGameBadge?: boolean
 }
 
-function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onToggleSlipReaction }: LeaderboardCardProps) {
+function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onToggleSlipReaction, showGameBadge }: LeaderboardCardProps) {
   const isBusted = entry.status === 'busted'
   const [pickerOpen, setPickerOpen] = useState(false)
   const groups: Record<string, string[]> = {}
@@ -159,10 +175,10 @@ function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onTogg
         {entry.slip.legs.map((leg, i) =>
           entry.isMe ? (
             <button key={i} onClick={() => onLegToggle(entry.slip.id, i)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', width: '100%' }}>
-              <LegRow leg={leg} />
+              <LegRow leg={leg} showGameBadge={showGameBadge} />
             </button>
           ) : (
-            <LegRow key={i} leg={leg} />
+            <LegRow key={i} leg={leg} showGameBadge={showGameBadge} />
           )
         )}
       </div>
@@ -396,11 +412,16 @@ function PlayerStatsView({ slips, members, players, sport, rosterPlayers }: { sl
 export default function RoomHome({
   room, members, slips, myUserId,
   onAddSlip, onSettle, onLegToggle, onLeave,
-  settling, chatProps, chatUnreadCount, onOpenChat,
+  settling, settleReady, chatProps, chatUnreadCount, onOpenChat,
   slipReactions, onToggleSlipReaction,
   livePlayerStats = [],
 }: RoomHomeProps) {
   const { match } = room
+  const games = roomGames(room)
+  const isMultiGame = games.length > 1
+  const [focusedGameIndex, setFocusedGameIndex] = useState(0)
+  const focusedGame = games[focusedGameIndex] ?? match
+  const railRef = useRef<HTMLDivElement>(null)
   const [activeTab, setActiveTab] = useState<ActiveTab>('slips')
   const handleSetActiveTab = (tab: ActiveTab) => {
     if (tab === 'chat') onOpenChat()
@@ -448,6 +469,8 @@ export default function RoomHome({
     .map((e, i) => ({ ...e, rank: e.status === 'busted' ? null : i + 1 }))
 
   const mySlipEntry = leaderboard.find(e => e.isMe) ?? null
+  const winnerEntry = leaderboard.find(e => e.rank === 1) ?? null
+  const livePending = hasPendingLegs(slips)
   const squadPot = slips.reduce((s, slip) => s + slip.wager, 0)
   const activeRunners = slips.filter(s => calcStatus(s.legs) !== 'busted').length
 
@@ -457,6 +480,27 @@ export default function RoomHome({
     const current = TABS.indexOf(activeTab)
     if (delta > 50 && current < TABS.length - 1) handleSetActiveTab(TABS[current + 1])
     if (delta < -50 && current > 0) handleSetActiveTab(TABS[current - 1])
+  }
+
+  const scrollToGame = (i: number) => {
+    setFocusedGameIndex(i)
+    const rail = railRef.current
+    if (!rail) return
+    const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    rail.scrollTo({ left: i * rail.clientWidth, behavior: reduce ? 'auto' : 'smooth' })
+  }
+
+  const handleRailScroll = () => {
+    const rail = railRef.current
+    if (!rail || rail.clientWidth === 0) return
+    const i = Math.round(rail.scrollLeft / rail.clientWidth)
+    if (i !== focusedGameIndex) setFocusedGameIndex(i)
+  }
+
+  const openGameStats = (i: number) => {
+    setFocusedGameIndex(i)
+    setStatsView('game')
+    handleSetActiveTab('stats')
   }
 
   const handleShare = () => {
@@ -493,7 +537,47 @@ export default function RoomHome({
 
       {/* Score card + squad pot + tabs — all sticky together as one block */}
       <div style={{ position: 'sticky', top: 72, zIndex: 50, background: C.bg }}>
-        <LiveGameCard match={match} onOpenStats={() => handleSetActiveTab('stats')} />
+        {!isMultiGame ? (
+          <LiveGameCard match={focusedGame} onOpenStats={() => openGameStats(0)} />
+        ) : (
+          <>
+            <style>{`.game-rail::-webkit-scrollbar{display:none}`}</style>
+            <div
+              ref={railRef}
+              className="game-rail"
+              onScroll={handleRailScroll}
+              style={{ display: 'flex', overflowX: 'auto', scrollSnapType: 'x mandatory', WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none' }}
+            >
+              {games.map((g, i) => (
+                <div key={i} style={{ flex: '0 0 100%', scrollSnapAlign: 'center' }}>
+                  <LiveGameCard match={g} onOpenStats={() => openGameStats(i)} />
+                </div>
+              ))}
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 3, paddingTop: 6 }}>
+              {games.map((g, i) => {
+                const active = i === focusedGameIndex
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => scrollToGame(i)}
+                    aria-label={`View game ${i + 1} of ${games.length}: ${g.homeCode} versus ${g.awayCode}`}
+                    aria-current={active}
+                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: 24, height: 24, border: 'none', padding: 0, background: 'transparent', cursor: 'pointer' }}
+                  >
+                    <span style={{ width: active ? 18 : 7, height: 7, borderRadius: 4, background: active ? C.lime : C.borderAccent, transition: `width 220ms ${E.spring}, background 220ms ${E.spring}` }} />
+                  </button>
+                )
+              })}
+            </div>
+            <div style={{ textAlign: 'center', paddingTop: 6 }}>
+              <Label style={{ color: C.mutedAlt }}>
+                Game {focusedGameIndex + 1} of {games.length} · {focusedGame.homeCode} v {focusedGame.awayCode}
+              </Label>
+            </div>
+          </>
+        )}
         <div style={{ margin: '8px 24px 0', background: C.lime, borderRadius: 4, padding: 16, display: 'flex', justifyContent: 'space-between' }}>
           <div>
             <Label style={{ color: C.limeDark, display: 'block', marginBottom: 4 }}>SQUAD POT</Label>
@@ -542,6 +626,30 @@ export default function RoomHome({
         {/* SLIPS TAB */}
         {activeTab === 'slips' && (
           <div style={{ padding: '16px 24px 0', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {/* FINAL — review banner: shown once nothing left can change the result */}
+            {settleReady && leaderboard.length > 0 && (
+              <div style={{ background: C.surface, border: `1px solid ${C.lime}`, borderRadius: 4, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div>
+                  <Label style={{ color: C.lime, display: 'block', marginBottom: 4 }}>FINAL</Label>
+                  <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white }}>
+                    {winnerEntry ? `${winnerEntry.member.name} takes the pot` : 'No winners this round'}
+                  </span>
+                  {winnerEntry && (
+                    <span style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt, display: 'block', marginTop: 2 }}>
+                      ${(winnerEntry.slip.wager * winnerEntry.mult).toFixed(2)} · {formatMult(winnerEntry.mult)}
+                    </span>
+                  )}
+                </div>
+                {isHost ? (
+                  <button onClick={onSettle} disabled={settling}
+                    style={{ width: '100%', height: 48, background: settling ? C.surface2 : C.lime, border: `1px solid ${settling ? C.borderAccent : C.lime}`, borderRadius: 4, cursor: settling ? 'default' : 'pointer', opacity: settling ? 0.6 : 1, fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.96px', color: settling ? C.mutedAlt : C.limeDark, textTransform: 'uppercase', transition: `background 150ms ${E.pop}, color 150ms ${E.pop}` }}>
+                    {settling ? 'CLOSING…' : 'CONFIRM & CLOSE →'}
+                  </button>
+                ) : (
+                  <Label style={{ color: C.mutedAlt }}>Waiting for host to close the session…</Label>
+                )}
+              </div>
+            )}
             {leaderboard.length === 0 ? (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, textAlign: 'center', padding: '48px 24px' }}>
                 <div style={{ fontFamily: SF, fontSize: 32 }}>👀</div>
@@ -550,13 +658,8 @@ export default function RoomHome({
               </div>
             ) : (
               leaderboard.map(entry => (
-                <LeaderboardCard key={entry.member.id} entry={entry} slipReactions={slipReactions} myMemberId={myMemberId} onLegToggle={onLegToggle} onToggleSlipReaction={onToggleSlipReaction} />
+                <LeaderboardCard key={entry.member.id} entry={entry} slipReactions={slipReactions} myMemberId={myMemberId} onLegToggle={onLegToggle} onToggleSlipReaction={onToggleSlipReaction} showGameBadge={isMultiGame} />
               ))
-            )}
-            {isHost && leaderboard.length > 0 && (
-              <button onClick={onSettle} disabled={settling} style={{ background: 'none', border: 'none', cursor: 'pointer', opacity: settling ? 0.5 : 1, padding: '8px 0', textAlign: 'right' }}>
-                <Label style={{ color: C.lime }}>{settling ? 'SETTLING...' : 'SETTLE →'}</Label>
-              </button>
             )}
           </div>
         )}
@@ -566,7 +669,17 @@ export default function RoomHome({
           <div>
             {statsView === 'game' ? (
               <div style={{ margin: '12px 0 0' }}>
-                <MatchStatsSheet match={match} open inline onClose={() => handleSetActiveTab('slips')} />
+                {isMultiGame && (
+                  <div style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: '0 24px 12px', scrollbarWidth: 'none' }}>
+                    {games.map((g, i) => (
+                      <button key={i} type="button" onClick={() => setFocusedGameIndex(i)} aria-current={i === focusedGameIndex}
+                        style={{ flexShrink: 0, background: i === focusedGameIndex ? C.lime : 'transparent', border: `1px solid ${i === focusedGameIndex ? C.lime : C.border}`, borderRadius: 4, padding: '6px 12px', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 11, letterSpacing: '0.6px', color: i === focusedGameIndex ? C.limeDark : C.mutedAlt, transition: `background 150ms ${E.pop}, color 150ms ${E.pop}` }}>
+                        {g.homeCode} v {g.awayCode}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <MatchStatsSheet match={focusedGame} open inline onClose={() => handleSetActiveTab('slips')} />
               </div>
             ) : (
               <PlayerStatsView slips={slips} members={members} players={livePlayerStats} sport={room.match.sport ?? 'soccer'} rosterPlayers={room.match.players ?? []} />
@@ -706,6 +819,20 @@ export default function RoomHome({
             <span style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt, lineHeight: 1.5 }}>
               You can rejoin with code <strong style={{ color: C.white }}>{room.code}</strong> if you change your mind.
             </span>
+            {/* Host can end the session early; warn when parlays are still live. */}
+            {isHost && leaderboard.length > 0 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 4, borderTop: `1px solid ${C.border}`, marginTop: 4 }}>
+                {livePending && (
+                  <span style={{ fontFamily: SF, fontSize: 13, color: C.warning, lineHeight: 1.5 }}>
+                    {slips.filter(s => calcStatus(s.legs) === 'active').length} {slips.filter(s => calcStatus(s.legs) === 'active').length === 1 ? 'parlay is' : 'parlays are'} still live — settling now locks them as-is.
+                  </span>
+                )}
+                <button type="button" onClick={onSettle} disabled={settling}
+                  style={{ width: '100%', padding: '14px 0', background: 'transparent', border: `1px solid ${C.lime}`, borderRadius: 4, cursor: settling ? 'default' : 'pointer', opacity: settling ? 0.5 : 1, fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.8px', color: C.lime, textTransform: 'uppercase' }}>
+                  {settling ? 'SETTLING…' : 'End session & settle now'}
+                </button>
+              </div>
+            )}
             <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
               <button type="button" onClick={() => setLeaveOpen(false)}
                 style={{ flex: 1, padding: '14px 0', background: 'transparent', border: `1px solid ${C.border}`, borderRadius: 4, cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.8px', color: C.mutedAlt, textTransform: 'uppercase' }}>

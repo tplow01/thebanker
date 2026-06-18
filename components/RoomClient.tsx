@@ -13,7 +13,7 @@ import ChatToast from '@/components/chat/ChatToast'
 import type { Room, Member, Slip, Leg, Match, Message, MessageReaction, SlipReaction } from '@/types'
 import type { PlayerMatchStats } from '@/lib/sportmonks'
 import { resolveTrackedLegs, type GameLive } from '@/lib/legTracking'
-import { roomGames } from '@/lib/helpers'
+import { roomGames, isSettleReady } from '@/lib/helpers'
 
 type LiveStatsPayload = {
   matchPatch?: Partial<Match> | null
@@ -794,6 +794,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
           onLegToggle={handleLegToggle}
           onLeave={handleLeave}
           settling={settling}
+          settleReady={isSettleReady(room, slips)}
           chatProps={chatProps}
           chatUnreadCount={chatUnreadCount}
           onOpenChat={() => setChatOpen(true)}

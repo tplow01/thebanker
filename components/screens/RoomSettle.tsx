@@ -1,9 +1,9 @@
 'use client'
 
-import { C, SF } from '@/lib/tokens'
+import { C, SF, E } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
-import { calcMultiplier, calcStatus, formatMult } from '@/lib/helpers'
-import type { Room, Member, Slip } from '@/types'
+import { calcMultiplier, calcStatus, formatMult, roomGames } from '@/lib/helpers'
+import type { Room, Member, Slip, Leg } from '@/types'
 
 interface SettleEntry {
   member: Member
@@ -22,8 +22,23 @@ interface RoomSettleProps {
   onGoHome: () => void
 }
 
+/** Leg outcome dashes — lime = hit, red = miss, outline = pending. */
+function LegDashes({ legs }: { legs: Leg[] }) {
+  return (
+    <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap', marginTop: 8 }}>
+      {legs.map((l, i) => (
+        <div key={i} style={{ width: 20, height: 7, borderRadius: 2, background: l.status === 'hit' ? C.lime : l.status === 'miss' ? C.red : C.card, border: l.status === 'pending' ? `1px solid ${C.borderAccent}` : 'none' }} />
+      ))}
+    </div>
+  )
+}
+
 export default function RoomSettle({ room, members, slips, myUserId, onGoHome }: RoomSettleProps) {
   const { match } = room
+  const games = roomGames(room)
+  const fixtureSummary = games.length > 1
+    ? `${games.length} games · ${games.map(g => `${g.homeCode}·${g.awayCode}`).join(', ')}`
+    : `${match.competition} · ${match.homeName} vs ${match.awayName}`
 
   const results: SettleEntry[] = members
     .map(m => {
@@ -37,13 +52,20 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
     .filter((r): r is SettleEntry => r !== null)
     .sort((a, b) => b.payout - a.payout)
 
-  const totalReturn = results.reduce((s, r) => s + Math.max(0, r.payout), 0)
   const totalIn = results.reduce((s, r) => s + r.slip.wager, 0)
-  const roi = totalIn > 0 ? ((totalReturn / totalIn) * 100).toFixed(0) : '0'
-  const mvp = results[0]
+  // Squad net P/L: payouts are already net (won → profit, lost → −wager).
+  const netPnl = results.reduce((s, r) => s + r.payout, 0)
+  const isUp = netPnl >= 0
+  const roi = totalIn > 0 ? ((netPnl / totalIn) * 100).toFixed(0) : '0'
+  const hasWinner = results.some(r => r.status === 'won')
+  const mvp = hasWinner ? results[0] : null
 
   const handleShare = () => {
-    const text = `The Banker — ${room.name}\n🏆 ${mvp?.member.name ?? 'No MVP'} (${mvp ? formatMult(mvp.mult) : 'x0'})\nSquad return: +$${totalReturn.toFixed(2)} (${roi}% ROI)`
+    const mvpLine = mvp ? `🏆 ${mvp.member.name} (${formatMult(mvp.mult)})\n` : ''
+    const pnlLine = isUp
+      ? `Squad return: +$${Math.abs(netPnl).toFixed(2)} (${roi}% ROI)`
+      : `Squad P/L: −$${Math.abs(netPnl).toFixed(2)} (${roi}% ROI)`
+    const text = `The Banker — ${room.name}\n${mvpLine}${pnlLine}`
     if (navigator.share) navigator.share({ title: 'The Banker results', text })
     else navigator.clipboard?.writeText(text)
   }
@@ -58,16 +80,17 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
         <h1 style={{ fontFamily: SF, fontWeight: 700, fontSize: 32, color: C.text, textTransform: 'uppercase', margin: 0 }}>
           ROOM SETTLED
         </h1>
-        <p style={{ fontFamily: SF, fontSize: 16, color: C.mutedAlt, margin: '4px 0 0' }}>
-          {match.competition} · {match.homeName} vs {match.awayName}
+        <p style={{ fontFamily: SF, fontSize: 16, color: C.mutedAlt, margin: '4px 0 0', padding: '0 24px' }}>
+          {fixtureSummary}
         </p>
       </div>
 
-      {/* Total return */}
+      {/* Squad P/L — celebratory lime when up, sober when down */}
       <div
         style={{
           margin: '16px 24px 0',
-          background: C.lime,
+          background: isUp ? C.lime : C.surface2,
+          border: isUp ? 'none' : `1px solid ${C.borderAccent}`,
           borderRadius: 4,
           height: 144,
           display: 'flex',
@@ -76,11 +99,15 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
           justifyContent: 'center',
         }}
       >
-        <Label style={{ color: C.limeDark, opacity: 0.8, marginBottom: 8 }}>TOTAL SQUAD RETURN</Label>
-        <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 48, color: C.limeDark }}>
-          +${totalReturn.toFixed(2)}
+        <Label style={{ color: isUp ? C.limeDark : C.mutedAlt, opacity: 0.8, marginBottom: 8 }}>
+          {isUp ? 'TOTAL SQUAD RETURN' : 'TOTAL SQUAD P/L'}
+        </Label>
+        <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 48, color: isUp ? C.limeDark : C.red }}>
+          {isUp ? '+' : '−'}${Math.abs(netPnl).toFixed(2)}
         </span>
-        <span style={{ fontFamily: SF, fontSize: 14, color: C.limeDark, marginTop: 8 }}>↗ +{roi}% ROI</span>
+        <span style={{ fontFamily: SF, fontSize: 14, color: isUp ? C.limeDark : C.mutedAlt, marginTop: 8 }}>
+          {isUp ? '↗ +' : '↘ '}{roi}% ROI
+        </span>
       </div>
 
       {/* MVP */}
@@ -180,7 +207,7 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
                       <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.white }}>
                         {r.member.name}
                       </span>
-                      {i === 0 && (
+                      {i === 0 && hasWinner && (
                         <div style={{ background: C.lime, borderRadius: 2, padding: '2px 8px' }}>
                           <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.limeDarker, letterSpacing: '0.96px' }}>
                             MVP
@@ -205,6 +232,7 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
                   <Label style={{ color: C.mutedAlt }}>{formatMult(r.mult)}</Label>
                 </div>
               </div>
+              <LegDashes legs={r.slip.legs} />
             </div>
           ))}
         </div>
@@ -240,6 +268,7 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
               letterSpacing: '0.96px',
               color: C.text,
               textTransform: 'uppercase',
+              transition: `background 150ms ${E.pop}, color 150ms ${E.pop}`,
             }}
           >
             HOME
@@ -259,6 +288,7 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
               letterSpacing: '0.96px',
               color: C.limeDark,
               textTransform: 'uppercase',
+              transition: `background 150ms ${E.pop}, color 150ms ${E.pop}`,
             }}
           >
             SHARE ROOM

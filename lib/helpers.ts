@@ -1,4 +1,4 @@
-import type { Leg, Match, Room } from '@/types'
+import type { Leg, Match, Room, Slip } from '@/types'
 
 export function generateCode(): string {
   return Math.floor(100000 + Math.random() * 900000).toString()
@@ -17,6 +17,26 @@ export function roomGames(room: Pick<Room, 'games' | 'match'>): Match[] {
 /** The anchor game for a room (games[0]). */
 export function primaryMatch(room: Pick<Room, 'games' | 'match'>): Match {
   return roomGames(room)[0] ?? room.match
+}
+
+/** True when every game the room tracks has finished (time < 0 ⇒ FINAL). */
+export function allGamesFinal(room: Pick<Room, 'games' | 'match'>): boolean {
+  const games = roomGames(room)
+  return games.length > 0 && games.every(g => g.time < 0)
+}
+
+/** True when any slip still has a leg that hasn't resolved. */
+export function hasPendingLegs(slips: Pick<Slip, 'legs'>[]): boolean {
+  return slips.some(s => s.legs.some(l => l.status === 'pending'))
+}
+
+/**
+ * A session is ready to settle once nothing left can change the result: either
+ * every game is final, or no parlay has a pending leg (all won or busted).
+ */
+export function isSettleReady(room: Pick<Room, 'games' | 'match'>, slips: Pick<Slip, 'legs'>[]): boolean {
+  if (slips.length === 0) return false
+  return allGamesFinal(room) || !hasPendingLegs(slips)
 }
 
 export function getOrCreateSession(): string {
