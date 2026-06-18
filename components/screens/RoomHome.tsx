@@ -6,7 +6,7 @@ import Label from '@/components/ui/Label'
 import LiveGameCard from '@/components/ui/LiveGameCard'
 import MatchStatsSheet from '@/components/ui/MatchStatsSheet'
 import GroupChat from '@/components/chat/GroupChat'
-import { calcMultiplier, calcStatus, formatMult, roomGames, hasPendingLegs } from '@/lib/helpers'
+import { calcMultiplier, calcStatus, formatMult, roomGames, hasPendingLegs, getGameStatus } from '@/lib/helpers'
 import { memberColor } from '@/lib/tokens'
 import { findPlayerMatchStats } from '@/lib/thestatsapi'
 import type { PlayerMatchStats } from '@/lib/thestatsapi'
@@ -482,18 +482,26 @@ export default function RoomHome({
     if (delta < -50 && current > 0) handleSetActiveTab(TABS[current - 1])
   }
 
+  // Distance to scroll per game = first item's outer width + the flex gap.
+  const railStride = (rail: HTMLDivElement): number => {
+    const first = rail.firstElementChild as HTMLElement | null
+    if (!first) return rail.clientWidth
+    const gap = parseFloat(getComputedStyle(rail).columnGap || '0') || 0
+    return first.offsetWidth + gap
+  }
+
   const scrollToGame = (i: number) => {
     setFocusedGameIndex(i)
     const rail = railRef.current
     if (!rail) return
     const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    rail.scrollTo({ left: i * rail.clientWidth, behavior: reduce ? 'auto' : 'smooth' })
+    rail.scrollTo({ left: i * railStride(rail), behavior: reduce ? 'auto' : 'smooth' })
   }
 
   const handleRailScroll = () => {
     const rail = railRef.current
     if (!rail || rail.clientWidth === 0) return
-    const i = Math.round(rail.scrollLeft / rail.clientWidth)
+    const i = Math.round(rail.scrollLeft / railStride(rail))
     if (i !== focusedGameIndex) setFocusedGameIndex(i)
   }
 
@@ -541,15 +549,17 @@ export default function RoomHome({
           <LiveGameCard match={focusedGame} onOpenStats={() => openGameStats(0)} />
         ) : (
           <>
-            <style>{`.game-rail::-webkit-scrollbar{display:none}`}</style>
+            <style>{`.game-rail::-webkit-scrollbar{display:none}
+@keyframes dotPulse{0%,100%{box-shadow:0 0 0 0 ${C.lime}66}50%{box-shadow:0 0 0 4px ${C.lime}00}}
+@media (prefers-reduced-motion: reduce){.dot-live{animation:none!important}}`}</style>
             <div
               ref={railRef}
               className="game-rail"
               onScroll={handleRailScroll}
-              style={{ display: 'flex', overflowX: 'auto', scrollSnapType: 'x mandatory', WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none' }}
+              style={{ display: 'flex', gap: 12, overflowX: 'auto', scrollSnapType: 'x mandatory', WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none', scrollPaddingInline: 24 }}
             >
               {games.map((g, i) => (
-                <div key={i} style={{ flex: '0 0 100%', scrollSnapAlign: 'center' }}>
+                <div key={i} style={{ flex: '0 0 calc(100% - 28px)', scrollSnapAlign: 'start' }}>
                   <LiveGameCard match={g} onOpenStats={() => openGameStats(i)} />
                 </div>
               ))}
@@ -557,6 +567,15 @@ export default function RoomHome({
             <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 3, paddingTop: 6 }}>
               {games.map((g, i) => {
                 const active = i === focusedGameIndex
+                const status = getGameStatus(g)
+                const isLiveDot = !active && status === 'live'
+                const dotStyle: React.CSSProperties = active
+                  ? { width: 18, height: 7, borderRadius: 4, background: C.lime }
+                  : status === 'live'
+                    ? { width: 7, height: 7, borderRadius: 4, background: C.lime }
+                    : status === 'final'
+                      ? { width: 7, height: 7, borderRadius: 4, background: C.borderAccent }
+                      : { width: 7, height: 7, borderRadius: 4, background: 'transparent', border: `1px solid ${C.borderAccent}` }
                 return (
                   <button
                     key={i}
@@ -566,14 +585,14 @@ export default function RoomHome({
                     aria-current={active}
                     style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: 24, height: 24, border: 'none', padding: 0, background: 'transparent', cursor: 'pointer' }}
                   >
-                    <span style={{ width: active ? 18 : 7, height: 7, borderRadius: 4, background: active ? C.lime : C.borderAccent, transition: `width 220ms ${E.spring}, background 220ms ${E.spring}` }} />
+                    <span className={isLiveDot ? 'dot-live' : undefined} style={{ ...dotStyle, animation: isLiveDot ? 'dotPulse 1.6s ease-in-out infinite' : undefined, transition: `width 220ms ${E.spring}, background 220ms ${E.spring}` }} />
                   </button>
                 )
               })}
             </div>
             <div style={{ textAlign: 'center', paddingTop: 6 }}>
               <Label style={{ color: C.mutedAlt }}>
-                Game {focusedGameIndex + 1} of {games.length} · {focusedGame.homeCode} v {focusedGame.awayCode}
+                Game {focusedGameIndex + 1} of {games.length} · {focusedGame.homeCode} v {focusedGame.awayCode} · {getGameStatus(focusedGame) === 'final' ? 'FINAL' : getGameStatus(focusedGame) === 'upcoming' ? 'UPCOMING' : `LIVE ${focusedGame.time > 1 ? `${focusedGame.time}'` : ''}`.trim()}
               </Label>
             </div>
           </>
