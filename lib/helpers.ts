@@ -14,6 +14,13 @@ export function roomGames(room: Pick<Room, 'games' | 'match'>): Match[] {
   return room.match ? [room.match] : []
 }
 
+/** Game state derived from `time`, mirroring getLiveText's thresholds. */
+export function getGameStatus(match: Pick<Match, 'time'>): 'live' | 'final' | 'upcoming' {
+  if (match.time < 0) return 'final'
+  if (match.time <= 0) return 'upcoming'
+  return 'live'
+}
+
 /** The anchor game for a room (games[0]). */
 export function primaryMatch(room: Pick<Room, 'games' | 'match'>): Match {
   return roomGames(room)[0] ?? room.match
