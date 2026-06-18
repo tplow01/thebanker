@@ -317,9 +317,17 @@ function buildGameResolver(game: GameLive): (leg: Leg) => Leg {
 
 /**
  * Resolve every leg against ITS game. `gamesByFixture` maps a fixtureId to that
- * game's live data. Legs carry `fixtureId` (Phase 1 stamping); legacy legs
- * without one fall back to `fallbackFixtureId`, then to the sole game if there's
- * exactly one — so single-game rooms behave exactly as before.
+ * game's live data — it only contains games that currently have live data (a
+ * game that hasn't kicked off yet is absent).
+ *
+ * A leg that carries a `fixtureId` is resolved ONLY against that game. If its
+ * game has no live data yet, the leg is left untouched (pending) — it is never
+ * resolved against some other game that happens to be live. This is what keeps
+ * a cross-game parlay's leg for an un-kicked-off game from "ticking off" just
+ * because an identical leg's game (a different fixture) is already underway.
+ *
+ * Legacy legs without a `fixtureId` fall back to `fallbackFixtureId`, then to
+ * the sole game when there's exactly one — so single-game rooms are unchanged.
  */
 export function resolveTrackedLegs(
   legs: Leg[],
@@ -335,11 +343,18 @@ export function resolveTrackedLegs(
   }
 
   const resolved = legs.map((leg) => {
-    const fx = leg.fixtureId ?? fallbackFixtureId ?? null
-    if (fx != null && gamesByFixture.has(fx)) {
-      return resolverFor(fx, gamesByFixture.get(fx)!)(leg)
+    // The leg knows which game it belongs to: resolve against that game alone.
+    // No live data for it yet → leave it pending, never borrow another game's.
+    if (leg.fixtureId != null) {
+      const game = gamesByFixture.get(leg.fixtureId)
+      return game ? resolverFor(leg.fixtureId, game)(leg) : leg
     }
-    // Legacy leg with no fixture and exactly one game → resolve against it.
+    // Legacy, unstamped leg → fall back to the room anchor if it's live.
+    if (fallbackFixtureId != null) {
+      const game = gamesByFixture.get(fallbackFixtureId)
+      if (game) return resolverFor(fallbackFixtureId, game)(leg)
+    }
+    // Still unstamped and exactly one game in play → resolve against it.
     if (onlyEntry) return resolverFor(onlyEntry[0], onlyEntry[1])(leg)
     return leg
   })
