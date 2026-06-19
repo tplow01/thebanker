@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import { C, SF } from '@/lib/tokens'
+import { C, SF, E } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
 import SelectDropdown from '@/components/ui/SelectDropdown'
 import ComboBox from '@/components/ui/ComboBox'
@@ -637,6 +637,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
   const [wager, setWager] = useState('')
   const [finalOdds, setFinalOdds] = useState('')
   const [addingLeg, setAddingLeg] = useState(false)
+  const [inputMode, setInputMode] = useState<'upload' | 'manual'>('upload')
   const [comboParts, setComboParts] = useState<Record<string, string>>({})
   const [newLeg, setNewLeg] = useState({
     pickType: 'game' as LegPickType,
@@ -1013,7 +1014,57 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
         </span>
       </div>
 
+      {/* Input-method toggle */}
+      <div style={{ margin: '16px 24px 0', display: 'flex', gap: 4, background: C.card, border: `1px solid ${C.border}`, borderRadius: 4, padding: 4 }}>
+        {([['upload', 'UPLOAD SCREENSHOT'], ['manual', 'ADD MANUALLY']] as const).map(([mode, label]) => {
+          const on = inputMode === mode
+          return (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => {
+                if (mode === 'manual') {
+                  setNewLeg(p => ({
+                    ...p,
+                    pickType: 'game',
+                    market: isBasketball ? 'points' : 'shots',
+                    teamAction: isBasketball ? 'match_winner' : 'match_result',
+                    gameAction: isBasketball ? 'total_points' : 'total_goals',
+                    target: '',
+                    outcome: '',
+                    customAction: '',
+                  }))
+                  setComboParts({})
+                  setAddingLeg(true)
+                } else {
+                  setAddingLeg(false)
+                }
+                setInputMode(mode)
+              }}
+              style={{
+                flex: 1,
+                padding: '11px 0',
+                border: 'none',
+                borderRadius: 4,
+                background: on ? C.lime : 'transparent',
+                cursor: 'pointer',
+                fontFamily: SF,
+                fontWeight: 700,
+                fontSize: 11,
+                letterSpacing: '0.8px',
+                color: on ? C.limeDark : C.mutedAlt,
+                textTransform: 'uppercase',
+                transition: `background 150ms ${E.pop}, color 150ms ${E.pop}`,
+              }}
+            >
+              {label}
+            </button>
+          )
+        })}
+      </div>
+
       {/* Drop zone */}
+      {inputMode === 'upload' && (
       <div
         onClick={() => { if (phase === 'idle') { fileInputRef.current?.click() } }}
         style={{
@@ -1106,6 +1157,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
           </div>
         )}
       </div>
+      )}
 
       <input
         ref={fileInputRef}
@@ -1212,8 +1264,8 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
           style={{
             margin: '0 24px 8px',
             background: C.surface,
-            border: `1px solid ${C.lime}`,
-            borderRadius: 4,
+            border: `1px solid ${C.borderAccent}`,
+            borderRadius: 8,
             padding: 16,
             display: 'flex',
             flexDirection: 'column',
@@ -1914,7 +1966,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
             }}
           >
             <span style={{ fontFamily: SF, fontSize: 13, color: '#656464' }}>
-              Upload a screenshot or add legs manually
+              No legs yet
             </span>
           </div>
         )}
@@ -2023,8 +2075,12 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
             border: `1px solid ${wager ? C.borderAccent : C.border}`,
             borderRadius: 4,
             padding: '11px 16px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
           }}
         >
+          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: wager ? C.limeDark : '#656464', flexShrink: 0 }}>$</span>
           <input
             value={wager}
             onChange={e => setWager(e.target.value.replace(/[^0-9.]/g, ''))}

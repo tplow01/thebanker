@@ -208,6 +208,8 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
   // any events missed while the channel was disconnected.
   const refetchLiveState = useCallback(() => {
     const supabase = createClient()
+    supabase.from('members').select('*').eq('room_id', room.id).order('created_at', { ascending: true })
+      .then(({ data }) => { if (data) setMembers(data as Member[]) })
     supabase.from('slips').select('*').eq('room_id', room.id)
       .then(({ data }) => { if (data) setSlips(data as Slip[]) })
     supabase.from('slip_reactions').select('*').eq('room_id', room.id)

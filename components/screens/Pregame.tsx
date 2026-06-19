@@ -65,7 +65,7 @@ function FixtureCard({ match }: { match: Match }) {
 
   return (
     <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 4, padding: '14px 16px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
         <Label style={{ fontSize: 10 }}>{match.competition}</Label>
         {match.startDate && (
           <span style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt }}>{formatKickoff(match.startDate)}</span>
@@ -73,7 +73,7 @@ function FixtureCard({ match }: { match: Match }) {
       </div>
       <div style={{ display: 'flex', alignItems: 'flex-start' }}>
         <div style={{ flex: 1 }}>
-          <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: C.white, lineHeight: 1.1 }}>{match.homeCode}</div>
+          <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.white, lineHeight: 1.1 }}>{match.homeCode}</div>
           <div style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, marginTop: 3 }}>{match.homeName}</div>
           {homeForm && (
             <div style={{ display: 'flex', gap: 4, marginTop: 6 }}>
@@ -83,11 +83,11 @@ function FixtureCard({ match }: { match: Match }) {
             </div>
           )}
         </div>
-        <div style={{ padding: '3px 12px', flexShrink: 0 }}>
-          <span style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>vs</span>
+        <div style={{ flexShrink: 0, marginTop: 2, background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '4px 11px', minWidth: 40, textAlign: 'center' }}>
+          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 11, color: C.mutedAlt, letterSpacing: '0.5px' }}>VS</span>
         </div>
         <div style={{ flex: 1, textAlign: 'right' }}>
-          <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: C.white, lineHeight: 1.1 }}>{match.awayCode}</div>
+          <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.white, lineHeight: 1.1 }}>{match.awayCode}</div>
           <div style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, marginTop: 3 }}>{match.awayName}</div>
           {awayForm && (
             <div style={{ display: 'flex', gap: 4, marginTop: 6, justifyContent: 'flex-end' }}>
@@ -293,50 +293,37 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
               </div>
             ))}
 
-            {Array.from({ length: Math.max(0, 3 - members.length) }).map((_, i) => (
+            {Array.from({ length: Math.max(0, 2 - members.length) }).map((_, i) => (
               <div
                 key={i}
                 style={{
-                  background: C.card,
-                  border: `1px dashed ${C.border}`,
+                  border: `1px dashed ${C.borderAccent}`,
                   borderRadius: 4,
                   height: 64,
                   display: 'flex',
                   alignItems: 'center',
-                  padding: '0 14px',
+                  padding: '0 14px 0 20px',
                   gap: 12,
                   overflow: 'hidden',
-                  position: 'relative',
                 }}
               >
-                <div style={{ width: 36, height: 36, borderRadius: 4, background: C.surface, flexShrink: 0 }} />
-                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <div style={{ height: 10, borderRadius: 3, background: C.surface, width: '55%' }} />
-                  <div style={{ height: 8, borderRadius: 3, background: C.surface, width: '35%', opacity: 0.6 }} />
+                <div style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 4,
+                  border: `1px dashed ${C.borderAccent}`,
+                  flexShrink: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}>
+                  <span style={{ fontFamily: SF, fontSize: 18, color: C.mutedAlt, opacity: 0.55, lineHeight: 1 }}>+</span>
                 </div>
+                <span style={{ fontFamily: SF, fontSize: 13, fontWeight: 600, color: C.mutedAlt, opacity: 0.8 }}>
+                  Open seat — waiting to join
+                </span>
               </div>
             ))}
-
-            {members.length < 2 && (
-              <div style={{ display: 'flex', justifyContent: 'center', marginTop: 8 }}>
-                <div
-                  style={{
-                    background: C.surface2,
-                    border: `1px solid ${C.borderAccent}`,
-                    borderRadius: 4,
-                    padding: '6px 14px',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                  }}
-                >
-                  <div style={{ width: 6, height: 6, borderRadius: '50%', background: C.mutedAlt, opacity: 0.7 }} />
-                  <span style={{ fontFamily: SF, fontSize: 12, color: C.mutedAlt, fontWeight: 600 }}>
-                    Waiting for {Math.max(0, 2 - members.length)} more to join
-                  </span>
-                </div>
-              </div>
-            )}
           </div>
         </div>
 

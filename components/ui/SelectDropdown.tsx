@@ -94,7 +94,6 @@ export default function SelectDropdown({ value, onChange, options, disabled, sty
             boxShadow: '0 8px 28px rgba(0,0,0,0.7)',
             maxHeight: 240,
             overflowY: 'auto',
-            overflow: 'hidden',
           }}
         >
           {visibleOptions.map(opt => {

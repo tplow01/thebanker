@@ -178,17 +178,17 @@ export default function JoinCreate({ defaultName, initialCode, onJoin, onCreate 
           style={{
             width: '100%',
             padding: '16px 24px',
-            background: 'transparent',
-            border: `1px solid ${name.trim() ? C.limeOutline : C.border}`,
+            background: C.lime,
+            border: `1px solid ${C.lime}`,
             borderRadius: 4,
-            cursor: name.trim() ? 'pointer' : 'default',
+            cursor: 'pointer',
             fontFamily: SF,
             fontWeight: 700,
             fontSize: 12,
             letterSpacing: '0.96px',
-            color: name.trim() ? C.white : C.mutedAlt,
+            color: C.limeDark,
             textTransform: 'uppercase',
-            transition: `border-color 150ms ${E.pop}, color 150ms ${E.pop}`,
+            transition: `background 150ms ${E.pop}, color 150ms ${E.pop}`,
           }}
         >
           BEGIN NEW SESSION →
