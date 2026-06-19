@@ -188,102 +188,14 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
             )}
           </div>
 
-          {/* Pick a game header + filter buttons */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+          {/* Pick a game label */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
             <Label style={{ flexShrink: 0 }}>PICK A GAME</Label>
             <div style={{ flex: 1, height: 1, background: C.border }} />
-            <div style={{ display: 'flex', gap: 5 }}>
-              {(['All', 'Today'] as const).map(day => {
-                const active = activeDay === day
-                return (
-                  <button
-                    key={day}
-                    onClick={() => setActiveDay(day)}
-                    style={{
-                      padding: '8px 12px',
-                      borderRadius: 4,
-                      border: `1px solid ${active ? C.lime : C.border}`,
-                      background: active ? C.limeDarker : C.surface2,
-                      cursor: 'pointer',
-                      fontFamily: SF,
-                      fontWeight: 700,
-                      fontSize: 10,
-                      letterSpacing: '0.5px',
-                      color: active ? C.lime : C.mutedAlt,
-                      flexShrink: 0,
-                    }}
-                  >
-                    {day.toUpperCase()}
-                  </button>
-                )
-              })}
-              <button
-                onClick={() => setFiltersOpen(true)}
-                style={{
-                  padding: '8px 12px',
-                  borderRadius: 4,
-                  border: `1px solid ${activeCompetitions.size > 0 ? C.lime : C.border}`,
-                  background: activeCompetitions.size > 0 ? C.limeDarker : C.surface2,
-                  cursor: 'pointer',
-                  fontFamily: SF,
-                  fontWeight: 700,
-                  fontSize: 10,
-                  letterSpacing: '0.5px',
-                  color: activeCompetitions.size > 0 ? C.lime : C.mutedAlt,
-                  flexShrink: 0,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 5,
-                }}
-              >
-                FILTERS
-                {activeCompetitions.size > 0 && (
-                  <span style={{
-                    background: C.lime,
-                    color: C.limeDark,
-                    borderRadius: 999,
-                    fontSize: 9,
-                    fontWeight: 700,
-                    padding: '1px 5px',
-                    lineHeight: 1.4,
-                  }}>
-                    {activeCompetitions.size}
-                  </span>
-                )}
-              </button>
-            </div>
-          </div>
-
-          {/* Search */}
-          <div style={{
-            background: C.card,
-            border: `1px solid ${C.border}`,
-            borderRadius: 4,
-            padding: '9px 14px',
-            marginBottom: 12,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-          }}>
-            <span style={{ color: C.mutedAlt, fontSize: 14, lineHeight: 1 }}>⌕</span>
-            <input
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder="Search teams or competitions..."
-              style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', fontFamily: SF, fontSize: 16, color: C.white }}
-            />
-            {search && (
-              <button
-                onClick={() => setSearch('')}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.mutedAlt, fontSize: 14, padding: 0, lineHeight: 1 }}
-              >
-                ×
-              </button>
-            )}
           </div>
 
           {/* Sport tabs */}
-          <div style={{ display: 'flex', gap: 6, marginBottom: 14 }}>
+          <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
             {(['All', 'Soccer', 'Basketball'] as const).map(sport => {
               const active = activeSport === sport
               return (
@@ -309,6 +221,95 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                 </button>
               )
             })}
+          </div>
+
+          {/* Search + quick filters */}
+          <div style={{ display: 'flex', gap: 6, marginBottom: 14, height: 40 }}>
+            <div style={{
+              flex: 1,
+              minWidth: 0,
+              background: C.card,
+              border: `1px solid ${C.border}`,
+              borderRadius: 4,
+              padding: '0 14px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+            }}>
+              <span style={{ color: C.mutedAlt, fontSize: 14, lineHeight: 1 }}>⌕</span>
+              <input
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                placeholder="Search teams…"
+                style={{ flex: 1, minWidth: 0, background: 'transparent', border: 'none', outline: 'none', fontFamily: SF, fontSize: 16, color: C.white }}
+              />
+              {search && (
+                <button
+                  onClick={() => setSearch('')}
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.mutedAlt, fontSize: 14, padding: 0, lineHeight: 1 }}
+                >
+                  ×
+                </button>
+              )}
+            </div>
+            {/* TODAY quick toggle */}
+            <button
+              onClick={() => setActiveDay(activeDay === 'Today' ? 'All' : 'Today')}
+              style={{
+                flexShrink: 0,
+                padding: '0 14px',
+                borderRadius: 4,
+                border: `1px solid ${activeDay === 'Today' ? C.lime : C.borderAccent}`,
+                background: activeDay === 'Today' ? C.limeDarker : C.surface2,
+                cursor: 'pointer',
+                fontFamily: SF,
+                fontWeight: 700,
+                fontSize: 10,
+                letterSpacing: '0.6px',
+                color: activeDay === 'Today' ? C.lime : C.mutedAlt,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              TODAY
+            </button>
+            {/* FILTERS sheet */}
+            <button
+              onClick={() => setFiltersOpen(true)}
+              style={{
+                flexShrink: 0,
+                padding: '0 14px',
+                borderRadius: 4,
+                border: `1px solid ${activeCompetitions.size > 0 ? C.lime : C.borderAccent}`,
+                background: activeCompetitions.size > 0 ? C.limeDarker : C.surface2,
+                cursor: 'pointer',
+                fontFamily: SF,
+                fontWeight: 700,
+                fontSize: 10,
+                letterSpacing: '0.6px',
+                color: activeCompetitions.size > 0 ? C.lime : C.mutedAlt,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 5,
+              }}
+            >
+              FILTERS
+              {activeCompetitions.size > 0 && (
+                <span style={{
+                  background: C.lime,
+                  color: C.limeDark,
+                  borderRadius: 999,
+                  fontSize: 9,
+                  fontWeight: 700,
+                  padding: '1px 5px',
+                  lineHeight: 1.4,
+                }}>
+                  {activeCompetitions.size}
+                </span>
+              )}
+            </button>
           </div>
         </div>
       </div>
@@ -376,7 +377,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                 }}
               >
                 {/* Competition + time + checkmark */}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                   <Label style={{ fontSize: 10 }}>{game.competition}</Label>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     {game.live ? (
@@ -392,15 +393,15 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                 </div>
 
                 {/* Teams */}
-                <div style={{ display: 'flex', alignItems: 'flex-start', marginBottom: hasOdds ? 12 : 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', marginBottom: hasOdds ? 10 : 0 }}>
                   <div style={{ flex: 1 }}>
                     <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.white, lineHeight: 1.1 }}>{game.homeCode}</div>
                     <div style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, marginTop: 3 }}>{game.homeName}</div>
                   </div>
-                  <div style={{ padding: '3px 12px', flexShrink: 0 }}>
+                  <div style={{ flexShrink: 0, background: C.card, border: `1px solid ${sel ? C.limeDark : C.borderAccent}`, borderRadius: 4, padding: game.live ? '5px 12px' : '4px 11px', minWidth: 40, textAlign: 'center' }}>
                     {game.live
                       ? <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 17, color: C.white }}>{game.homeScore} – {game.awayScore}</span>
-                      : <span style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>vs</span>
+                      : <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 11, color: C.mutedAlt, letterSpacing: '0.5px' }}>VS</span>
                     }
                   </div>
                   <div style={{ flex: 1, textAlign: 'right' }}>

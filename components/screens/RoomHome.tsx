@@ -548,7 +548,7 @@ export default function RoomHome({
           style={{ flexShrink: 0, background: 'transparent', border: `1px solid ${C.border}`, borderRadius: 4, padding: '10px 12px', cursor: 'pointer', fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.red, letterSpacing: '0.6px', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
           LEAVE
         </button>
-        <span style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.white, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 'calc(100% - 200px)', pointerEvents: 'none' }}>
+        <span style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 'calc(100% - 200px)', pointerEvents: 'none' }}>
           {room.name}
         </span>
         <div style={{ flex: 1 }} />
@@ -572,9 +572,7 @@ export default function RoomHome({
           <LiveGameCard match={focusedGame} onOpenStats={() => openGameStats(0)} />
         ) : (
           <>
-            <style>{`.game-rail::-webkit-scrollbar{display:none}
-@keyframes dotPulse{0%,100%{box-shadow:0 0 0 0 ${C.lime}66}50%{box-shadow:0 0 0 4px ${C.lime}00}}
-@media (prefers-reduced-motion: reduce){.dot-live{animation:none!important}}`}</style>
+            <style>{`.game-rail::-webkit-scrollbar{display:none}`}</style>
             <div
               ref={railRef}
               className="game-rail"
@@ -590,15 +588,10 @@ export default function RoomHome({
             <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 3, paddingTop: 6 }}>
               {games.map((g, i) => {
                 const active = i === focusedGameIndex
-                const status = getGameStatus(g)
-                const isLiveDot = !active && status === 'live'
+                // Only the active game is lime; every other dot stays neutral.
                 const dotStyle: React.CSSProperties = active
                   ? { width: 18, height: 7, borderRadius: 4, background: C.lime }
-                  : status === 'live'
-                    ? { width: 7, height: 7, borderRadius: 4, background: C.lime }
-                    : status === 'final'
-                      ? { width: 7, height: 7, borderRadius: 4, background: C.borderAccent }
-                      : { width: 7, height: 7, borderRadius: 4, background: 'transparent', border: `1px solid ${C.borderAccent}` }
+                  : { width: 7, height: 7, borderRadius: 4, background: C.borderAccent }
                 return (
                   <button
                     key={i}
@@ -608,7 +601,7 @@ export default function RoomHome({
                     aria-current={active}
                     style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: 24, height: 24, border: 'none', padding: 0, background: 'transparent', cursor: 'pointer' }}
                   >
-                    <span className={isLiveDot ? 'dot-live' : undefined} style={{ ...dotStyle, animation: isLiveDot ? 'dotPulse 1.6s ease-in-out infinite' : undefined, transition: `width 220ms ${E.spring}, background 220ms ${E.spring}` }} />
+                    <span style={{ ...dotStyle, transition: `width 220ms ${E.spring}, background 220ms ${E.spring}` }} />
                   </button>
                 )
               })}

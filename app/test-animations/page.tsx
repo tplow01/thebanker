@@ -87,7 +87,6 @@ function ToastDemo() {
 
 function ScoreAnimationDemo() {
   const [match, setMatch] = useState<Match>({ ...BASE_MATCH })
-  const [settling, setSettling] = useState(false)
 
   function scoreHome() {
     setMatch(m => ({ ...m, homeScore: m.homeScore + 1 }))
@@ -101,30 +100,24 @@ function ScoreAnimationDemo() {
   function goLive() {
     setMatch(m => ({ ...m, time: 45, homeScore: 0, awayScore: 0 }))
   }
-
-  const handleSettle = async () => {
-    setSettling(true)
-    await new Promise(r => setTimeout(r, 1500))
-    setSettling(false)
-    alert('Settled!')
+  function goUpcoming() {
+    setMatch(m => ({ ...m, time: 0, homeScore: 0, awayScore: 0 }))
   }
 
   return (
-    <Section title="Score Card — animations + SETTLE button">
+    <Section title="Score Card — animations + state bands">
       <LiveGameCard
         match={match}
         onOpenStats={() => {}}
-        isHost
-        onSettle={handleSettle}
-        settling={settling}
       />
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
         <Btn label="⚽ Home goal" onClick={scoreHome} />
         <Btn label="⚽ Away goal" onClick={scoreAway} />
         <Btn label="→ FINAL" onClick={goFinal} />
         <Btn label="↺ Reset to LIVE" onClick={goLive} />
+        <Btn label="◷ UPCOMING" onClick={goUpcoming} />
       </div>
-      <Note>Watch: digit scales 1.3× + turns lime on goal. Card border flashes lime. SETTLE button appears at FINAL.</Note>
+      <Note>Watch: digit scales 1.3× + turns lime on goal. Card border flashes lime. Bottom band stays the same height across UPCOMING / LIVE / FINAL.</Note>
     </Section>
   )
 }
