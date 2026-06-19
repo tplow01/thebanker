@@ -24,6 +24,23 @@ function getLiveText(match: Match): string {
   return match.time > 1 ? `LIVE ${match.time}'` : 'LIVE'
 }
 
+// For an upcoming game, the top-left badge shows when it kicks off (local time)
+// rather than the static word UPCOMING. Compact so it stays inside the pill:
+// time only when the game is today, short day prefix otherwise. Mirrors the
+// startDate → local-time logic in Pregame/GamePicker. Falls back to UPCOMING.
+function getKickoffLabel(match: Match): string {
+  if (!match.startDate) return 'UPCOMING'
+  const date = new Date(match.startDate)
+  if (Number.isNaN(date.getTime())) return 'UPCOMING'
+  const now = new Date()
+  const tomorrow = new Date(now)
+  tomorrow.setDate(now.getDate() + 1)
+  const t = date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }).toUpperCase()
+  if (date.toDateString() === now.toDateString()) return t
+  if (date.toDateString() === tomorrow.toDateString()) return `TMRW ${t}`
+  return date.toLocaleDateString(undefined, { weekday: 'short' }).toUpperCase() + ` ${t}`
+}
+
 function StatCell({ label, value }: { label: string; value: string }) {
   return (
     <div style={{ minWidth: 0, textAlign: 'center' }}>
@@ -152,6 +169,9 @@ export default function LiveGameCard({ match, onOpenStats }: LiveGameCardProps) 
           border: `1px solid ${borderFlash ? C.lime : C.borderAccent}`,
           borderRadius: 4,
           padding: 16,
+          // Fixed floor so every card — upcoming, live or final — is the same
+          // size and the carousel never resizes as you swipe between states.
+          minHeight: 196,
           cursor: 'pointer',
           textAlign: 'left',
           display: 'flex',
@@ -170,7 +190,7 @@ export default function LiveGameCard({ match, onOpenStats }: LiveGameCardProps) 
               style={{ width: 7, height: 7, borderRadius: '50%', background: isLive ? C.red : C.mutedAlt, flexShrink: 0 }}
             />
             <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.96px', color: C.text, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', lineHeight: '12px' }}>
-              {liveText}
+              {isUpcoming ? getKickoffLabel(match) : liveText}
             </span>
           </div>
           <Label style={{ color: C.mutedAlt, textAlign: 'right', fontSize: 12, letterSpacing: '0.96px' }}>
@@ -210,14 +230,18 @@ export default function LiveGameCard({ match, onOpenStats }: LiveGameCardProps) 
           </div>
         </div>
 
-        {/* Bottom band — always rendered at the same height across every game
-            state so the carousel never jumps. Only the header + values change. */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ fontFamily: SF, fontSize: 14, color: isUpcoming ? C.mutedAlt : C.lime, letterSpacing: '0.56px', fontWeight: 500 }}>
-            {isUpcoming ? 'AWAITING KICK-OFF' : isFinal ? 'FULL TIME' : 'GAME STATS'}
-          </span>
+        {/* Bottom band — always rendered at a fixed height across every game
+            state so the carousel never jumps. Upcoming games show nothing here
+            (the kick-off time already lives in the top-left badge); the row
+            holds its space so cards stay the same size. */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: 17 }}>
           {!isUpcoming && (
-            <span style={{ fontFamily: SF, fontSize: 14, color: C.lime, letterSpacing: '0.56px', fontWeight: 500 }}>SEE MORE →</span>
+            <>
+              <span style={{ fontFamily: SF, fontSize: 14, color: C.lime, letterSpacing: '0.56px', fontWeight: 500 }}>
+                {isFinal ? 'FULL TIME' : 'GAME STATS'}
+              </span>
+              <span style={{ fontFamily: SF, fontSize: 14, color: C.lime, letterSpacing: '0.56px', fontWeight: 500 }}>SEE MORE →</span>
+            </>
           )}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12, alignItems: 'center', width: '100%' }}>

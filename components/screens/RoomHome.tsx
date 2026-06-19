@@ -6,7 +6,7 @@ import Label from '@/components/ui/Label'
 import LiveGameCard from '@/components/ui/LiveGameCard'
 import MatchStatsSheet from '@/components/ui/MatchStatsSheet'
 import GroupChat from '@/components/chat/GroupChat'
-import { calcMultiplier, calcStatus, formatMult, roomGames, hasPendingLegs, getGameStatus } from '@/lib/helpers'
+import { calcMultiplier, calcStatus, formatMult, roomGames, hasPendingLegs } from '@/lib/helpers'
 import { memberColor } from '@/lib/tokens'
 import { findPlayerMatchStats } from '@/lib/thestatsapi'
 import type { PlayerMatchStats } from '@/lib/thestatsapi'
@@ -605,11 +605,6 @@ export default function RoomHome({
                   </button>
                 )
               })}
-            </div>
-            <div style={{ textAlign: 'center', paddingTop: 6 }}>
-              <Label style={{ color: C.mutedAlt }}>
-                Game {focusedGameIndex + 1} of {games.length} · {focusedGame.homeCode} v {focusedGame.awayCode} · {getGameStatus(focusedGame) === 'final' ? 'FINAL' : getGameStatus(focusedGame) === 'upcoming' ? 'UPCOMING' : `LIVE ${focusedGame.time > 1 ? `${focusedGame.time}'` : ''}`.trim()}
-              </Label>
             </div>
           </>
         )}
