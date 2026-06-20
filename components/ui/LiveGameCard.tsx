@@ -177,9 +177,9 @@ export default function LiveGameCard({ match, onOpenStats, showStats = true, act
           border: `1px solid ${borderFlash || active ? C.lime : C.borderAccent}`,
           borderRadius: 4,
           padding: 16,
-          // Fixed floor so every card — upcoming, live or final — is the same
-          // size and the carousel never resizes as you swipe between states.
-          minHeight: 196,
+          // Fixed floor only when the 4-stat grid shows, so those cards stay a
+          // uniform size. Score-only rail cards size to content (no trailing gap).
+          minHeight: showStats ? 196 : undefined,
           cursor: 'pointer',
           textAlign: 'left',
           display: 'flex',

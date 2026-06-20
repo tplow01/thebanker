@@ -634,7 +634,7 @@ export default function RoomHome({
                 </div>
               ))}
             </div>
-            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 3, paddingTop: 3 }}>
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 4, paddingTop: 4 }}>
               {games.map((g, i) => {
                 const active = i === focusedGameIndex
                 // Active dot widens and takes its game's status colour; the rest stay neutral.
@@ -671,7 +671,7 @@ export default function RoomHome({
         </div>
 
         {/* Tab bar */}
-        <div style={{ borderBottom: `1px solid ${C.border}`, padding: '10px 24px' }}>
+        <div style={{ borderBottom: `1px solid ${C.border}`, padding: '8px 24px' }}>
           <div style={{ display: 'flex', width: '100%', background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: 3, gap: 3 }}>
             {TABS.map(tab => {
               const isActive = activeTab === tab
@@ -884,7 +884,7 @@ export default function RoomHome({
       {slipSheetOpen && mySlipEntry && (
         <>
           <div onClick={() => setSlipSheetOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 98 }} />
-          <div style={{ position: 'fixed', bottom: 84, left: 0, right: 0, zIndex: 99, padding: '0 16px' }}>
+          <div style={{ position: 'fixed', bottom: 84, left: 0, right: 0, zIndex: 99, padding: '0 24px' }}>
             <div style={{ background: C.surface, border: `1px solid ${C.borderAccent}`, borderRadius: '4px 4px 0 0', padding: '16px' }}>
               <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, letterSpacing: '0.96px', textTransform: 'uppercase', color: C.lime, marginBottom: 12 }}>
                 YOUR SLIP
