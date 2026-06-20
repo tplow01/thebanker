@@ -49,7 +49,7 @@ function buildGameResolver(game: GameLive): (leg: Leg) => Leg {
     return null
   }
 
-  return (leg: Leg): Leg => {
+  const resolve = (leg: Leg): Leg => {
     if (leg.action === 'both_teams_to_score') {
       const yes = (match?.homeScore ?? 0) > 0 && (match?.awayScore ?? 0) > 0
       const outcome = (leg.outcome ?? '').toLowerCase()
@@ -312,6 +312,21 @@ function buildGameResolver(game: GameLive): (leg: Leg) => Leg {
     }
 
     return { ...leg, status, tracking: updatedTracking }
+  }
+
+  // Settlement guarantee: once a game is FINAL, any leg we couldn't confirm as a
+  // 'hit' has failed — force it to 'miss' so a parlay with a failed or
+  // unresolved leg busts instead of sitting 'pending' forever. This covers gaps
+  // the per-market branches leave open at full time: a match_winner pick when the
+  // game drew, a player prop whose player/stat couldn't be read, and any custom
+  // or unrecognised market. (.5 betting lines mean genuine pushes don't land
+  // here; markets that treat a push as non-losing already return 'hit' above.)
+  return (leg: Leg): Leg => {
+    const resolved = resolve(leg)
+    if (isFinal && resolved.status === 'pending') {
+      return { ...resolved, status: 'miss' }
+    }
+    return resolved
   }
 }
 

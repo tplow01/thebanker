@@ -12,6 +12,14 @@ const EASE_OUT_FAST   = 'cubic-bezier(0, 0, 0.3, 1)'     // quick flash/pop, fas
 interface LiveGameCardProps {
   match: Match
   onOpenStats: () => void
+  /** Hide the 4-stat grid (stats live in the STATS tab when in the score rail). */
+  showStats?: boolean
+  /** Focused card in a multi-game rail — outlined in lime. */
+  active?: boolean
+  /** Squad context for the bottom band: how many of the room's legs ride on this game. */
+  squad?: { riding: number; hit: number; miss: number } | null
+  /** Rail mode: drop the side margins so the card fills its carousel slot. */
+  flush?: boolean
 }
 
 function getLiveText(match: Match): string {
@@ -97,7 +105,7 @@ function AnimatedScore({ value }: { value: number }) {
   )
 }
 
-export default function LiveGameCard({ match, onOpenStats }: LiveGameCardProps) {
+export default function LiveGameCard({ match, onOpenStats, showStats = true, active = false, squad, flush = false }: LiveGameCardProps) {
   const isLive = match.time > 0
   const isFinal = match.time < 0
   const liveText = getLiveText(match)
@@ -162,11 +170,11 @@ export default function LiveGameCard({ match, onOpenStats }: LiveGameCardProps) 
         onClick={onOpenStats}
         aria-label={`View match stats for ${match.homeName} versus ${match.awayName}`}
         style={{
-          width: 'calc(100% - 48px)',
-          margin: '8px 24px 0',
+          width: flush ? '100%' : 'calc(100% - 48px)',
+          margin: flush ? '8px 0 0' : '8px 24px 0',
           boxSizing: 'border-box',
           background: C.surface2,
-          border: `1px solid ${borderFlash ? C.lime : C.borderAccent}`,
+          border: `1px solid ${borderFlash || active ? C.lime : C.borderAccent}`,
           borderRadius: 4,
           padding: 16,
           // Fixed floor so every card — upcoming, live or final — is the same
@@ -230,25 +238,31 @@ export default function LiveGameCard({ match, onOpenStats }: LiveGameCardProps) 
           </div>
         </div>
 
-        {/* Bottom band — always rendered at a fixed height across every game
-            state so the carousel never jumps. Upcoming games show nothing here
-            (the kick-off time already lives in the top-left badge); the row
-            holds its space so cards stay the same size. */}
+        {/* Bottom band — fixed height so the carousel never jumps. Shows squad
+            context (how many of the room's legs ride on this game) when provided. */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: 17 }}>
-          {!isUpcoming && (
-            <>
-              <span style={{ fontFamily: SF, fontSize: 14, color: C.lime, letterSpacing: '0.56px', fontWeight: 500 }}>
-                {isFinal ? 'FULL TIME' : 'GAME STATS'}
-              </span>
-              <span style={{ fontFamily: SF, fontSize: 14, color: C.lime, letterSpacing: '0.56px', fontWeight: 500 }}>SEE MORE →</span>
-            </>
-          )}
+          <span style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt, letterSpacing: '0.4px', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {squad === undefined ? (
+              isUpcoming ? 'AWAITING KICK-OFF' : isFinal ? 'FULL TIME' : 'GAME STATS'
+            ) : squad === null || squad.riding === 0 ? (
+              'No squad picks on this game'
+            ) : (
+              <>
+                {squad.riding} leg{squad.riding === 1 ? '' : 's'} riding
+                {squad.hit > 0 && <span style={{ color: C.lime }}> · {squad.hit} hit</span>}
+                {squad.miss > 0 && <span style={{ color: C.red }}> · {squad.miss} miss</span>}
+              </>
+            )}
+          </span>
+          <span style={{ fontFamily: SF, fontSize: 14, color: C.lime, letterSpacing: '0.4px', fontWeight: 500, flexShrink: 0, paddingLeft: 10 }}>STATS →</span>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12, alignItems: 'center', width: '100%' }}>
-          {stats.map(([label, value], index) => (
-            <StatCell key={`${label}-${index}`} label={label} value={value} />
-          ))}
-        </div>
+        {showStats && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12, alignItems: 'center', width: '100%' }}>
+            {stats.map(([label, value], index) => (
+              <StatCell key={`${label}-${index}`} label={label} value={value} />
+            ))}
+          </div>
+        )}
       </button>
     </>
   )

@@ -1,5 +1,6 @@
 'use client'
 
+import { useState, useEffect } from 'react'
 import { C, SF } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
 import type { Match } from '@/types'
@@ -34,6 +35,48 @@ interface ParsedStatPair {
 const TEAM_BAR_LEFT = '#38d35f'
 const TEAM_BAR_RIGHT = '#818bff'
 
+interface StatDef { id: string; label: string; keys: string[] }
+
+// Full catalog of stats the providers (espnSoccer + sportradar) can supply.
+// Users pick which to show; selection persists per-device in localStorage.
+const SOCCER_STAT_CATALOG: StatDef[] = [
+  { id: 'possession', label: 'Possession', keys: ['poss', 'possession', 'possessionpct'] },
+  { id: 'shots', label: 'Total shots', keys: ['totalshots', 'shots'] },
+  { id: 'sot', label: 'Shots on target', keys: ['sot', 'shotsontarget'] },
+  { id: 'xg', label: 'Expected goals (xG)', keys: ['expectedgoalsxg', 'xg', 'expectedgoals'] },
+  { id: 'bigchances', label: 'Big chances', keys: ['bigchances'] },
+  { id: 'saves', label: 'Goalkeeper saves', keys: ['goalkeepersaves', 'saves'] },
+  { id: 'corners', label: 'Corner kicks', keys: ['cornerkicks', 'corners'] },
+  { id: 'fouls', label: 'Fouls', keys: ['fouls'] },
+  { id: 'offsides', label: 'Offsides', keys: ['offsides'] },
+  { id: 'passes', label: 'Passes', keys: ['passes'] },
+  { id: 'tackles', label: 'Tackles', keys: ['tackles'] },
+  { id: 'freekicks', label: 'Free kicks', keys: ['freekicks'] },
+  { id: 'yellowcards', label: 'Yellow cards', keys: ['yellowcards'] },
+  { id: 'redcards', label: 'Red cards', keys: ['redcards'] },
+]
+const SOCCER_DEFAULT_IDS = ['possession', 'shots', 'sot', 'corners', 'fouls', 'yellowcards']
+
+const BASKETBALL_STAT_CATALOG: StatDef[] = [
+  { id: 'fieldgoals', label: 'Field goals', keys: ['fgm', 'fieldgoalsmade'] },
+  { id: 'fgpct', label: 'FG%', keys: ['fg', 'fgpct', 'fieldgoalpct'] },
+  { id: 'threes', label: '3-Pointers', keys: ['3pm', '3pmade', 'threepointers', 'threepointfieldgoalsmade'] },
+  { id: 'rebounds', label: 'Rebounds', keys: ['reb', 'rebounds', 'totalrebounds'] },
+  { id: 'assists', label: 'Assists', keys: ['ast', 'assists'] },
+  { id: 'turnovers', label: 'Turnovers', keys: ['to', 'turnovers'] },
+  { id: 'blocks', label: 'Blocks', keys: ['blk', 'blocks'] },
+  { id: 'steals', label: 'Steals', keys: ['stl', 'steals'] },
+]
+const BASKETBALL_DEFAULT_IDS = BASKETBALL_STAT_CATALOG.map(s => s.id)
+
+interface CustomizeControls {
+  catalog: StatDef[]
+  activeIds: string[]
+  editing: boolean
+  onToggleEdit: () => void
+  onToggle: (id: string) => void
+}
+
 function normalizeStatKey(label: string): string {
   return label.toLowerCase().replace(/[^a-z0-9]/g, '')
 }
@@ -67,9 +110,10 @@ interface StatsBodyProps {
   match: Match
   statRows: { label: string; value: string }[]
   hideScoreHeader?: boolean
+  customize?: CustomizeControls
 }
 
-function StatsBody({ match, statRows, hideScoreHeader }: StatsBodyProps) {
+function StatsBody({ match, statRows, hideScoreHeader, customize }: StatsBodyProps) {
   return (
     <>
       {!hideScoreHeader && (
@@ -105,12 +149,39 @@ function StatsBody({ match, statRows, hideScoreHeader }: StatsBodyProps) {
         </div>
       )}
       <div style={{ marginTop: hideScoreHeader ? 0 : 18 }}>
-        <Label style={{ display: 'block', marginBottom: 8 }}>{match.sport === 'basketball' ? 'Game Stats' : 'Match Stats'}</Label>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+          <Label>{match.sport === 'basketball' ? 'Game Stats' : 'Match Stats'}</Label>
+          {customize && (
+            <button
+              type="button"
+              onClick={customize.onToggleEdit}
+              style={{ background: customize.editing ? C.lime : 'transparent', border: `1px solid ${customize.editing ? C.lime : C.border}`, borderRadius: 4, padding: '5px 10px', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 10, letterSpacing: '0.6px', textTransform: 'uppercase', color: customize.editing ? C.limeDark : C.mutedAlt }}
+            >
+              {customize.editing ? 'Done' : 'Customise'}
+            </button>
+          )}
+        </div>
+        {customize && customize.editing && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12, padding: 12, background: C.card, border: `1px solid ${C.border}`, borderRadius: 6 }}>
+            {customize.catalog.map(stat => {
+              const on = customize.activeIds.includes(stat.id)
+              return (
+                <button
+                  key={stat.id}
+                  type="button"
+                  onClick={() => customize.onToggle(stat.id)}
+                  aria-pressed={on}
+                  style={{ background: on ? C.lime : 'transparent', border: `1px solid ${on ? C.lime : C.border}`, borderRadius: 4, padding: '6px 11px', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 11, letterSpacing: '0.3px', color: on ? C.limeDark : C.mutedAlt, transition: 'background 150ms cubic-bezier(0,0,0.3,1), color 150ms cubic-bezier(0,0,0.3,1)' }}
+                >
+                  {stat.label}
+                </button>
+              )
+            })}
+          </div>
+        )}
         {statRows.length === 0 ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {[1, 2, 3, 4].map(i => (
-              <div key={i} style={{ height: 60, borderRadius: 4, background: C.surface2, border: `1px solid ${C.borderAccent}`, opacity: 1 - i * 0.15, animation: 'shimmer 1.4s ease-in-out infinite' }} />
-            ))}
+          <div style={{ padding: '24px 12px', textAlign: 'center', background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4 }}>
+            <span style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>No stats selected — tap Customise to add some.</span>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -145,44 +216,51 @@ function StatsBody({ match, statRows, hideScoreHeader }: StatsBodyProps) {
 }
 
 export default function MatchStatsSheet({ match, open, onClose, inline, inlineScoreHeader }: MatchStatsSheetProps) {
+  const isBasketball = match.sport === 'basketball'
+  const catalog = isBasketball ? BASKETBALL_STAT_CATALOG : SOCCER_STAT_CATALOG
+  const defaultIds = isBasketball ? BASKETBALL_DEFAULT_IDS : SOCCER_DEFAULT_IDS
+  const storageKey = `banker:statprefs:${isBasketball ? 'basketball' : 'soccer'}`
+  const [selectedIds, setSelectedIds] = useState<string[] | null>(null)
+  const [editing, setEditing] = useState(false)
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(storageKey)
+      if (raw) {
+        const arr = JSON.parse(raw)
+        if (Array.isArray(arr)) setSelectedIds(arr.filter((x): x is string => typeof x === 'string'))
+      }
+    } catch { /* ignore corrupt prefs */ }
+  }, [storageKey])
+
+  // null = not customised yet → fall back to the sensible default set.
+  const activeIds = selectedIds ?? defaultIds
+  const toggleStat = (id: string) => {
+    const next = activeIds.includes(id) ? activeIds.filter(x => x !== id) : [...activeIds, id]
+    setSelectedIds(next)
+    try { localStorage.setItem(storageKey, JSON.stringify(next)) } catch { /* ignore */ }
+  }
+
   if (!open && !inline) return null
+
   const statsMap = new Map(
     match.stats.map(([label, value]) => [normalizeStatKey(label), value])
   )
-  const statRowDefs = match.sport === 'basketball'
-    ? [
-        { label: 'Field goals', keys: ['fgm', 'fieldgoalsmade'] },
-        { label: 'FG%', keys: ['fg', 'fgpct', 'fieldgoalpct'] },
-        { label: '3-Pointers', keys: ['3pm', '3pmade', 'threepointers', 'threepointfieldgoalsmade'] },
-        { label: 'Rebounds', keys: ['reb', 'rebounds', 'totalrebounds'] },
-        { label: 'Assists', keys: ['ast', 'assists'] },
-        { label: 'Turnovers', keys: ['to', 'turnovers'] },
-        { label: 'Blocks', keys: ['blk', 'blocks'] },
-        { label: 'Steals', keys: ['stl', 'steals'] },
-      ]
-    : [
-        { label: 'Total shots', keys: ['totalshots', 'shots'] },
-        { label: 'Goalkeeper saves', keys: ['goalkeepersaves', 'saves'] },
-        { label: 'Corner kicks', keys: ['cornerkicks', 'corners'] },
-        { label: 'Fouls', keys: ['fouls'] },
-        { label: 'Passes', keys: ['passes'] },
-        { label: 'Tackles', keys: ['tackles'] },
-        { label: 'Free kicks', keys: ['freekicks'] },
-        { label: 'Yellow cards', keys: ['yellowcards'] },
-        { label: 'Red cards', keys: ['redcards'] },
-      ]
-
   const isUpcoming = match.time === 0
-  const statRows = statRowDefs
-    .map((row) => {
-      const value = isUpcoming ? '0 - 0' : (row.keys.map((key) => statsMap.get(key)).find(Boolean) ?? '0 - 0')
-      return { label: row.label, value }
+  // Catalog order is preserved; only the user's selected stats are shown.
+  const statRows = catalog
+    .filter(stat => activeIds.includes(stat.id))
+    .map((stat) => {
+      const value = isUpcoming ? '0 - 0' : (stat.keys.map((key) => statsMap.get(key)).find(Boolean) ?? '0 - 0')
+      return { label: stat.label, value }
     })
+
+  const customize: CustomizeControls = { catalog, activeIds, editing, onToggleEdit: () => setEditing(e => !e), onToggle: toggleStat }
 
   if (inline) {
     return (
       <div style={{ padding: '0 24px 24px' }}>
-        <StatsBody match={match} statRows={statRows} hideScoreHeader={!inlineScoreHeader} />
+        <StatsBody match={match} statRows={statRows} hideScoreHeader={!inlineScoreHeader} customize={customize} />
       </div>
     )
   }
@@ -286,7 +364,7 @@ export default function MatchStatsSheet({ match, open, onClose, inline, inlineSc
           </div>
 
         <div style={{ margin: '0 24px 24px' }}>
-          <StatsBody match={match} statRows={statRows} />
+          <StatsBody match={match} statRows={statRows} customize={customize} />
         </div>
         </div>
       </div>

@@ -74,6 +74,48 @@ test('single-game room: unstamped legacy legs still resolve against the sole gam
   assert.equal(resolved[0].status, 'hit')
 })
 
+test('at full-time an unresolved leg fails (miss) so the parlay busts', () => {
+  // A player who did NOT hit the line in a finished game, plus a leg on an
+  // unrecognised/custom market. Both should be 'miss' at full-time, never left
+  // 'pending' — otherwise the parlay would never bust.
+  const fixture = 'fixture-final'
+  const missedProp = playerLeg(fixture, 'Marcus Rashford') // scored 0, game final
+  const customLeg: Leg = {
+    text: 'Player to be carded — Casemiro',
+    odds: '+200',
+    status: 'pending',
+    fixtureId: fixture,
+    action: 'some_unrecognised_market',
+  }
+
+  const finalGameNoGoals: GameLive = {
+    isFinal: true,
+    match: { homeScore: 0, awayScore: 0, stats: [] },
+    players: [{ name: 'Marcus Rashford', goals: 0 } as unknown as GameLive['players'][number]],
+  }
+
+  const gamesByFixture = new Map<string, GameLive>([[fixture, finalGameNoGoals]])
+  const { legs: resolved } = resolveTrackedLegs([missedProp, customLeg], gamesByFixture, fixture)
+
+  assert.equal(resolved[0].status, 'miss', 'missed player prop fails at full-time')
+  assert.equal(resolved[1].status, 'miss', 'unresolved custom leg fails at full-time')
+})
+
+test('a not-yet-final game leaves an unresolved leg pending (no premature bust)', () => {
+  // Same custom leg, but the game is still live — it must stay pending.
+  const fixture = 'fixture-live2'
+  const customLeg: Leg = {
+    text: 'Player to be carded — Casemiro',
+    odds: '+200',
+    status: 'pending',
+    fixtureId: fixture,
+    action: 'some_unrecognised_market',
+  }
+  const liveGame: GameLive = { isFinal: false, match: { homeScore: 0, awayScore: 0, stats: [] }, players: [] }
+  const { legs: resolved } = resolveTrackedLegs([customLeg], new Map([[fixture, liveGame]]), fixture)
+  assert.equal(resolved[0].status, 'pending', 'live game must not bust an unresolved leg')
+})
+
 test('a stamped leg whose game is absent is left untouched even with one game live', () => {
   // Regression: previously the lone live game would resolve EVERY leg via the
   // single-game fallback, ticking off legs that belong to an un-started game.

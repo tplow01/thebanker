@@ -508,6 +508,7 @@ export function getMatchStats(summary: SportradarSummary): [string, string][] {
       pickTeamStat(awayAny, ['tackles', 'tackles_won'])
     )],
     ['Free kicks', pair(home.free_kicks as number | undefined, away.free_kicks as number | undefined)],
+    ['Offsides', pair(home.offsides as number | undefined, away.offsides as number | undefined)],
     ['Yellow cards', pair(
       home.yellow_cards as number | undefined,
       away.yellow_cards as number | undefined,

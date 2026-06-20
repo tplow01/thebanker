@@ -6,7 +6,7 @@ import Label from '@/components/ui/Label'
 import LiveGameCard from '@/components/ui/LiveGameCard'
 import MatchStatsSheet from '@/components/ui/MatchStatsSheet'
 import GroupChat from '@/components/chat/GroupChat'
-import { calcMultiplier, calcStatus, formatMult, roomGames, hasPendingLegs } from '@/lib/helpers'
+import { calcMultiplier, calcStatus, formatMult, roomGames, hasPendingLegs, getGameStatus } from '@/lib/helpers'
 import { memberColor } from '@/lib/tokens'
 import { findPlayerMatchStats } from '@/lib/thestatsapi'
 import type { PlayerMatchStats } from '@/lib/thestatsapi'
@@ -445,6 +445,10 @@ export default function RoomHome({
   const [focusedGameIndex, setFocusedGameIndex] = useState(0)
   const focusedGame = games[focusedGameIndex] ?? match
   const railRef = useRef<HTMLDivElement>(null)
+  // Guards the rail's scroll handler while scrollToGame animates, so tapping a
+  // dot/card jumps straight to that game rather than flickering through the rest.
+  const programmaticScrollRef = useRef(false)
+  const scrollSettleTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [activeTab, setActiveTab] = useState<ActiveTab>('slips')
   const handleSetActiveTab = (tab: ActiveTab) => {
     if (tab === 'chat') onOpenChat()
@@ -497,6 +501,24 @@ export default function RoomHome({
   const squadPot = slips.reduce((s, slip) => s + slip.wager, 0)
   const activeRunners = slips.filter(s => calcStatus(s.legs) !== 'busted').length
 
+  // Squad context per game: how many of the room's legs ride on this match and
+  // how they're doing. Drives the card's bottom band. Matched by fixtureId.
+  const gameSquad = (g: Match): { riding: number; hit: number; miss: number } => {
+    const fx = g.fixtureId
+    let riding = 0, hit = 0, miss = 0
+    if (!fx) return { riding, hit, miss }
+    for (const s of slips) {
+      for (const leg of s.legs) {
+        if (leg.fixtureId != null && String(leg.fixtureId) === String(fx)) {
+          riding++
+          if (leg.status === 'hit') hit++
+          else if (leg.status === 'miss') miss++
+        }
+      }
+    }
+    return { riding, hit, miss }
+  }
+
   const handleTouchStart = (e: React.TouchEvent) => { touchStartX.current = e.touches[0].clientX }
   const handleTouchEnd = (e: React.TouchEvent) => {
     const delta = touchStartX.current - e.changedTouches[0].clientX
@@ -518,19 +540,28 @@ export default function RoomHome({
     const rail = railRef.current
     if (!rail) return
     const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    // Lock scroll tracking so the selected game applies at once instead of the
+    // stats flickering through every game the smooth-scroll passes over. The
+    // rail, dots and stats all settle on `i` together.
+    programmaticScrollRef.current = true
+    if (scrollSettleTimer.current) clearTimeout(scrollSettleTimer.current)
     rail.scrollTo({ left: i * railStride(rail), behavior: reduce ? 'auto' : 'smooth' })
+    scrollSettleTimer.current = setTimeout(() => { programmaticScrollRef.current = false }, reduce ? 0 : 450)
   }
 
   const handleRailScroll = () => {
+    // Ignore the programmatic scroll from scrollToGame; only user swipes drive focus.
+    if (programmaticScrollRef.current) return
     const rail = railRef.current
     if (!rail || rail.clientWidth === 0) return
     const i = Math.round(rail.scrollLeft / railStride(rail))
     if (i !== focusedGameIndex) setFocusedGameIndex(i)
   }
 
-  const openGameStats = (i: number) => {
-    setFocusedGameIndex(i)
+  // Tapping a score card takes you into the STATS tab for that game (no overlay).
+  const showGameStats = (i: number) => {
     setStatsView('game')
+    scrollToGame(i)
     handleSetActiveTab('stats')
   }
 
@@ -569,28 +600,48 @@ export default function RoomHome({
       {/* Score card + squad pot + tabs — all sticky together as one block */}
       <div style={{ position: 'sticky', top: 72, zIndex: 50, background: C.bg }}>
         {!isMultiGame ? (
-          <LiveGameCard match={focusedGame} onOpenStats={() => openGameStats(0)} />
+          <LiveGameCard match={focusedGame} showStats={false} squad={gameSquad(focusedGame)} onOpenStats={() => showGameStats(0)} />
         ) : (
           <>
-            <style>{`.game-rail::-webkit-scrollbar{display:none}`}</style>
+            <style>{`
+              .game-rail::-webkit-scrollbar{display:none}
+              /* Mobile: focused card fills the full content width (24px page gutter
+                 each side, lining up exactly like a single-game card); the gap then
+                 lets a slim sliver of the next card peek so it reads as scrollable.
+                 Desktop: fixed-width cards in a row. */
+              @media (min-width: 700px){ .game-rail-item{ flex: 0 0 340px !important; } }
+            `}</style>
             <div
               ref={railRef}
               className="game-rail"
               onScroll={handleRailScroll}
-              style={{ display: 'flex', gap: 12, overflowX: 'auto', scrollSnapType: 'x mandatory', WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none', scrollPaddingInline: 24 }}
+              style={{ display: 'flex', gap: 12, overflowX: 'auto', scrollSnapType: 'x mandatory', WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none', paddingLeft: 24, paddingRight: 24, scrollPaddingInline: 24 }}
             >
               {games.map((g, i) => (
-                <div key={i} style={{ flex: '0 0 calc(100% - 28px)', scrollSnapAlign: 'start' }}>
-                  <LiveGameCard match={g} onOpenStats={() => openGameStats(i)} />
+                <div key={i} className="game-rail-item" style={{ flex: '0 0 100%', scrollSnapAlign: 'start' }}>
+                  <LiveGameCard
+                    match={g}
+                    showStats={false}
+                    flush
+                    // Outline only on the STATS tab, where the rail is the game
+                    // switcher and the outline marks the game shown below.
+                    active={activeTab === 'stats' && i === focusedGameIndex}
+                    squad={gameSquad(g)}
+                    // Tap takes you to the STATS tab for this game (selects it +
+                    // scrolls the rail); on STATS it just reselects/centers it.
+                    onOpenStats={() => showGameStats(i)}
+                  />
                 </div>
               ))}
             </div>
-            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 3, paddingTop: 6 }}>
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 3, paddingTop: 3 }}>
               {games.map((g, i) => {
                 const active = i === focusedGameIndex
-                // Only the active game is lime; every other dot stays neutral.
+                // Active dot widens and takes its game's status colour; the rest stay neutral.
+                const status = getGameStatus(g)
+                const activeColor = status === 'final' ? C.mutedAlt : status === 'upcoming' ? '#8a8a8a' : C.lime
                 const dotStyle: React.CSSProperties = active
-                  ? { width: 18, height: 7, borderRadius: 4, background: C.lime }
+                  ? { width: 18, height: 7, borderRadius: 4, background: activeColor }
                   : { width: 7, height: 7, borderRadius: 4, background: C.borderAccent }
                 return (
                   <button
@@ -599,7 +650,7 @@ export default function RoomHome({
                     onClick={() => scrollToGame(i)}
                     aria-label={`View game ${i + 1} of ${games.length}: ${g.homeCode} versus ${g.awayCode}`}
                     aria-current={active}
-                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: 24, height: 24, border: 'none', padding: 0, background: 'transparent', cursor: 'pointer' }}
+                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: 20, height: 16, border: 'none', padding: 0, background: 'transparent', cursor: 'pointer' }}
                   >
                     <span style={{ ...dotStyle, transition: `width 220ms ${E.spring}, background 220ms ${E.spring}` }} />
                   </button>
@@ -699,16 +750,8 @@ export default function RoomHome({
           <div>
             {statsView === 'game' ? (
               <div style={{ margin: '12px 0 0' }}>
-                {isMultiGame && (
-                  <div style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: '0 24px 12px', scrollbarWidth: 'none' }}>
-                    {games.map((g, i) => (
-                      <button key={i} type="button" onClick={() => setFocusedGameIndex(i)} aria-current={i === focusedGameIndex}
-                        style={{ flexShrink: 0, background: i === focusedGameIndex ? C.lime : 'transparent', border: `1px solid ${i === focusedGameIndex ? C.lime : C.border}`, borderRadius: 4, padding: '6px 12px', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 11, letterSpacing: '0.6px', color: i === focusedGameIndex ? C.limeDark : C.mutedAlt, transition: `background 150ms ${E.pop}, color 150ms ${E.pop}` }}>
-                        {g.homeCode} v {g.awayCode}
-                      </button>
-                    ))}
-                  </div>
-                )}
+                {/* The sticky score rail above is the game switcher on this tab
+                    (swipe/tap to change which game's stats show below). */}
                 <MatchStatsSheet match={focusedGame} open inline onClose={() => handleSetActiveTab('slips')} />
               </div>
             ) : isMultiGame ? (
