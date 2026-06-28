@@ -37,12 +37,20 @@ export default function JoinCreate({ defaultName, initialCode, onJoin, onCreate 
         minHeight: '100vh',
         background: C.bg,
         display: 'flex',
-        alignItems: 'center',
         justifyContent: 'center',
-        padding: '0 24px',
+        padding: 'max(40px, env(safe-area-inset-top)) 24px calc(32px + env(safe-area-inset-bottom))',
       }}
     >
-      <div style={{ width: '100%', maxWidth: 448, display: 'flex', flexDirection: 'column', gap: 24 }}>
+      <div style={{ width: '100%', maxWidth: 448, display: 'flex', flexDirection: 'column', gap: 22 }}>
+        {/* Brand zone — top-anchored so the screen reads as a front door, not a floating form.
+            Logo drops in above the tagline later; reserved slot keeps spacing stable. */}
+        <div style={{ marginBottom: 6 }}>
+          {/* BRAND_MARK_SLOT — logo goes here */}
+          <p style={{ fontFamily: SF, fontSize: 16, lineHeight: 1.45, color: C.mutedAlt, margin: 0, maxWidth: 300 }}>
+            Drop your slip. Watch it live with the squad. Settle up when the whistle blows.
+          </p>
+        </div>
+
         {/* Name field */}
         <div>
           <Label style={{ display: 'block', marginBottom: 8 }}>YOUR NAME</Label>
@@ -95,7 +103,7 @@ export default function JoinCreate({ defaultName, initialCode, onJoin, onCreate 
               JOIN ROOM
             </h1>
             <p style={{ fontFamily: SF, fontSize: 14, color: C.muted, margin: '4px 0 0' }}>
-              Got a code? Drop it in and jump in.
+              Got a code from your host? Drop it in.
             </p>
           </div>
 
@@ -193,6 +201,9 @@ export default function JoinCreate({ defaultName, initialCode, onJoin, onCreate 
         >
           BEGIN NEW SESSION →
         </button>
+        <p style={{ fontFamily: SF, fontSize: 12, color: C.muted, textAlign: 'center', margin: 0 }}>
+          Start a room and invite your mates with a code.
+        </p>
       </div>
     </div>
   )

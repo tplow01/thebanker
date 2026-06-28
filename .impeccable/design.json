@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-06-27T00:00:00.000Z",
+  "title": "Design System: theBanker",
+  "extensions": {
+    "colorMeta": {
+      "lime": { "role": "primary", "displayName": "Signal Lime", "canonical": "#c3f400", "tonalRamp": ["#1c2400", "#384800", "#556d00", "#7a9b00", "#9cc400", "#c3f400", "#d6f94d", "#ecfdab"] },
+      "bg": { "role": "neutral", "displayName": "Terminal Black", "canonical": "#131313", "tonalRamp": ["#0e0e0e", "#131313", "#1a1a1a", "#1e1e1e", "#2a2a2a", "#3a3a3a", "#4a4a4a", "#5a5a5a"] },
+      "red": { "role": "semantic", "displayName": "Miss Red", "canonical": "#ffb4ab", "tonalRamp": ["#2a1515", "#3a1d1d", "#5a2a2a", "#8a3a3a", "#c25a5a", "#ff8c8c", "#ffb4ab", "#ffd4ce"] }
+    },
+    "typographyMeta": {
+      "data-hero": { "displayName": "Data Hero", "purpose": "The one number that is the screen — session code, settled payout. Max one per view." },
+      "heading": { "displayName": "Heading", "purpose": "Team codes, multipliers, score lines. The ranked numbers that matter most." },
+      "title": { "displayName": "Title", "purpose": "Player names, room name, member-list names, section titles. Mid-tier row labels." },
+      "body": { "displayName": "Body", "purpose": "Leg text, member names, inputs. 700 for names, 400 for prose. 16px iOS-safe floor." },
+      "caption": { "displayName": "Caption", "purpose": "Secondary lines, odds, helper text." },
+      "label": { "displayName": "Label", "purpose": "The single uppercase eyebrow: section labels, button text, status chips, stat headings." }
+    },
+    "shadows": [
+      { "name": "focus-ring", "value": "0 0 0 2px rgba(195,244,0,0.4)", "purpose": "Keyboard focus only. Functional, not decorative." },
+      { "name": "self-glow", "value": "0 0 15px rgba(195,244,0,0.15)", "purpose": "Marks 'this is your slip' in the leaderboard. The only ambient glow permitted." }
+    ],
+    "motion": [
+      { "name": "ease-pop", "value": "cubic-bezier(0, 0, 0.3, 1)", "purpose": "Default state transitions (button/tab background + color), ~150ms." },
+      { "name": "ease-spring", "value": "cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Carousel dot/width changes, ~220ms. Settled, no overshoot." }
+    ],
+    "breakpoints": [
+      { "name": "mobile", "value": "430px" },
+      { "name": "desktop", "value": "700px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one primary action per screen. Solid lime.",
+      "html": "<button class=\"ds-btn-primary\">START SESSION →</button>",
+      "css": ".ds-btn-primary { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 12px; letter-spacing: 0.8px; text-transform: uppercase; line-height: 1; background: #c3f400; color: #556d00; border: 1px solid #c3f400; border-radius: 4px; padding: 16px 24px; cursor: pointer; transition: background 150ms cubic-bezier(0,0,0.3,1), color 150ms cubic-bezier(0,0,0.3,1); } .ds-btn-primary:active { opacity: 0.78; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "The secondary action whenever a lime primary already exists in view.",
+      "html": "<button class=\"ds-btn-outline\">ENTER LOBBY →</button>",
+      "css": ".ds-btn-outline { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 12px; letter-spacing: 0.8px; text-transform: uppercase; line-height: 1; background: transparent; color: #ffffff; border: 1px solid #8e9379; border-radius: 4px; padding: 16px 24px; cursor: pointer; transition: border-color 150ms cubic-bezier(0,0,0.3,1); } .ds-btn-outline:hover { border-color: #c3f400; } .ds-btn-outline:active { opacity: 0.78; }"
+    },
+    {
+      "name": "Tab Control",
+      "kind": "nav",
+      "refersTo": "navigation",
+      "description": "Segmented control; active segment is the lime live-state signal.",
+      "html": "<div class=\"ds-tabs\"><button class=\"ds-tab ds-tab-on\">SLIPS</button><button class=\"ds-tab\">STATS</button><button class=\"ds-tab\">CHAT</button></div>",
+      "css": ".ds-tabs { display: flex; gap: 3px; padding: 3px; background: #2a2a2a; border: 1px solid #444933; border-radius: 4px; } .ds-tab { flex: 1; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 11px; letter-spacing: 0.8px; text-transform: uppercase; padding: 8px 0; background: transparent; color: #d4c9ac; border: none; border-radius: 4px; cursor: pointer; transition: background 150ms, color 150ms; } .ds-tab-on { background: #c3f400; color: #556d00; }"
+    },
+    {
+      "name": "Slip Card",
+      "kind": "card",
+      "refersTo": "card-base",
+      "description": "A runner's open position. Flat tonal layering; lime glow only when it is yours.",
+      "html": "<div class=\"ds-slip\"><div class=\"ds-slip-head\"><span class=\"ds-slip-name\">J. Smith</span><span class=\"ds-chip-leader\">LEADER</span><span class=\"ds-slip-mult\">x12.4</span></div><div class=\"ds-slip-well\">Arsenal to win · Saka 2+ shots · Over 2.5</div></div>",
+      "css": ".ds-slip { position: relative; background: #2a2a2a; border: 1px solid #444933; border-radius: 4px; padding: 14px; } .ds-slip-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; } .ds-slip-name { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 24px; color: #ffffff; flex: 1; } .ds-chip-leader { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 12px; letter-spacing: 0.8px; color: #263500; background: #c3f400; border-radius: 2px; padding: 2px 5px; } .ds-slip-mult { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 24px; color: #c3f400; } .ds-slip-well { background: #0e0e0e; border: 1px solid #444933; border-radius: 4px; padding: 9px; font-family: 'Space Grotesk', sans-serif; font-size: 16px; color: #e5e2e1; }"
+    },
+    {
+      "name": "Code Input",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "The one Data-Hero-scale field — the session code as the screen's instrument.",
+      "html": "<div class=\"ds-code-well\"><input class=\"ds-code\" value=\"123456\" /></div>",
+      "css": ".ds-code-well { background: #0e0e0e; border: 1px solid #2a2a2a; border-radius: 4px; padding: 12px 14px; } .ds-code { width: 100%; background: transparent; border: none; outline: none; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 32px; color: #c3f400; letter-spacing: 9.6px; text-align: center; } .ds-code:focus-visible { outline: 2px solid rgba(195,244,0,0.4); outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Live Terminal",
+    "overview": "theBanker is a financial terminal for bets — a trading desk for a squad watching one match together. The dark surface is the desk; betslips are open positions; the live match is the market moving. Numbers are the instrument the whole interface exists to surface, and lime is the only signal that fires. Bauhaus discipline (form follows function) executed as a fintech product: geometric, systematic, silent until something matters. Flat by doctrine — depth from tonal layering, never shadow.",
+    "keyCharacteristics": [
+      "Dark tonal layering, zero shadows — depth from surface steps.",
+      "One accent (lime), ≤10% of any screen. Its rarity is its meaning.",
+      "One geometric sans, five type roles, strict scale {32,24,16,14,12}.",
+      "Tabular, numbers-first density. Data is the hero; UI is the stage.",
+      "4px geometry, 4/8px spacing grid — consistency reads as trust."
+    ],
+    "rules": [
+      { "name": "The One Signal Rule", "body": "Lime appears on ≤10% of any screen and carries exactly one primary job per view. A second important-but-not-primary lime element drops to outline or neutral. When everything is lime, nothing is.", "section": "colors" },
+      { "name": "The Color-Never-Alone Rule", "body": "Lime (hit) and red (miss) are always paired with an icon or text label. Color is never the sole state indicator.", "section": "colors" },
+      { "name": "The Type Scale Rule", "body": "Font sizes come only from {32, 24, 18, 16, 14, 12}. The session-code input (44-48px) and its wide tracking are the one sanctioned exception. Any other size is drift.", "section": "typography" },
+      { "name": "The No-Shadow Rule", "body": "Surfaces never use box-shadow for elevation. Step the tonal ramp or add a hairline. Glow is permitted only to signal focus or 'this is you'.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do keep lime to one primary job per view; a second element drops to outline or neutral.",
+      "Do snap every font size to {32,24,18,16,14,12} and every label to 12/700/+0.8px.",
+      "Do build depth with the tonal ramp and 1px hairlines — never shadow.",
+      "Do use 4px radius and 4/8/12/16/24px spacing everywhere.",
+      "Do pair every lime/red state with an icon or text label.",
+      "Do lead the live room with the betslip leaderboard — no pot or stat block between the score card and the slips."
+    ],
+    "donts": [
+      "Don't reintroduce a filled squad-pot block, or let info panels and multiple buttons all wear lime at once (the Fork screen's two equal CTAs are the one exception).",
+      "Don't use off-scale type (17, 15, 13, 12.5) or ad-hoc caps sizes (9, 10, 11).",
+      "Don't add drop shadows, glassmorphism, or gradient text.",
+      "Don't drift toward the anti-references: no pastel social warmth, no Bet365 orange-on-dark density, no sterile fintech-dashboard emptiness.",
+      "Don't use border-left/border-right colored stripes as accents.",
+      "Don't introduce a second typeface."
+    ]
+  }
+}

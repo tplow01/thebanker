@@ -179,15 +179,15 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
               style={{
                 flex: 3,
                 padding: '13px 0',
-                background: C.lime,
-                border: 'none',
+                background: 'transparent',
+                border: `1px solid ${C.limeOutline}`,
                 borderRadius: 4,
                 cursor: 'pointer',
                 fontFamily: SF,
                 fontWeight: 700,
                 fontSize: 12,
                 letterSpacing: '0.96px',
-                color: C.limeDark,
+                color: C.white,
                 textTransform: 'uppercase',
               }}
             >
@@ -226,7 +226,7 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
         {/* Members */}
         <div style={{ paddingBottom: 8 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 16, color: C.white }}>
+            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white }}>
               LOBBY ({members.length}/12)
             </span>
             <Label style={{ color: canStart ? C.lime : C.mutedAlt }}>
@@ -241,21 +241,15 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
                 style={{
                   position: 'relative',
                   background: C.surface,
-                  border: `1px solid ${C.border}`,
+                  border: `1px solid ${m.is_host ? C.borderAccent : C.border}`,
                   borderRadius: 4,
                   height: 64,
                   display: 'flex',
                   alignItems: 'center',
-                  padding: '0 14px 0 20px',
+                  padding: '0 14px',
                   overflow: 'hidden',
                 }}
               >
-                <div style={{
-                  position: 'absolute',
-                  left: 0, top: 0, bottom: 0,
-                  width: 3,
-                  background: m.is_host ? C.lime : C.border,
-                }} />
                 <div style={{
                   width: 36,
                   height: 36,
@@ -271,7 +265,7 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
                     {m.name[0].toUpperCase()}
                   </span>
                 </div>
-                <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: C.white, flex: 1 }}>
+                <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 16, color: C.white, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {m.name}{m.user_id === myUserId ? ' (YOU)' : ''}
                 </span>
                 <div style={{
@@ -283,9 +277,9 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
                   <span style={{
                     fontFamily: SF,
                     fontWeight: 700,
-                    fontSize: 10,
+                    fontSize: 12,
                     color: m.is_host ? C.limeDark : C.mutedAlt,
-                    letterSpacing: '1px',
+                    letterSpacing: '0.8px',
                   }}>
                     {m.is_host ? 'HOST' : 'PLAYER'}
                   </span>
@@ -293,7 +287,10 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
               </div>
             ))}
 
-            {Array.from({ length: Math.max(0, 2 - members.length) }).map((_, i) => (
+            {/* Ghost seats fill the sparse lobby so it reads as "room for more,
+                invite them" rather than an empty gap. Capped at 4; fades out as the
+                room fills (1 member → 4 seats, 5+ → none). */}
+            {Array.from({ length: Math.min(4, Math.max(0, 5 - members.length)) }).map((_, i) => (
               <div
                 key={i}
                 style={{

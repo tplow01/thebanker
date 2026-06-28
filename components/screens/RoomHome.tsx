@@ -139,15 +139,16 @@ function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onTogg
         transition: 'opacity 300ms ease',
       }}
     >
-      <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, borderRadius: '4px 0 0 4px', background: isBusted ? C.red : entry.isMe ? C.lime : 'transparent' }} />
-
       {/* Header: name + dashes + multiplier */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, paddingLeft: 4 }}>
-        <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 17, color: isBusted ? C.mutedAlt : C.white, textDecoration: isBusted ? 'line-through' : 'none', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+        <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: isBusted ? C.mutedAlt : C.white, textDecoration: isBusted ? 'line-through' : 'none', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {entry.member.name}
         </span>
+        {entry.isMe && !isBusted && (
+          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.limeDarker, background: C.lime, borderRadius: 2, padding: '2px 5px', letterSpacing: '0.8px', flexShrink: 0 }}>YOU</span>
+        )}
         {entry.rank === 1 && !isBusted && (
-          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 9, color: C.limeDarker, background: C.lime, borderRadius: 2, padding: '2px 5px', letterSpacing: '0.8px', flexShrink: 0 }}>LEADER</span>
+          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.limeDarker, background: C.lime, borderRadius: 2, padding: '2px 5px', letterSpacing: '0.8px', flexShrink: 0 }}>LEADER</span>
         )}
         {(() => {
           const legs = entry.slip.legs
@@ -165,7 +166,7 @@ function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onTogg
             </div>
           )
         })()}
-        <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 17, color: isBusted ? C.mutedAlt : entry.isMe ? C.lime : C.white, flexShrink: 0, minWidth: 44, textAlign: 'right' }}>
+        <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: isBusted ? C.mutedAlt : entry.isMe ? C.lime : C.white, flexShrink: 0, minWidth: 52, textAlign: 'right', letterSpacing: '-0.4px' }}>
           {isBusted ? 'Bust' : formatMult(entry.mult)}
         </span>
       </div>
@@ -322,7 +323,7 @@ function PlayerStatsView({ slips, members, players, sport, rosterPlayers, fixtur
     return (
       <div style={{ padding: '32px 24px', textAlign: 'center' }}>
         <div style={{ fontFamily: SF, fontSize: 28, marginBottom: 8 }}>📊</div>
-        <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 15, color: C.white, marginBottom: 4 }}>No player props yet</div>
+        <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white, marginBottom: 4 }}>No player props yet</div>
         <div style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>Player tracking shows here when squad submits prop bets.</div>
       </div>
     )
@@ -364,7 +365,7 @@ function PlayerStatsView({ slips, members, players, sport, rosterPlayers, fixtur
 
             {/* Header: player name left, member chips right */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, paddingLeft: 4 }}>
-              <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 17, color: C.white, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {displayName}
               </span>
               <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
@@ -420,7 +421,7 @@ function GameSectionHeading({ match }: { match: Match }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '0 24px 10px', paddingTop: 4 }}>
       <div style={{ width: 7, height: 7, borderRadius: '50%', background: stateColor, flexShrink: 0 }} />
-      <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 13, color: C.white, letterSpacing: '0.4px' }}>
+      <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: C.white, letterSpacing: '0.4px' }}>
         {match.homeCode} v {match.awayCode}
       </span>
       <Label style={{ color: C.mutedAlt }}>{match.competition}</Label>
@@ -498,7 +499,6 @@ export default function RoomHome({
   const mySlipEntry = leaderboard.find(e => e.isMe) ?? null
   const winnerEntry = leaderboard.find(e => e.rank === 1) ?? null
   const livePending = hasPendingLegs(slips)
-  const squadPot = slips.reduce((s, slip) => s + slip.wager, 0)
   const activeRunners = slips.filter(s => calcStatus(s.legs) !== 'busted').length
 
   // Squad context per game: how many of the room's legs ride on this match and
@@ -583,6 +583,11 @@ export default function RoomHome({
           {room.name}
         </span>
         <div style={{ flex: 1 }} />
+        {leaderboard.length > 0 && (
+          <span style={{ flexShrink: 0, fontFamily: SF, fontSize: 12, fontWeight: 700, letterSpacing: '0.8px', textTransform: 'uppercase', color: C.mutedAlt, whiteSpace: 'nowrap' }}>
+            <span style={{ color: C.white }}>{activeRunners}</span>/{members.length} live
+          </span>
+        )}
         <button type="button" onClick={handleShare}
           style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6, background: C.surface2, border: `1px solid ${C.border}`, borderRadius: 4, padding: '10px 12px', cursor: 'pointer', whiteSpace: 'nowrap' }}>
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
@@ -659,19 +664,8 @@ export default function RoomHome({
             </div>
           </>
         )}
-        <div style={{ margin: '8px 24px 0', background: C.lime, borderRadius: 4, padding: 16, display: 'flex', justifyContent: 'space-between' }}>
-          <div>
-            <Label style={{ color: C.limeDark, display: 'block', marginBottom: 4 }}>SQUAD POT</Label>
-            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.limeDark }}>${squadPot.toFixed(2)}</span>
-          </div>
-          <div style={{ textAlign: 'right' }}>
-            <Label style={{ color: C.limeDark, display: 'block', marginBottom: 4 }}>ACTIVE RUNNERS</Label>
-            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: C.limeDark }}>{activeRunners} / {members.length}</span>
-          </div>
-        </div>
-
         {/* Tab bar */}
-        <div style={{ borderBottom: `1px solid ${C.border}`, padding: '8px 24px' }}>
+        <div style={{ borderBottom: `1px solid ${C.border}`, padding: '12px 24px 8px' }}>
           <div style={{ display: 'flex', width: '100%', background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: 3, gap: 3 }}>
             {TABS.map(tab => {
               const isActive = activeTab === tab
@@ -682,7 +676,7 @@ export default function RoomHome({
                     flex: 1, padding: '8px 0',
                     background: isActive ? C.lime : 'transparent',
                     border: 'none', borderRadius: 4, cursor: 'pointer',
-                    fontFamily: SF, fontWeight: 700, fontSize: 11,
+                    fontFamily: SF, fontWeight: 700, fontSize: 12,
                     letterSpacing: '0.8px',
                     color: isActive ? C.limeDark : C.mutedAlt,
                     textTransform: 'uppercase',
