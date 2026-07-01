@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>theBanker — Slip / prediction display variations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#131313;--surface:#1e1e1e;--surface2:#2a2a2a;--card:#0e0e0e;
+    --border:#2a2a2a;--borderAccent:#444933;
+    --lime:#c3f400;--limeDark:#556d00;--limeDarker:#263500;--limeOutline:#8e9379;
+    --white:#fff;--text:#e5e2e1;--muted:#c8c6c5;--mutedAlt:#d4c9ac;
+    --red:#ffb4ab;--redDark:#2a1515;--warning:#f4d17a;--warningDark:#2b220e;--successDark:#0f1a00;--sf:'Space Grotesk',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:#0a0a0a;font-family:var(--sf);color:var(--text);padding:32px 24px 80px;}
+  h1{font-size:22px;font-weight:700;color:var(--white);letter-spacing:-0.5px;max-width:1200px;margin:0 auto;}
+  .lead{max-width:1200px;margin:6px auto 30px;font-size:13px;color:var(--muted);line-height:1.5;}
+  .grid{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:22px;align-items:start;}
+  .col h2{font-size:12px;letter-spacing:0.96px;color:var(--lime);text-transform:uppercase;margin-bottom:4px;}
+  .col .desc{font-size:11.5px;color:var(--muted);line-height:1.45;margin-bottom:12px;min-height:48px;}
+  .frame{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:16px;}
+
+  .lbl{font-family:var(--sf);font-size:10px;letter-spacing:0.6px;text-transform:uppercase;color:var(--mutedAlt);}
+  /* card base */
+  .card{background:var(--surface2);border:1px solid var(--borderAccent);border-radius:4px;padding:14px;}
+  .hd{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+  .nm{font-weight:700;font-size:18px;color:var(--white);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .tag{font-weight:700;font-size:11px;border-radius:2px;padding:2px 5px;letter-spacing:0.8px;}
+  .tag.you{color:var(--limeDarker);background:var(--lime);}
+  .tag.paper{color:var(--mutedAlt);background:var(--card);border:1px solid var(--borderAccent);}
+  .dashes{display:flex;gap:3px;flex-shrink:0;}
+  .dash{width:20px;height:7px;border-radius:2px;}
+  .dash.hit{background:var(--lime);}.dash.miss{background:var(--red);}.dash.pend{background:var(--card);border:1px solid var(--borderAccent);}
+  .mult{font-weight:700;font-size:24px;letter-spacing:-0.4px;flex-shrink:0;min-width:52px;text-align:right;}
+  .legs{background:var(--card);border:1px solid var(--borderAccent);padding:9px;display:flex;flex-direction:column;gap:8px;}
+  .leg{display:flex;align-items:flex-start;gap:8px;}
+  .ic{font-size:12px;width:14px;flex-shrink:0;padding-top:2px;}
+  .ic.hit{color:var(--lime);}.ic.miss{color:var(--red);}.ic.pend{color:var(--mutedAlt);}
+  .lt{flex:1;min-width:0;}
+  .ltxt{font-size:14px;}
+  .ltxt.hit{color:var(--white);}.ltxt.miss{color:var(--red);}.ltxt.pend{color:var(--mutedAlt);}
+  .meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:3px;}
+  .prog{margin-top:6px;}
+  .prow{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;}
+  .pbar{height:3px;background:var(--border);border-radius:2px;overflow:hidden;}
+  .pfill{height:100%;border-radius:2px;}
+  .note{font-size:11px;color:var(--muted);margin-top:10px;line-height:1.5;}
+  .note b{color:var(--mutedAlt);}
+  .rowlabel{max-width:1200px;margin:38px auto 14px;font-size:13px;font-weight:700;color:var(--white);letter-spacing:0.3px;border-top:1px solid var(--border);padding-top:22px;}
+</style>
+</head>
+<body>
+  <h1>Slip &amp; prediction cards — how the legs are shown</h1>
+  <p class="lead">Every variation keeps the legs visible (the regression to fix). What differs is <b>what leads</b> and <b>how the live state reads</b>. Same data in each: Callum, 3-leg parlay, 1 hit / 1 live player-prop / 1 pending, x6.2.</p>
+
+  <div class="rowlabel">A · Real-money slip card</div>
+  <div class="grid">
+    <!-- V1 baseline -->
+    <div class="col">
+      <h2>V1 · Current (baseline)</h2>
+      <div class="desc">Today's card, faithfully. Header dashes summarise; every leg always expanded with odds + type + a live bar on prop legs.</div>
+      <div class="frame">
+        <div class="card">
+          <div class="hd">
+            <span class="nm">Callum</span>
+            <span class="tag you">LEADER</span>
+            <div class="dashes"><span class="dash hit"></span><span class="dash pend"></span><span class="dash pend"></span></div>
+            <span class="mult" style="color:var(--white)">x6.2</span>
+          </div>
+          <div class="legs">
+            <div class="leg"><span class="ic hit">✓</span><div class="lt"><div class="ltxt hit">Arsenal win</div><div class="meta"><span class="lbl">+140</span><span class="lbl">team</span><span class="lbl">ARS</span></div></div></div>
+            <div class="leg"><span class="ic pend">○</span><div class="lt"><div class="ltxt pend">Haaland 2+ shots on target</div><div class="meta"><span class="lbl">+180</span><span class="lbl">player</span></div>
+              <div class="prog"><div class="prow"><span class="lbl">Over 2 shots on target</span><span class="lbl" style="color:var(--mutedAlt);font-weight:700">1 / 2</span></div><div class="pbar"><div class="pfill" style="width:50%;background:var(--mutedAlt)"></div></div></div>
+            </div></div>
+            <div class="leg"><span class="ic pend">○</span><div class="lt"><div class="ltxt pend">Over 9.5 corners</div><div class="meta"><span class="lbl">-110</span><span class="lbl">game</span></div></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="note"><b>Read:</b> familiar, complete. <b>Weak spot:</b> non-prop pending legs (corners, match result) show only a grey ○ — they feel dead, no live context.</div>
+    </div>
+
+    <!-- V2 live-forward -->
+    <div class="col">
+      <h2>V2 · Live-forward</h2>
+      <div class="desc">Every pending leg gets a live bar or live value — corners/goals pull the current score, not just props. Emphasis on "what's happening now."</div>
+      <div class="frame">
+        <div class="card">
+          <div class="hd">
+            <span class="nm">Callum</span>
+            <span class="tag you">LEADER</span>
+            <span class="mult" style="color:var(--white)">x6.2</span>
+          </div>
+          <div class="legs">
+            <div class="leg"><span class="ic hit">✓</span><div class="lt"><div class="ltxt hit">Arsenal win</div><div class="meta"><span class="lbl">+140</span><span class="lbl" style="color:var(--lime)">2–0 ✓ landed</span></div></div></div>
+            <div class="leg"><span class="ic pend">○</span><div class="lt"><div class="ltxt pend">Haaland 2+ shots on target</div>
+              <div class="prog"><div class="prow"><span class="lbl">shots on target</span><span class="lbl" style="color:var(--warning);font-weight:700">1 / 2 · needs 1</span></div><div class="pbar"><div class="pfill" style="width:50%;background:var(--warning)"></div></div></div>
+            </div></div>
+            <div class="leg"><span class="ic pend">○</span><div class="lt"><div class="ltxt pend">Over 9.5 corners</div>
+              <div class="prog"><div class="prow"><span class="lbl">corners</span><span class="lbl" style="color:var(--warning);font-weight:700">8 / 9.5 · needs 2</span></div><div class="pbar"><div class="pfill" style="width:84%;background:var(--warning)"></div></div></div>
+            </div></div>
+          </div>
+        </div>
+      </div>
+      <div class="note"><b>Read:</b> every leg feels alive; "needs 1 / needs 2" is the sweat. <b>Cost:</b> taller cards; needs live values wired for team/game markets, not just props.</div>
+    </div>
+
+    <!-- V3 payout hero -->
+    <div class="col">
+      <h2>V3 · Payout-hero + deciding leg</h2>
+      <div class="desc">Header leads with the money (potential return), legs tighten to one line each, and the deciding pending leg is spotlighted at the bottom.</div>
+      <div class="frame">
+        <div class="card">
+          <div class="hd" style="align-items:flex-start;">
+            <div style="flex:1;min-width:0">
+              <div class="nm" style="font-size:16px">Callum <span class="tag you" style="vertical-align:middle">LEADER</span></div>
+              <div class="lbl" style="margin-top:2px">$20 → <span style="color:var(--lime);font-weight:700">$124 if it lands</span></div>
+            </div>
+            <span class="mult" style="color:var(--lime)">x6.2</span>
+          </div>
+          <div class="legs" style="gap:5px">
+            <div class="leg"><span class="ic hit">✓</span><div class="lt"><div class="ltxt hit" style="font-size:13px">Arsenal win · +140</div></div></div>
+            <div class="leg"><span class="ic pend">○</span><div class="lt"><div class="ltxt pend" style="font-size:13px">Haaland 2+ SOT · +180</div></div></div>
+            <div class="leg"><span class="ic pend">○</span><div class="lt"><div class="ltxt pend" style="font-size:13px">Over 9.5 corners · -110</div></div></div>
+          </div>
+          <div style="margin-top:8px;background:var(--warningDark);border:1px solid var(--warning);border-radius:4px;padding:8px 10px;">
+            <span class="lbl" style="color:var(--warning)">Needs to hit</span>
+            <div style="font-size:13px;color:var(--white);margin-top:2px">2 more corners &amp; 1 more Haaland shot</div>
+          </div>
+        </div>
+      </div>
+      <div class="note"><b>Read:</b> money-first is punchy, the "needs to hit" box is the drama. <b>Cost:</b> legs lose their per-leg live bars; less at-a-glance detail per leg.</div>
+    </div>
+  </div>
+
+  <div class="rowlabel">B · Prediction (paper) card — must also show legs</div>
+  <div class="grid">
+    <!-- PV1 mirror -->
+    <div class="col">
+      <h2>PV1 · Mirror slip + PAPER</h2>
+      <div class="desc">Same card as a real slip so predictions feel first-class — just a PAPER tag and "could've won" framing instead of money.</div>
+      <div class="frame">
+        <div class="card">
+          <div class="hd">
+            <span class="nm">Jordan</span>
+            <span class="tag paper">PAPER</span>
+            <div class="dashes"><span class="dash hit"></span><span class="dash hit"></span><span class="dash pend"></span></div>
+            <span class="mult" style="color:var(--white)">x25.4</span>
+          </div>
+          <div class="legs">
+            <div class="leg"><span class="ic hit">✓</span><div class="lt"><div class="ltxt hit">Liverpool win</div><div class="meta"><span class="lbl">+280</span><span class="lbl">team</span></div></div></div>
+            <div class="leg"><span class="ic hit">✓</span><div class="lt"><div class="ltxt hit">Over 2.5 goals</div><div class="meta"><span class="lbl">-110</span><span class="lbl">game</span></div></div></div>
+            <div class="leg"><span class="ic pend">○</span><div class="lt"><div class="ltxt pend">Saka to score</div><div class="meta"><span class="lbl">+150</span><span class="lbl">player</span></div></div></div>
+          </div>
+          <div class="note" style="margin-top:9px">2 of 3 landed · <b style="color:var(--lime)">could've hit x25.4</b></div>
+        </div>
+      </div>
+      <div class="note"><b>Read:</b> non-bettors get equal billing; drives FOMO. <b>Risk:</b> can visually compete with real slips if not clearly separated.</div>
+    </div>
+
+    <!-- PV2 tinted -->
+    <div class="col">
+      <h2>PV2 · Tinted &amp; secondary</h2>
+      <div class="desc">Legs shown, but the whole card is visually quieter (dashed border, muted fill) so paper never outshouts real money.</div>
+      <div class="frame">
+        <div class="card" style="background:transparent;border:1px dashed var(--borderAccent);">
+          <div class="hd">
+            <span class="nm" style="font-size:16px;color:var(--mutedAlt)">Jordan</span>
+            <span class="tag paper">PAPER</span>
+            <span class="mult" style="color:var(--mutedAlt);font-size:20px">x25.4</span>
+          </div>
+          <div class="legs" style="background:transparent;border:1px dashed var(--border);gap:5px">
+            <div class="leg"><span class="ic hit">✓</span><div class="lt"><div class="ltxt" style="font-size:13px;color:var(--mutedAlt)">Liverpool win · +280</div></div></div>
+            <div class="leg"><span class="ic hit">✓</span><div class="lt"><div class="ltxt" style="font-size:13px;color:var(--mutedAlt)">Over 2.5 goals · -110</div></div></div>
+            <div class="leg"><span class="ic pend">○</span><div class="lt"><div class="ltxt" style="font-size:13px;color:var(--muted)">Saka to score · +150</div></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="note"><b>Read:</b> unmistakably secondary; hierarchy is safe. <b>Cost:</b> can feel like a lesser class — may dampen the participation hook.</div>
+    </div>
+
+    <!-- PV3 collapsible -->
+    <div class="col">
+      <h2>PV3 · Collapsed w/ peek</h2>
+      <div class="desc">Compact by default (name · mult · leg dashes) with legs one tap away — keeps a busy board scannable when many people predict.</div>
+      <div class="frame">
+        <div class="card" style="padding:12px">
+          <div class="hd" style="margin-bottom:0">
+            <span class="nm" style="font-size:16px">Jordan</span>
+            <span class="tag paper">PAPER</span>
+            <div class="dashes"><span class="dash hit"></span><span class="dash hit"></span><span class="dash pend"></span></div>
+            <span class="mult" style="color:var(--white);font-size:20px">x25.4</span>
+            <span style="color:var(--muted);font-size:14px;margin-left:2px">⌄</span>
+          </div>
+        </div>
+        <div class="card" style="padding:12px;margin-top:8px">
+          <div class="hd" style="margin-bottom:8px">
+            <span class="nm" style="font-size:16px">Sam</span>
+            <span class="tag paper">PAPER</span>
+            <div class="dashes"><span class="dash hit"></span><span class="dash miss"></span></div>
+            <span class="mult" style="color:var(--mutedAlt);font-size:20px">Bust</span>
+            <span style="color:var(--muted);font-size:14px;margin-left:2px">⌃</span>
+          </div>
+          <div class="legs" style="gap:5px">
+            <div class="leg"><span class="ic hit">✓</span><div class="lt"><div class="ltxt" style="font-size:13px;color:var(--mutedAlt)">Draw · +220</div></div></div>
+            <div class="leg"><span class="ic miss">✗</span><div class="lt"><div class="ltxt miss" style="font-size:13px">Under 2.5 goals · -110</div></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="note"><b>Read:</b> scales to many predictors without a wall of cards. <b>Cost:</b> legs hidden by default — one more tap, less ambient detail.</div>
+    </div>
+  </div>
+</body>
+</html>
+</content>

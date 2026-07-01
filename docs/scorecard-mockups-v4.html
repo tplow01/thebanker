@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>theBanker — Score Card B+C refined (5 games)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#131313; --surface:#1e1e1e; --surface2:#2a2a2a; --card:#0e0e0e;
+    --border:#2a2a2a; --borderAccent:#444933; --lime:#c3f400; --limeDark:#556d00;
+    --limeDarker:#263500; --white:#ffffff; --text:#e5e2e1; --muted:#c8c6c5;
+    --mutedAlt:#d4c9ac; --red:#ffb4ab;
+    --spring:cubic-bezier(0.22,1,0.36,1); --pop:cubic-bezier(0,0,0.3,1);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{margin:0; background:#0a0a0a; font-family:'Space Grotesk',sans-serif; color:var(--text); padding:40px 16px 120px;}
+  .page-head{max-width:820px; margin:0 auto 32px; text-align:center;}
+  .page-head h1{font-size:22px; font-weight:700; letter-spacing:-0.4px; margin:0 0 6px; color:#fff;}
+  .page-head p{font-size:13px; color:var(--muted); margin:0;}
+  .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(360px,1fr)); gap:28px; max-width:1500px; margin:0 auto; align-items:start;}
+  .col{display:flex; flex-direction:column; align-items:center;}
+  .meta{width:390px; max-width:100%; margin:0 0 10px; padding:0 6px;}
+  .meta .name{font-size:13px; font-weight:700; letter-spacing:0.4px; color:#fff;}
+  .meta .desc{font-size:11.5px; color:var(--muted); margin-top:3px; line-height:1.45;}
+  .meta .h{display:inline-block; margin-top:6px; font-size:10px; font-weight:700; letter-spacing:0.6px; color:var(--mutedAlt); background:#1a1a1a; border:1px solid var(--border); border-radius:3px; padding:3px 7px;}
+
+  .phone{width:390px; max-width:100%; background:var(--bg); border:1px solid #232323; border-radius:22px; overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,0.55);}
+  .statusbar{height:34px; display:flex; align-items:center; justify-content:space-between; padding:0 18px; font-size:12px; font-weight:600; color:#fff;}
+  .navhdr{display:flex; align-items:center; justify-content:space-between; padding:10px 18px 12px;}
+  .navhdr .code{font-size:13px; font-weight:700; letter-spacing:1px; color:var(--lime);}
+  .navhdr .room{font-size:12px; color:var(--muted);}
+  .approom-pad{padding:0 0 14px;}
+
+  .dot{width:7px; height:7px; border-radius:50%; flex:none;}
+  .dot.live{background:var(--red);} .dot.live.pulse{animation:pulse 1.4s cubic-bezier(0.45,0,0.55,1) infinite;}
+  .dot.final{background:var(--mutedAlt);} .dot.upcoming{background:#6a6a6a;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.2;}}
+  @media (prefers-reduced-motion:reduce){.dot.pulse{animation:none;}}
+  .label{font-size:11px; font-weight:700; letter-spacing:0.9px; color:var(--mutedAlt); text-transform:uppercase;}
+
+  .pot{margin:10px 16px 0; background:var(--lime); border-radius:6px; padding:13px 16px; display:flex; justify-content:space-between; align-items:flex-end;}
+  .pot .l{font-size:10px; font-weight:700; letter-spacing:0.9px; color:var(--limeDark); display:block; margin-bottom:3px;}
+  .pot .v{font-weight:700; font-size:22px; color:var(--limeDark);} .pot .v.sm{font-size:18px;}
+  .tabs{margin:10px 16px 0; display:flex; gap:3px; background:var(--surface2); border:1px solid var(--borderAccent); border-radius:5px; padding:3px;}
+  .tabs button{flex:1; border:0; padding:8px 0; border-radius:4px; cursor:pointer; font-family:inherit; font-weight:700; font-size:11px; letter-spacing:0.8px; color:var(--mutedAlt); background:transparent;}
+  .tabs button.on{background:var(--lime); color:var(--limeDark);}
+
+  /* hero */
+  .hero-top{display:flex; justify-content:space-between; align-items:center; margin-bottom:13px;}
+  .pill{display:flex; align-items:center; gap:5px; background:var(--card); border:1px solid var(--borderAccent); padding:5px 9px; border-radius:3px;}
+  .pill span{font-weight:700; font-size:11px; letter-spacing:0.9px; color:var(--text);}
+  .hero-score{display:flex; align-items:center; justify-content:space-between; gap:10px;}
+  .hero-score .side{flex:1; min-width:0;} .hero-score .side.r{text-align:right;}
+  .hero-score .big{font-weight:700; font-size:30px; color:#fff; line-height:1.1;}
+  .hero-score .nm{font-size:13px; color:var(--mutedAlt); letter-spacing:0.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .hero-score .box{background:var(--card); border:1px solid var(--borderAccent); border-radius:4px; padding:5px 14px; display:flex; gap:6px; align-items:center; flex:none;}
+  .hero-score .box .n{font-weight:700; font-size:30px; color:#fff;} .hero-score .box .d{font-weight:700; font-size:18px; color:var(--mutedAlt);}
+  .hero-stats{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:14px;}
+  .hero-stats .c{text-align:center;}
+  .hero-stats .c .l{font-size:10px; font-weight:700; letter-spacing:0.8px; color:var(--mutedAlt); display:block; margin-bottom:4px;}
+  .hero-stats .c .v{font-size:13px; font-weight:500; color:#fff;}
+  .hero-shell{margin:0 16px; background:var(--surface2); border:1px solid var(--borderAccent); border-radius:8px; padding:16px;}
+
+  /* ===== selector: square filter-button shape, scrollable, score inside ===== */
+  .selwrap{position:relative; margin:0 0 10px;}
+  .selrow{display:flex; gap:6px; padding:0 16px; overflow-x:auto; scrollbar-width:none; scroll-behavior:smooth;}
+  .selrow::-webkit-scrollbar{display:none;}
+  .fbtn{
+    flex:0 0 auto; background:transparent; border:1px solid var(--border); border-radius:4px;
+    padding:6px 11px; cursor:pointer; font-family:inherit; font-weight:700; font-size:11px;
+    letter-spacing:0.5px; color:var(--mutedAlt);
+    transition:background 150ms var(--pop), color 150ms var(--pop), border-color 150ms var(--pop);
+    display:flex; align-items:center; gap:6px; white-space:nowrap;
+  }
+  .fbtn.on{background:var(--lime); border-color:var(--lime); color:var(--limeDark);}
+  .fbtn .d2{width:6px; height:6px; border-radius:50%; flex:none;}
+  .fbtn .d2.live{background:var(--red);} .fbtn.on .d2.live{background:var(--limeDark);}
+  .fbtn .d2.final{background:var(--mutedAlt);} .fbtn.on .d2.final{background:var(--limeDark);}
+  .fbtn .sc{font-variant-numeric:tabular-nums; padding-left:1px;}
+  /* score separator dot */
+  .fbtn .sep{opacity:0.45; font-weight:700;}
+  /* edge fades hint more games */
+  .fade{position:absolute; top:0; bottom:0; width:22px; pointer-events:none; z-index:2;}
+  .fade.l{left:0; background:linear-gradient(90deg,var(--bg),transparent);}
+  .fade.r{right:0; background:linear-gradient(270deg,var(--bg),transparent);}
+  .fade.hide{opacity:0;}
+  /* count chip on the right of the row */
+  .countchip{flex:0 0 auto; align-self:center; margin-left:2px; font-size:10px; font-weight:700; color:var(--muted); letter-spacing:0.5px;}
+
+  /* progress dots variant */
+  .pdots{display:flex; gap:3px; justify-content:center; padding-top:7px;}
+  .pdots span{width:6px; height:6px; border-radius:3px; background:var(--borderAccent); transition:all 220ms var(--spring);}
+  .pdots span.on{width:16px; background:var(--lime);}
+  .pdots span.on.final{background:var(--mutedAlt);}
+</style>
+</head>
+<body>
+  <div class="page-head">
+    <h1>B + C refined — 5-game lobby</h1>
+    <p>Square filter buttons, score inside, horizontally scrollable. Edge fades hint more games; active button auto-centers. Tap to swap.</p>
+  </div>
+  <div class="grid" id="grid"></div>
+
+<script>
+const GAMES=[
+  {home:'ARS',away:'CHE',homeName:'Arsenal',awayName:'Chelsea',hs:2,as:1,status:'live',time:"67'",comp:'PREMIER LEAGUE',stats:[['POSS','58%'],['SOT','5'],['SHOTS','12'],['CORNERS','6']]},
+  {home:'LIV',away:'MCI',homeName:'Liverpool',awayName:'Man City',hs:0,as:0,status:'live',time:'HT',comp:'PREMIER LEAGUE',stats:[['POSS','47%'],['SOT','2'],['SHOTS','7'],['CORNERS','3']]},
+  {home:'TOT',away:'AVL',homeName:'Tottenham',awayName:'Aston Villa',hs:3,as:2,status:'final',time:'FT',comp:'PREMIER LEAGUE',stats:[['POSS','61%'],['SOT','8'],['SHOTS','16'],['CORNERS','9']]},
+  {home:'NEW',away:'BHA',homeName:'Newcastle',awayName:'Brighton',hs:1,as:1,status:'live',time:"81'",comp:'PREMIER LEAGUE',stats:[['POSS','52%'],['SOT','4'],['SHOTS','11'],['CORNERS','5']]},
+  {home:'WHU',away:'FUL',homeName:'West Ham',awayName:'Fulham',hs:0,as:0,status:'upcoming',time:'17:30',comp:'PREMIER LEAGUE',stats:[['POSS','—'],['SOT','—'],['SHOTS','—'],['CORNERS','—']]},
+];
+const stxt=g=>g.status==='live'?(g.time==='HT'?'HT':'LIVE '+g.time):g.status==='final'?'FT':g.status==='upcoming'?g.time:g.time;
+const scoreOrVs=g=>g.status==='upcoming'?'VS':`${g.hs}-${g.as}`;
+const isPulse=g=>g.status==='live'&&g.time!=='HT';
+function heroBody(g){
+  const up=g.status==='upcoming';
+  return `<div class="hero-top"><div class="pill"><span class="dot ${g.status} ${isPulse(g)?'pulse':''}"></span><span>${stxt(g)}</span></div><div class="label">${g.comp}</div></div>
+  <div class="hero-score"><div class="side"><div class="big">${g.home}</div><div class="nm">${g.homeName}</div></div>
+  <div class="box">${up?'<span class="d" style="font-size:18px;color:var(--mutedAlt)">VS</span>':`<span class="n">${g.hs}</span><span class="d">-</span><span class="n">${g.as}</span>`}</div>
+  <div class="side r"><div class="big">${g.away}</div><div class="nm">${g.awayName}</div></div></div>
+  <div class="hero-stats">${g.stats.map(s=>`<div class="c"><span class="l">${s[0]}</span><span class="v">${s[1]}</span></div>`).join('')}</div>`;
+}
+function frame(name,desc,height,id){
+  return `<div class="col"><div class="meta"><div class="name">${name}</div><div class="desc">${desc}</div><span class="h">≈ ${height}</span></div>
+    <div class="phone"><div class="statusbar"><span>9:41</span><span>theBanker</span></div>
+    <div class="navhdr"><span class="code">ROOM · 4F2K9P</span><span class="room">Sunday Sweats</span></div>
+    <div class="approom-pad" id="${id}"></div>
+    <div class="pot"><div><span class="l">SQUAD POT</span><span class="v">$420.00</span></div>
+    <div style="text-align:right"><span class="l">ACTIVE RUNNERS</span><span class="v sm">9 / 11</span></div></div>
+    <div class="tabs"><button class="on">SLIPS</button><button>STATS</button><button>CHAT</button></div></div></div>`;
+}
+const st={a:0,b:0};
+
+function centerActive(rowEl){
+  const on=rowEl.querySelector('.fbtn.on'); if(!on) return;
+  const target=on.offsetLeft-(rowEl.clientWidth/2)+(on.clientWidth/2);
+  rowEl.scrollTo({left:Math.max(0,target),behavior:'smooth'});
+}
+function wireFades(wrap){
+  const row=wrap.querySelector('.selrow'), l=wrap.querySelector('.fade.l'), r=wrap.querySelector('.fade.r');
+  const upd=()=>{l.classList.toggle('hide',row.scrollLeft<=2);
+    r.classList.toggle('hide',row.scrollLeft+row.clientWidth>=row.scrollWidth-2);};
+  row.addEventListener('scroll',upd); upd();
+}
+
+/* A — score inside, edge fades + auto-center */
+function rA(){const e=document.getElementById('a'),f=st.a;
+  let s='<div class="selwrap"><div class="fade l"></div><div class="fade r"></div><div class="selrow">';
+  GAMES.forEach((g,i)=>{s+=`<button class="fbtn ${i===f?'on':''}" onclick="st.a=${i};rA()"><span class="d2 ${g.status}"></span>${g.home}<span class="sep">·</span>${g.away} <span class="sc">${scoreOrVs(g)}</span></button>`;});
+  s+='</div></div>';
+  e.innerHTML=s+'<div class="hero-shell">'+heroBody(GAMES[f])+'</div>';
+  const wrap=e.querySelector('.selwrap'); wireFades(wrap); centerActive(wrap.querySelector('.selrow'));}
+
+/* B — score inside + progress dots underneath (position cue) */
+function rB(){const e=document.getElementById('b'),f=st.b;
+  let s='<div class="selwrap"><div class="fade l"></div><div class="fade r"></div><div class="selrow">';
+  GAMES.forEach((g,i)=>{s+=`<button class="fbtn ${i===f?'on':''}" onclick="st.b=${i};rB()"><span class="d2 ${g.status}"></span>${g.home}<span class="sep">·</span>${g.away} <span class="sc">${scoreOrVs(g)}</span></button>`;});
+  s+='</div></div>';
+  let d='<div class="pdots">';GAMES.forEach((g,i)=>{d+=`<span class="${i===f?'on '+(g.status==='final'?'final':''):''}"></span>`;});d+='</div>';
+  e.innerHTML=s+d+'<div class="hero-shell">'+heroBody(GAMES[f])+'</div>';
+  const wrap=e.querySelector('.selwrap'); wireFades(wrap); centerActive(wrap.querySelector('.selrow'));}
+
+document.getElementById('grid').innerHTML=
+  frame('Refined A · fades + auto-center','Score baked into each square button. Edge gradients fade in/out to signal off-screen games; tapping auto-centers the active button. 5 games, no cramping.','195px','a')+
+  frame('Refined B · + progress dots','Same row, plus a thin status-coloured progress strip beneath so you always know position in the set (game 1 of 5). Costs ~14px more height.','210px','b');
+
+rA();rB();
+</script>
+</body>
+</html>

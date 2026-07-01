@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>theBanker — D1 Mini-scoreboard rail (final)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#131313; --surface:#1e1e1e; --surface2:#2a2a2a; --card:#0e0e0e;
+    --border:#2a2a2a; --borderAccent:#444933; --lime:#c3f400; --limeDark:#556d00;
+    --limeDarker:#263500; --white:#ffffff; --text:#e5e2e1; --muted:#c8c6c5;
+    --mutedAlt:#d4c9ac; --red:#ffb4ab;
+    --spring:cubic-bezier(0.22,1,0.36,1); --pop:cubic-bezier(0,0,0.3,1);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{margin:0; background:#080808; font-family:'Space Grotesk',sans-serif; color:var(--text); padding:36px 24px 120px;}
+  .page-head{max-width:1100px; margin:0 auto 30px;}
+  .page-head h1{font-size:23px; font-weight:700; letter-spacing:-0.5px; margin:0 0 6px; color:#fff;}
+  .page-head p{font-size:13px; color:var(--muted); margin:0; line-height:1.5;}
+  .modwrap{display:flex; gap:30px; align-items:flex-start; flex-wrap:wrap; max-width:1240px; margin:0 auto;}
+  .modcol .tag{font-size:10px; font-weight:700; letter-spacing:0.8px; color:var(--mutedAlt); text-transform:uppercase; margin:0 0 9px 2px;}
+  .modcol .tag b{color:var(--lime);}
+
+  .phone{width:390px; background:var(--bg); border:1px solid #232323; border-radius:24px; overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,0.5);}
+  .desktop{flex:1; min-width:600px; background:var(--bg); border:1px solid #232323; border-radius:12px; overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,0.5);}
+  .browserbar{height:38px; background:#0d0d0d; border-bottom:1px solid #1d1d1d; display:flex; align-items:center; gap:7px; padding:0 14px;}
+  .browserbar i{width:11px; height:11px; border-radius:50%;}
+  .browserbar i:nth-child(1){background:#3a3a3a;}.browserbar i:nth-child(2){background:#2f2f2f;}.browserbar i:nth-child(3){background:#272727;}
+  .browserbar .url{margin-left:10px; font-size:11px; color:#5a5a5a;}
+  .statusbar{height:32px; display:flex; align-items:center; justify-content:space-between; padding:0 18px; font-size:12px; font-weight:600; color:#fff;}
+
+  /* real header */
+  .rhead{height:64px; display:flex; align-items:center; padding:0 16px; border-bottom:1px solid var(--border); gap:12px; position:relative; background:var(--bg);}
+  .rhead.dt{height:68px; padding:0 28px;}
+  .h-leave{flex-shrink:0; background:transparent; border:1px solid var(--border); border-radius:4px; padding:9px 12px; cursor:pointer; font-family:inherit; font-size:10px; font-weight:700; color:var(--red); letter-spacing:0.6px; text-transform:uppercase;}
+  .h-name{position:absolute; left:50%; transform:translateX(-50%); font-weight:700; font-size:18px; color:#fff; white-space:nowrap; pointer-events:none;}
+  .h-spacer{flex:1;}
+  .h-share{flex-shrink:0; display:flex; align-items:center; gap:6px; background:var(--surface2); border:1px solid var(--border); border-radius:4px; padding:9px 12px; cursor:pointer;}
+  .h-share span{font-size:10px; font-weight:700; color:var(--mutedAlt); letter-spacing:0.6px; text-transform:uppercase;}
+
+  .dot{width:6px; height:6px; border-radius:50%; flex:none;}
+  .dot.live{background:var(--red);} .dot.live.pulse{animation:pulse 1.5s cubic-bezier(0.45,0,0.55,1) infinite;}
+  .dot.final{background:var(--mutedAlt);} .dot.upcoming{background:#6a6a6a;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.18;}}
+  @media (prefers-reduced-motion:reduce){.dot.pulse{animation:none;}}
+
+  .pot{margin:12px 16px 0; background:var(--lime); border-radius:6px; padding:13px 16px; display:flex; justify-content:space-between; align-items:flex-end;}
+  .pot.dt{margin:16px 28px 0; padding:14px 20px;}
+  .pot .l{font-size:10px; font-weight:700; letter-spacing:0.9px; color:var(--limeDark); display:block; margin-bottom:3px;}
+  .pot .v{font-weight:700; font-size:22px; color:var(--limeDark);} .pot .v.sm{font-size:18px;}
+  .tabs{margin:10px 16px 14px; display:flex; gap:3px; background:var(--surface2); border:1px solid var(--borderAccent); border-radius:5px; padding:3px;}
+  .tabs.dt{margin:12px 28px 16px; max-width:360px;}
+  .tabs button{flex:1; border:0; padding:8px 0; border-radius:4px; cursor:pointer; font-family:inherit; font-weight:700; font-size:11px; letter-spacing:0.8px; color:var(--mutedAlt); background:transparent;}
+  .tabs button.on{background:var(--lime); color:var(--limeDark);}
+
+  /* ============ MOBILE rail ============ */
+  .m-railwrap{position:relative; padding-top:12px;}
+  .m-rail{display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; padding:0 16px 2px; scroll-behavior:smooth;}
+  .m-rail::-webkit-scrollbar{display:none;}
+  .m-chip{flex:0 0 auto; min-width:108px; background:var(--card); border:1px solid var(--border); border-radius:8px;
+    padding:9px 11px 10px; cursor:pointer; transition:border-color 200ms var(--spring), background 200ms var(--spring), box-shadow 240ms var(--spring), transform 160ms var(--pop);}
+  .m-chip:active{transform:scale(0.97);}
+  .m-chip.on{border-color:var(--lime); background:#15170a; box-shadow:0 2px 18px rgba(195,244,0,0.13);}
+  .m-chip .top{display:flex; align-items:center; gap:5px; margin-bottom:8px;}
+  .m-chip .top .s{font-size:9px; font-weight:700; letter-spacing:0.6px; color:var(--mutedAlt); white-space:nowrap;}
+  .m-chip.on .top .s{color:var(--lime);}
+  .m-chip .top .comp{margin-left:auto; font-size:8px; font-weight:700; letter-spacing:0.5px; color:#5a5a5a; text-transform:uppercase;}
+  .m-row{display:flex; align-items:center; justify-content:space-between; line-height:1.55;}
+  .m-row .tm{font-weight:700; font-size:14px; color:var(--text);}
+  .m-row .sc{font-weight:700; font-size:14px; color:#6f6f6f; font-variant-numeric:tabular-nums;}
+  .m-chip.on .m-row .tm{color:#fff;}
+  .m-chip.on .m-row.lead .sc{color:var(--lime);}     /* leader score lit on focused */
+  .m-row.lead .tm{color:#fff;}
+  .fade{position:absolute; top:12px; bottom:2px; width:26px; pointer-events:none; z-index:2; transition:opacity 200ms;}
+  .fade.l{left:0; background:linear-gradient(90deg,var(--bg),transparent);}
+  .fade.r{right:0; background:linear-gradient(270deg,var(--bg),transparent);}
+  .fade.hide{opacity:0;}
+
+  /* ============ DESKTOP even row ============ */
+  .d-row{display:flex; gap:10px; padding:16px 28px 0;}
+  .d-card{flex:1; background:var(--card); border:1px solid var(--border); border-radius:10px; padding:13px 16px;
+    cursor:pointer; transition:border-color 220ms var(--spring), background 220ms var(--spring), box-shadow 260ms var(--spring), transform 160ms var(--pop);}
+  .d-card:hover{border-color:var(--borderAccent);}
+  .d-card.on{border-color:var(--lime); background:#15170a; box-shadow:0 4px 26px rgba(195,244,0,0.1);}
+  .d-card .top{display:flex; align-items:center; gap:6px; margin-bottom:10px;}
+  .d-card .top .s{font-size:10px; font-weight:700; letter-spacing:0.6px; color:var(--mutedAlt);}
+  .d-card.on .top .s{color:var(--lime);}
+  .d-card .drow{display:flex; align-items:center; justify-content:space-between; line-height:1.7;}
+  .d-card .drow .tm{font-weight:700; font-size:17px; color:var(--text);}
+  .d-card .drow .sc{font-weight:700; font-size:17px; color:#777; font-variant-numeric:tabular-nums;}
+  .d-card.on .drow .tm{color:#fff;} .d-card.on .drow.lead .sc{color:var(--lime);}
+  .d-card .drow.lead .tm{color:#fff;}
+  .hint{text-align:center; font-size:11px; color:#5a5a5a; padding-top:10px; letter-spacing:0.3px;}
+</style>
+</head>
+<body>
+  <div class="page-head">
+    <h1>Final — D1 Mini-scoreboard rail · score-only</h1>
+    <p>Every game is its own mini scoreboard (status + both teams + score). Stats moved to the STATS tab. Tap a game to focus it (drives the STATS tab); tap again to open stats. Header kept. 5-game lobby.</p>
+  </div>
+  <div class="modwrap">
+    <div class="modcol">
+      <div class="tag">Mobile · <b>scroll rail</b></div>
+      <div class="phone"><div class="statusbar"><span>9:41</span><span>theBanker</span></div>
+        <div class="rhead"><button class="h-leave">LEAVE</button><span class="h-name">Sunday Sweats</span><div class="h-spacer"></div>
+          <button class="h-share"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1v7M3 4l3-3 3 3M2 9h8" stroke="#d4c9ac" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>4F2K9P</span></button></div>
+        <div id="m"></div>
+        <div class="pot"><div><span class="l">SQUAD POT</span><span class="v">$420.00</span></div><div style="text-align:right"><span class="l">ACTIVE RUNNERS</span><span class="v sm">9 / 11</span></div></div>
+        <div class="tabs"><button class="on">SLIPS</button><button>STATS</button><button>CHAT</button></div>
+      </div>
+    </div>
+    <div class="modcol" style="flex:1; min-width:600px;">
+      <div class="tag">Desktop · <b>all games, no scroll</b></div>
+      <div class="desktop"><div class="browserbar"><i></i><i></i><i></i><span class="url">thebanker.app/room/4F2K9P</span></div>
+        <div class="rhead dt"><button class="h-leave">LEAVE</button><span class="h-name">Sunday Sweats</span><div class="h-spacer"></div>
+          <button class="h-share"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1v7M3 4l3-3 3 3M2 9h8" stroke="#d4c9ac" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>4F2K9P</span></button></div>
+        <div id="d"></div>
+        <div class="pot dt"><div><span class="l">SQUAD POT</span><span class="v">$420.00</span></div><div style="text-align:right"><span class="l">ACTIVE RUNNERS</span><span class="v sm">9 / 11</span></div></div>
+        <div class="tabs dt"><button class="on">SLIPS</button><button>STATS</button><button>CHAT</button></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const GAMES=[
+  {home:'ARS',away:'CHE',hs:2,as:1,status:'live',time:"67'",comp:'EPL'},
+  {home:'LIV',away:'MCI',hs:0,as:0,status:'live',time:'HT',comp:'EPL'},
+  {home:'TOT',away:'AVL',hs:3,as:2,status:'final',time:'FT',comp:'EPL'},
+  {home:'NEW',away:'BHA',hs:1,as:1,status:'live',time:"81'",comp:'EPL'},
+  {home:'WHU',away:'FUL',hs:0,as:0,status:'upcoming',time:'17:30',comp:'EPL'},
+];
+const stxt=g=>g.status==='live'?(g.time==='HT'?'HT':'LIVE '+g.time):g.status==='final'?'FT':g.time;
+const isP=g=>g.status==='live'&&g.time!=='HT';
+const lead=g=> g.status==='upcoming'?'' : (g.hs>g.as?'home':g.as>g.hs?'away':'');
+const sc=(g,which)=> g.status==='upcoming' ? (which==='mid'?'':'–') : (which==='home'?g.hs:g.as);
+let f=0;
+
+function mChip(g,i){
+  const ld=lead(g);
+  return `<div class="m-chip ${i===f?'on':''}" onclick="setF(${i})">
+    <div class="top"><span class="dot ${g.status} ${isP(g)?'pulse':''}"></span><span class="s">${stxt(g)}</span><span class="comp">${g.comp}</span></div>
+    <div class="m-row ${ld==='home'?'lead':''}"><span class="tm">${g.home}</span><span class="sc">${sc(g,'home')}</span></div>
+    <div class="m-row ${ld==='away'?'lead':''}"><span class="tm">${g.away}</span><span class="sc">${sc(g,'away')}</span></div>
+  </div>`;
+}
+function dCard(g,i){
+  const ld=lead(g);
+  return `<div class="d-card ${i===f?'on':''}" onclick="setF(${i})">
+    <div class="top"><span class="dot ${g.status} ${isP(g)?'pulse':''}"></span><span class="s">${stxt(g)}</span></div>
+    <div class="drow ${ld==='home'?'lead':''}"><span class="tm">${g.home}</span><span class="sc">${sc(g,'home')}</span></div>
+    <div class="drow ${ld==='away'?'lead':''}"><span class="tm">${g.away}</span><span class="sc">${sc(g,'away')}</span></div>
+  </div>`;
+}
+function render(){
+  document.getElementById('m').innerHTML=
+    `<div class="m-railwrap"><div class="fade l hide"></div><div class="fade r"></div><div class="m-rail">${GAMES.map(mChip).join('')}</div></div>`;
+  document.getElementById('d').innerHTML=
+    `<div class="d-row">${GAMES.map(dCard).join('')}</div><div class="hint">Tap a game to focus the STATS tab · tap again to open full match stats</div>`;
+  const w=document.querySelector('.m-railwrap'),row=w.querySelector('.m-rail'),l=w.querySelector('.fade.l'),r=w.querySelector('.fade.r');
+  const u=()=>{l.classList.toggle('hide',row.scrollLeft<=2);r.classList.toggle('hide',row.scrollLeft+row.clientWidth>=row.scrollWidth-2);};
+  row.addEventListener('scroll',u);u();
+}
+function setF(i){f=i;render();
+  const on=document.querySelector('.m-rail .m-chip.on');if(on){const r=on.parentElement;r.scrollTo({left:on.offsetLeft-r.clientWidth/2+on.clientWidth/2,behavior:'smooth'});}}
+render();
+</script>
+</body>
+</html>

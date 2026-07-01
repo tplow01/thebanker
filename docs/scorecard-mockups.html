@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>theBanker — Score Card Directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#131313; --surface:#1e1e1e; --surface2:#2a2a2a; --card:#0e0e0e;
+    --border:#2a2a2a; --borderAccent:#444933; --lime:#c3f400; --limeDark:#556d00;
+    --limeDarker:#263500; --white:#ffffff; --text:#e5e2e1; --muted:#c8c6c5;
+    --mutedAlt:#d4c9ac; --red:#ffb4ab; --warning:#f4d17a;
+    --spring:cubic-bezier(0.22,1,0.36,1); --pop:cubic-bezier(0,0,0.3,1);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0; background:#0a0a0a;
+    font-family:'Space Grotesk', sans-serif; color:var(--text);
+    padding:40px 16px 120px;
+  }
+  .page-head{max-width:820px; margin:0 auto 32px; text-align:center;}
+  .page-head h1{font-size:22px; font-weight:700; letter-spacing:-0.4px; margin:0 0 6px; color:#fff;}
+  .page-head p{font-size:13px; color:var(--muted); margin:0;}
+  .grid{
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(360px,1fr));
+    gap:28px; max-width:1500px; margin:0 auto; align-items:start;
+  }
+  .col{display:flex; flex-direction:column; align-items:center;}
+  .meta{width:390px; max-width:100%; margin:0 0 10px; padding:0 6px;}
+  .meta .name{font-size:13px; font-weight:700; letter-spacing:0.4px; color:#fff;}
+  .meta .desc{font-size:11.5px; color:var(--muted); margin-top:3px; line-height:1.45;}
+  .meta .h{display:inline-block; margin-top:6px; font-size:10px; font-weight:700; letter-spacing:0.6px;
+    color:var(--mutedAlt); background:#1a1a1a; border:1px solid var(--border); border-radius:3px; padding:3px 7px;}
+
+  /* phone frame */
+  .phone{
+    width:390px; max-width:100%; background:var(--bg);
+    border:1px solid #232323; border-radius:22px; overflow:hidden;
+    box-shadow:0 24px 60px rgba(0,0,0,0.55);
+  }
+  .statusbar{height:34px; display:flex; align-items:center; justify-content:space-between;
+    padding:0 18px; font-size:12px; font-weight:600; color:#fff;}
+  .approom-pad{padding:0 0 14px;}
+  /* fake nav header to anchor the sticky look */
+  .navhdr{display:flex; align-items:center; justify-content:space-between; padding:10px 18px 12px;}
+  .navhdr .code{font-size:13px; font-weight:700; letter-spacing:1px; color:var(--lime);}
+  .navhdr .room{font-size:12px; color:var(--muted);}
+
+  /* shared bits */
+  .dot{width:7px; height:7px; border-radius:50%; flex:none;}
+  .dot.live{background:var(--red);}
+  .dot.live.pulse{animation:pulse 1.4s cubic-bezier(0.45,0,0.55,1) infinite;}
+  .dot.final{background:var(--mutedAlt);}
+  .dot.upcoming{background:#6a6a6a;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.2;}}
+  @media (prefers-reduced-motion:reduce){.dot.pulse{animation:none;}}
+
+  .label{font-size:11px; font-weight:700; letter-spacing:0.9px; color:var(--mutedAlt); text-transform:uppercase;}
+  .codeTxt{font-family:'Space Grotesk'; font-weight:700;}
+  .tabular{font-variant-numeric:tabular-nums;}
+
+  /* squad pot (shared, shows space context below each direction) */
+  .pot{margin:10px 16px 0; background:var(--lime); border-radius:6px; padding:13px 16px;
+    display:flex; justify-content:space-between; align-items:flex-end;}
+  .pot .l{font-size:10px; font-weight:700; letter-spacing:0.9px; color:var(--limeDark); display:block; margin-bottom:3px;}
+  .pot .v{font-weight:700; font-size:22px; color:var(--limeDark);}
+  .pot .v.sm{font-size:18px;}
+  .tabs{margin:10px 16px 0; display:flex; gap:3px; background:var(--surface2);
+    border:1px solid var(--borderAccent); border-radius:5px; padding:3px;}
+  .tabs button{flex:1; border:0; padding:8px 0; border-radius:4px; cursor:pointer;
+    font-family:inherit; font-weight:700; font-size:11px; letter-spacing:0.8px; color:var(--mutedAlt); background:transparent;}
+  .tabs button.on{background:var(--lime); color:var(--limeDark);}
+
+  /* ============ D1: COMPACT TICKER + EXPAND HERO ============ */
+  .d1-row{
+    display:flex; align-items:center; gap:10px; margin:0 16px; padding:10px 12px;
+    background:var(--card); border:1px solid var(--border); border-radius:6px; cursor:pointer;
+    transition:border-color 180ms var(--spring), background 160ms var(--pop);
+  }
+  .d1-row + .d1-row{margin-top:6px;}
+  .d1-row.on{border-color:var(--borderAccent); background:var(--surface2);}
+  .d1-row .teams{font-weight:700; font-size:15px; color:#fff; letter-spacing:0.2px;}
+  .d1-row .sc{font-weight:700; font-size:15px; color:var(--lime); letter-spacing:0.4px;}
+  .d1-row .st{margin-left:auto; font-size:11px; font-weight:700; letter-spacing:0.6px; color:var(--mutedAlt); display:flex; align-items:center; gap:6px;}
+  .d1-row .chev{color:var(--muted); transition:transform 240ms var(--spring); font-size:12px;}
+  .d1-row.on .chev{transform:rotate(90deg);}
+  .d1-hero{
+    margin:6px 16px 0; background:var(--surface2); border:1px solid var(--borderAccent);
+    border-radius:6px; padding:14px 16px; overflow:hidden;
+    animation:expand 280ms var(--spring);
+  }
+  @keyframes expand{from{opacity:0; transform:translateY(-6px);}to{opacity:1; transform:none;}}
+  @media (prefers-reduced-motion:reduce){.d1-hero{animation:none;}}
+  .hero-top{display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;}
+  .pill{display:flex; align-items:center; gap:5px; background:var(--card); border:1px solid var(--borderAccent);
+    padding:5px 9px; border-radius:3px;}
+  .pill span{font-weight:700; font-size:11px; letter-spacing:0.9px; color:var(--text);}
+  .hero-score{display:flex; align-items:center; justify-content:space-between; gap:10px;}
+  .hero-score .side{flex:1; min-width:0;}
+  .hero-score .side.r{text-align:right;}
+  .hero-score .big{font-weight:700; font-size:30px; color:#fff; line-height:1.1;}
+  .hero-score .nm{font-size:13px; color:var(--mutedAlt); letter-spacing:0.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .hero-score .box{background:var(--card); border:1px solid var(--borderAccent); border-radius:4px;
+    padding:5px 14px; display:flex; gap:6px; align-items:center; flex:none;}
+  .hero-score .box .n{font-weight:700; font-size:30px; color:#fff;}
+  .hero-score .box .d{font-weight:700; font-size:18px; color:var(--mutedAlt);}
+  .hero-stats{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:14px;}
+  .hero-stats .c{text-align:center;}
+  .hero-stats .c .l{font-size:10px; font-weight:700; letter-spacing:0.8px; color:var(--mutedAlt); display:block; margin-bottom:4px;}
+  .hero-stats .c .v{font-size:13px; font-weight:500; color:#fff;}
+  .hero-more{display:flex; justify-content:space-between; margin-top:13px; font-size:13px; font-weight:500;}
+  .hero-more .gs{color:var(--lime);} .hero-more .sm{color:var(--lime);}
+
+  /* ============ D2: SEGMENTED HERO ============ */
+  .seg{display:flex; gap:5px; margin:0 16px 10px; background:var(--card);
+    border:1px solid var(--border); border-radius:7px; padding:4px;}
+  .seg button{flex:1; border:0; background:transparent; cursor:pointer; font-family:inherit;
+    padding:8px 4px; border-radius:5px; display:flex; flex-direction:column; align-items:center; gap:4px;
+    transition:background 180ms var(--pop);}
+  .seg button.on{background:var(--surface2);}
+  .seg .mt{font-weight:700; font-size:12px; color:var(--mutedAlt); letter-spacing:0.3px;}
+  .seg button.on .mt{color:#fff;}
+  .seg .ind{width:16px; height:3px; border-radius:2px; background:#444;}
+  .seg button.on .ind.live{background:var(--red);}
+  .seg button.on .ind.final{background:var(--mutedAlt);}
+  .seg button.on .ind.upcoming{background:#6a6a6a;}
+  .d2-hero{margin:0 16px; background:var(--surface2); border:1px solid var(--borderAccent);
+    border-radius:8px; padding:16px;}
+
+  /* ============ D3: SCOREBUG RIBBON + HERO ============ */
+  .ribbon{display:flex; gap:8px; margin:0 16px 10px; overflow-x:auto; padding-bottom:2px; scrollbar-width:none;}
+  .ribbon::-webkit-scrollbar{display:none;}
+  .ribbon .chip{flex:none; min-width:118px; background:var(--card); border:1px solid var(--border);
+    border-radius:6px; padding:8px 10px; cursor:pointer; transition:border-color 180ms var(--spring), background 160ms var(--pop);}
+  .ribbon .chip.on{border-color:var(--lime); background:#16170a;}
+  .ribbon .chip .r1{display:flex; align-items:center; gap:6px; font-size:10px; font-weight:700;
+    letter-spacing:0.6px; color:var(--mutedAlt); margin-bottom:5px;}
+  .ribbon .chip .r2{display:flex; align-items:center; justify-content:space-between;}
+  .ribbon .chip .tm{font-weight:700; font-size:13px; color:#fff;}
+  .ribbon .chip .sc{font-weight:700; font-size:13px; color:var(--lime); }
+  .ribbon .chip.on .sc{color:var(--lime);}
+  .d3-hero{margin:0 16px; background:var(--surface2); border:1px solid var(--borderAccent); border-radius:8px; padding:16px;}
+
+  /* ============ D4: GLASS PEEK CAROUSEL ============ */
+  .d4-wrap{padding:2px 0 0;}
+  .d4-rail{display:flex; gap:12px; overflow-x:auto; padding:0 16px; scroll-snap-type:x mandatory; scrollbar-width:none;}
+  .d4-rail::-webkit-scrollbar{display:none;}
+  .d4-card{flex:0 0 calc(100% - 40px); scroll-snap-align:center;
+    border-radius:12px; padding:16px 18px; position:relative; overflow:hidden;
+    background:
+      radial-gradient(120% 120% at 0% 0%, rgba(195,244,0,0.10), transparent 55%),
+      linear-gradient(160deg,#202316 0%, #161616 60%);
+    border:1px solid var(--borderAccent);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.04);
+  }
+  .d4-card .glow{position:absolute; inset:0; background:radial-gradient(80% 60% at 100% 0%, rgba(255,180,171,0.10), transparent 60%); pointer-events:none;}
+  .d4-top{display:flex; justify-content:space-between; align-items:center; position:relative; margin-bottom:14px;}
+  .d4-status{display:flex; align-items:center; gap:6px; font-size:11px; font-weight:700; letter-spacing:0.9px; color:#fff;}
+  .d4-comp{font-size:11px; font-weight:700; letter-spacing:0.9px; color:var(--mutedAlt);}
+  .d4-score{display:flex; align-items:center; justify-content:space-between; gap:8px; position:relative;}
+  .d4-score .code{font-weight:700; font-size:34px; letter-spacing:-1px; color:#fff;}
+  .d4-score .mid{font-weight:700; font-size:34px; color:var(--lime); letter-spacing:-1px; font-variant-numeric:tabular-nums;}
+  .d4-nm{display:flex; justify-content:space-between; margin-top:2px;}
+  .d4-nm span{font-size:12px; color:var(--mutedAlt); letter-spacing:0.4px;}
+  .d4-timeline{display:flex; gap:6px; margin:16px 16px 0; align-items:center; justify-content:center;}
+  .d4-seg{height:5px; border-radius:3px; background:var(--borderAccent); transition:all 260ms var(--spring);}
+  .d4-seg.on{width:26px;} .d4-seg.off{width:6px;}
+  .d4-seg.on.live{background:var(--red);} .d4-seg.on.final{background:var(--mutedAlt);} .d4-seg.on.upcoming{background:#8a8a8a;}
+  .hint{text-align:center; font-size:10px; color:var(--muted); margin-top:8px; letter-spacing:0.4px;}
+</style>
+</head>
+<body>
+  <div class="page-head">
+    <h1>theBanker — Top Score Card Directions</h1>
+    <p>Tap a game in any version to swap focus. Real brand tokens, phone width. Pick a direction (or a hybrid).</p>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+<script>
+const GAMES = [
+  {home:'ARS', away:'CHE', homeName:'Arsenal', awayName:'Chelsea', hs:2, as:1, status:'live', time:"67'", comp:'PREMIER LEAGUE',
+   stats:[['POSS','58%'],['SOT','5'],['SHOTS','12'],['CORNERS','6']]},
+  {home:'LIV', away:'MCI', homeName:'Liverpool', awayName:'Man City', hs:0, as:0, status:'live', time:'HT', comp:'PREMIER LEAGUE',
+   stats:[['POSS','47%'],['SOT','2'],['SHOTS','7'],['CORNERS','3']]},
+  {home:'TOT', away:'AVL', homeName:'Tottenham', awayName:'Aston Villa', hs:3, as:2, status:'final', time:'FT', comp:'PREMIER LEAGUE',
+   stats:[['POSS','61%'],['SOT','8'],['SHOTS','16'],['CORNERS','9']]},
+];
+const statusText = g => g.status==='live' ? (g.time==='HT'?'HT':'LIVE '+g.time) : g.status==='final' ? 'FT' : g.time;
+
+function frame(name, desc, height, innerId){
+  return `<div class="col">
+    <div class="meta">
+      <div class="name">${name}</div>
+      <div class="desc">${desc}</div>
+      <div class="h">at rest ≈ ${height}</div>
+    </div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span>theBanker</span></div>
+      <div class="navhdr"><span class="code">ROOM · 4F2K9P</span><span class="room">Sunday Sweats</span></div>
+      <div class="approom-pad" id="${innerId}"></div>
+      <div class="pot"><div><span class="l">SQUAD POT</span><span class="v">$420.00</span></div>
+        <div style="text-align:right"><span class="l">ACTIVE RUNNERS</span><span class="v sm">5 / 6</span></div></div>
+      <div class="tabs"><button class="on">SLIPS</button><button>STATS</button><button>CHAT</button></div>
+    </div>
+  </div>`;
+}
+
+const state = {d1:0,d2:0,d3:0,d4:0};
+
+/* D1 */
+function renderD1(){
+  const el = document.getElementById('d1'); const f = state.d1;
+  let h='';
+  GAMES.forEach((g,i)=>{
+    h+=`<div class="d1-row ${i===f?'on':''}" onclick="state.d1=${i};renderD1()">
+      <span class="dot ${g.status} ${g.status==='live'&&g.time!=='HT'?'pulse':''}"></span>
+      <span class="teams">${g.home} <span style="color:var(--mutedAlt)">${g.hs}-${g.as}</span> ${g.away}</span>
+      <span class="st">${statusText(g)} <span class="chev">›</span></span>
+    </div>`;
+    if(i===f) h+=heroBody(g);
+  });
+  el.innerHTML=h;
+}
+function heroBody(g){
+  return `<div class="d1-hero">
+    <div class="hero-top">
+      <div class="pill"><span class="dot ${g.status} ${g.status==='live'&&g.time!=='HT'?'pulse':''}"></span><span>${statusText(g)}</span></div>
+      <div class="label">${g.comp}</div>
+    </div>
+    <div class="hero-score">
+      <div class="side"><div class="big">${g.home}</div><div class="nm">${g.homeName}</div></div>
+      <div class="box"><span class="n">${g.hs}</span><span class="d">-</span><span class="n">${g.as}</span></div>
+      <div class="side r"><div class="big">${g.away}</div><div class="nm">${g.awayName}</div></div>
+    </div>
+    <div class="hero-more"><span class="gs">${g.status==='final'?'FULL TIME':'GAME STATS'}</span><span class="sm">SEE MORE →</span></div>
+    <div class="hero-stats">${g.stats.map(s=>`<div class="c"><span class="l">${s[0]}</span><span class="v">${s[1]}</span></div>`).join('')}</div>
+  </div>`;
+}
+
+/* D2 */
+function renderD2(){
+  const el=document.getElementById('d2'); const f=state.d2;
+  let seg='<div class="seg">';
+  GAMES.forEach((g,i)=>{ seg+=`<button class="${i===f?'on':''}" onclick="state.d2=${i};renderD2()">
+    <span class="mt">${g.home}·${g.away}</span><span class="ind ${g.status}"></span></button>`; });
+  seg+='</div>';
+  const g=GAMES[f];
+  el.innerHTML = seg + `<div class="d2-hero">
+    <div class="hero-top">
+      <div class="pill"><span class="dot ${g.status} ${g.status==='live'&&g.time!=='HT'?'pulse':''}"></span><span>${statusText(g)}</span></div>
+      <div class="label">${g.comp}</div></div>
+    <div class="hero-score">
+      <div class="side"><div class="big">${g.home}</div><div class="nm">${g.homeName}</div></div>
+      <div class="box"><span class="n">${g.hs}</span><span class="d">-</span><span class="n">${g.as}</span></div>
+      <div class="side r"><div class="big">${g.away}</div><div class="nm">${g.awayName}</div></div></div>
+    <div class="hero-stats">${g.stats.map(s=>`<div class="c"><span class="l">${s[0]}</span><span class="v">${s[1]}</span></div>`).join('')}</div>
+  </div>`;
+}
+
+/* D3 */
+function renderD3(){
+  const el=document.getElementById('d3'); const f=state.d3;
+  let rib='<div class="ribbon">';
+  GAMES.forEach((g,i)=>{ rib+=`<div class="chip ${i===f?'on':''}" onclick="state.d3=${i};renderD3()">
+    <div class="r1"><span class="dot ${g.status} ${g.status==='live'&&g.time!=='HT'?'pulse':''}"></span>${statusText(g)}</div>
+    <div class="r2"><span class="tm">${g.home}</span><span class="sc">${g.hs}-${g.as}</span><span class="tm">${g.away}</span></div></div>`; });
+  rib+='</div>';
+  const g=GAMES[f];
+  el.innerHTML = rib + `<div class="d3-hero">
+    <div class="hero-top">
+      <div class="pill"><span class="dot ${g.status} ${g.status==='live'&&g.time!=='HT'?'pulse':''}"></span><span>${statusText(g)}</span></div>
+      <div class="label">${g.comp}</div></div>
+    <div class="hero-score">
+      <div class="side"><div class="big">${g.home}</div><div class="nm">${g.homeName}</div></div>
+      <div class="box"><span class="n">${g.hs}</span><span class="d">-</span><span class="n">${g.as}</span></div>
+      <div class="side r"><div class="big">${g.away}</div><div class="nm">${g.awayName}</div></div></div>
+    <div class="hero-stats">${g.stats.map(s=>`<div class="c"><span class="l">${s[0]}</span><span class="v">${s[1]}</span></div>`).join('')}</div>
+  </div>`;
+}
+
+/* D4 */
+function renderD4(){
+  const el=document.getElementById('d4'); const f=state.d4;
+  let rail='<div class="d4-wrap"><div class="d4-rail">';
+  GAMES.forEach((g,i)=>{ rail+=`<div class="d4-card" onclick="state.d4=${i};document.querySelectorAll('#d4 .d4-seg').forEach((s,j)=>{});renderD4()">
+    <div class="glow"></div>
+    <div class="d4-top"><div class="d4-status"><span class="dot ${g.status} ${g.status==='live'&&g.time!=='HT'?'pulse':''}"></span>${statusText(g)}</div><div class="d4-comp">${g.comp}</div></div>
+    <div class="d4-score"><span class="code">${g.home}</span><span class="mid">${g.hs} - ${g.as}</span><span class="code">${g.away}</span></div>
+    <div class="d4-nm"><span>${g.homeName}</span><span>${g.awayName}</span></div>
+  </div>`; });
+  rail+='</div>';
+  let tl='<div class="d4-timeline">';
+  GAMES.forEach((g,i)=>{ tl+=`<span class="d4-seg ${i===f?'on '+g.status:'off'}"></span>`; });
+  tl+='</div><div class="hint">swipe cards · tap to focus</div></div>';
+  el.innerHTML = rail + tl;
+  // center focused card
+  const rEl = el.querySelector('.d4-rail'); const card = rEl.children[f];
+  if(card) rEl.scrollTo({left:card.offsetLeft - 20, behavior:'smooth'});
+}
+
+document.getElementById('grid').innerHTML =
+  frame('1 · Compact Ticker + Expand Hero','Slim row per game — all games visible at once. The focused row expands into the full hero. Smallest footprint, ticker IS the nav.','165px','d1') +
+  frame('2 · Segmented Hero','One bold card. Thin segmented control of all games up top with status colour. Tap to swap. Fixed height, strong wayfinding.','205px','d2') +
+  frame('3 · Scorebug Ribbon + Hero','TV-style thin ribbon of every game score, focused one lit lime. Hero below. Broadcast feel, ribbon is tiny.','215px','d3') +
+  frame('4 · Glass Peek Carousel','Premium single card, peek of next to advertise swipe, glass/gradient surface, big codes, status timeline dots. Tallest but most striking.','200px','d4');
+
+renderD1(); renderD2(); renderD3(); renderD4();
+</script>
+</body>
+</html>

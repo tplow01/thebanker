@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>theBanker — Shadow Predictions preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#131313;--surface:#1e1e1e;--surface2:#2a2a2a;--card:#0e0e0e;
+    --border:#2a2a2a;--borderAccent:#444933;
+    --lime:#c3f400;--limeDark:#556d00;--limeDarker:#263500;--limeOutline:#8e9379;
+    --white:#fff;--text:#e5e2e1;--muted:#c8c6c5;--mutedAlt:#d4c9ac;
+    --red:#ffb4ab;--redDark:#2a1515;--successDark:#0f1a00;--sf:'Space Grotesk',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:#0a0a0a;font-family:var(--sf);color:var(--text);padding:32px 16px 64px;}
+  .head{max-width:920px;margin:0 auto 26px;}
+  .head h1{font-size:22px;font-weight:700;color:var(--white);letter-spacing:-0.5px;}
+  .head p{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.5;}
+  .frames{display:flex;gap:40px;justify-content:center;flex-wrap:wrap;align-items:flex-start;}
+  .flabel{font-size:11px;letter-spacing:0.96px;color:var(--limeOutline);text-transform:uppercase;margin-bottom:10px;text-align:center;font-weight:700;}
+  .phone{width:390px;}
+  .screen{background:var(--bg);border:1px solid var(--border);border-radius:14px;overflow:hidden;position:relative;height:780px;display:flex;flex-direction:column;}
+
+  /* nav */
+  .nav{height:56px;display:flex;align-items:center;padding:0 16px;}
+  .nav .back{color:var(--white);font-size:20px;padding-right:14px;}
+  .nav .title{font-weight:700;font-size:18px;color:var(--white);}
+  .sub{padding:0 16px 14px;font-size:13px;color:var(--muted);line-height:1.4;border-bottom:1px solid var(--border);}
+
+  /* predict body */
+  .body{flex:1;overflow:hidden;padding:16px 16px 0;}
+  .gsec{margin-bottom:22px;}
+  .ghead{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+  .ghead .m{font-weight:700;font-size:15px;color:var(--white);}
+  .ghead .m .vs{color:var(--muted);}
+  .ghead .comp{font-size:11px;color:var(--limeOutline);letter-spacing:0.8px;}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;}
+  .chip{display:inline-flex;align-items:center;gap:8px;background:var(--surface2);border:1.5px solid var(--borderAccent);border-radius:4px;padding:10px 12px;}
+  .chip .lbl{font-weight:500;font-size:13px;color:var(--text);}
+  .chip .od{font-weight:700;font-size:13px;color:var(--mutedAlt);}
+  .chip.on{background:var(--successDark);border-color:var(--lime);}
+  .chip.on .lbl,.chip.on .od,.chip.on .ck{color:var(--lime);}
+  .chip .ck{font-weight:700;font-size:12px;}
+
+  /* predict footer */
+  .foot{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--borderAccent);padding:14px 16px;display:flex;flex-direction:column;gap:10px;}
+  .foot .row{display:flex;align-items:center;justify-content:space-between;}
+  .foot .lbl{font-size:13px;color:var(--muted);}
+  .foot .mult{font-weight:700;font-size:24px;color:var(--lime);letter-spacing:-0.4px;}
+  .btn{width:100%;background:var(--lime);border:1px solid var(--lime);color:var(--limeDark);font-weight:700;font-size:12px;letter-spacing:0.96px;padding:15px;border-radius:4px;text-transform:uppercase;text-align:center;}
+
+  /* room tabs */
+  .rtop{padding:12px 16px 0;}
+  .rname{display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+  .dot{width:7px;height:7px;border-radius:9999px;background:var(--lime);}
+  .rname .t{font-weight:700;font-size:18px;color:var(--white);flex:1;}
+  .rname .badge{font-size:10px;font-weight:700;letter-spacing:0.96px;color:var(--limeDarker);background:var(--lime);padding:3px 6px;border-radius:2px;}
+  .tabs{display:flex;border-bottom:1px solid var(--border);}
+  .tab{flex:1;text-align:center;padding:12px 0;font-size:12px;font-weight:700;letter-spacing:0.8px;color:var(--muted);border-bottom:2px solid transparent;}
+  .tab.active{color:var(--white);border-bottom-color:var(--lime);}
+  .slips{padding:16px 24px;display:flex;flex-direction:column;gap:8px;}
+
+  /* real leaderboard card (compact) */
+  .lbc{background:var(--surface2);border:1px solid var(--borderAccent);border-radius:4px;padding:14px;}
+  .lbc .hd{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+  .lbc .nm{font-weight:700;font-size:18px;color:var(--white);flex:1;}
+  .lbc .you{font-weight:700;font-size:12px;color:var(--limeDarker);background:var(--lime);border-radius:2px;padding:2px 5px;letter-spacing:0.8px;}
+  .dashes{display:flex;gap:3px;}
+  .dash{width:20px;height:7px;border-radius:2px;}
+  .dash.hit{background:var(--lime);}.dash.miss{background:var(--red);}.dash.pend{background:var(--card);border:1px solid var(--borderAccent);}
+  .lbc .x{font-weight:700;font-size:24px;letter-spacing:-0.4px;}
+
+  /* predictions band */
+  .pband{margin-top:20px;}
+  .phd{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+  .phd .l{font-size:11px;color:var(--limeOutline);letter-spacing:0.96px;font-weight:700;text-transform:uppercase;}
+  .phd .s{font-size:11px;color:var(--muted);}
+  .pc{background:var(--surface2);border:1px solid var(--borderAccent);border-radius:4px;padding:12px;margin-bottom:8px;}
+  .pc .top{display:flex;align-items:center;gap:8px;}
+  .pc .nm{font-weight:700;font-size:15px;color:var(--white);flex:1;}
+  .pc .paper{font-weight:700;font-size:10px;color:var(--mutedAlt);background:var(--card);border:1px solid var(--borderAccent);border-radius:2px;padding:2px 5px;letter-spacing:0.8px;}
+  .pc .you{font-weight:700;font-size:10px;color:var(--limeDarker);background:var(--lime);border-radius:2px;padding:2px 5px;letter-spacing:0.8px;}
+  .pc .x{font-weight:700;font-size:18px;letter-spacing:-0.4px;}
+  .pc .meta{font-size:12px;color:var(--muted);margin-top:4px;}
+  .pc.bust{opacity:.6;}
+  .cta{width:100%;background:transparent;border:1.5px dashed var(--borderAccent);border-radius:4px;padding:14px 16px;font-weight:700;font-size:13px;color:var(--lime);letter-spacing:0.4px;text-align:center;}
+  .cap{max-width:390px;margin:14px auto 0;font-size:11.5px;color:var(--muted);line-height:1.55;}
+  .cap b{color:var(--mutedAlt);}
+</style>
+</head>
+<body>
+  <div class="head">
+    <h1>Shadow Predictions — non-bettors play for free, with real odds</h1>
+    <p>Left: the Predict Builder (tappable priced chips → running shadow multiplier). Right: the live room's SLIPS tab, where paper predictions appear in their own PAPER band beneath the real-money leaderboard, never mixing into the pot.</p>
+  </div>
+
+  <div class="frames">
+    <!-- PREDICT BUILDER -->
+    <div class="phone">
+      <div class="flabel">Predict Builder</div>
+      <div class="screen">
+        <div class="nav"><span class="back">←</span><span class="title">MAKE A PREDICTION</span></div>
+        <div class="sub">Free picks, real odds. Build a shadow parlay and see the multiplier you could’ve hit.</div>
+        <div class="body">
+          <div class="gsec">
+            <div class="ghead"><span class="m">ARS <span class="vs">vs</span> CHE</span><span class="comp">PREMIER LEAGUE</span></div>
+            <div class="chips">
+              <span class="chip on"><span class="lbl">Arsenal win</span><span class="od">+140</span><span class="ck">✓</span></span>
+              <span class="chip"><span class="lbl">Draw</span><span class="od">+220</span></span>
+              <span class="chip"><span class="lbl">Chelsea win</span><span class="od">+190</span></span>
+              <span class="chip on"><span class="lbl">Over 2.5 goals</span><span class="od">-110</span><span class="ck">✓</span></span>
+              <span class="chip"><span class="lbl">Under 2.5 goals</span><span class="od">-110</span></span>
+              <span class="chip"><span class="lbl">ARS -1</span><span class="od">+165</span></span>
+            </div>
+          </div>
+          <div class="gsec">
+            <div class="ghead"><span class="m">MCI <span class="vs">vs</span> LIV</span><span class="comp">PREMIER LEAGUE</span></div>
+            <div class="chips">
+              <span class="chip"><span class="lbl">Man City win</span><span class="od">-120</span></span>
+              <span class="chip"><span class="lbl">Draw</span><span class="od">+260</span></span>
+              <span class="chip on"><span class="lbl">Liverpool win</span><span class="od">+280</span><span class="ck">✓</span></span>
+              <span class="chip"><span class="lbl">Over 3.5 goals</span><span class="od">+120</span></span>
+            </div>
+          </div>
+        </div>
+        <div class="foot">
+          <div class="row"><span class="lbl">3 picks · could’ve hit</span><span class="mult">x25.4</span></div>
+          <div class="btn">LOCK IN PREDICTION →</div>
+        </div>
+      </div>
+      <p class="cap"><b>How it works:</b> chips are real book prices (Pinnacle→DraftKings). Tapping compounds the shadow multiplier with the same math as a real parlay. Submitting stores a paper slip (wager $0) that tracks live against the game.</p>
+    </div>
+
+    <!-- ROOM: PAPER BAND -->
+    <div class="phone">
+      <div class="flabel">Live room · SLIPS tab</div>
+      <div class="screen">
+        <div class="rtop">
+          <div class="rname"><span class="dot"></span><span class="t">Sunday Parlays</span><span class="badge">LIVE · 3/4 RIDING</span></div>
+        </div>
+        <div class="tabs"><div class="tab active">SLIPS</div><div class="tab">STATS</div><div class="tab">CHAT</div></div>
+        <div class="slips">
+          <!-- real money leaderboard -->
+          <div class="lbc">
+            <div class="hd">
+              <span class="nm">Callum</span><span class="you">LEADER</span>
+              <div class="dashes"><span class="dash hit"></span><span class="dash hit"></span><span class="dash pend"></span></div>
+              <span class="x" style="color:var(--white)">x6.2</span>
+            </div>
+          </div>
+          <div class="lbc">
+            <div class="hd">
+              <span class="nm">You</span><span class="you">YOU</span>
+              <div class="dashes"><span class="dash hit"></span><span class="dash pend"></span><span class="dash pend"></span></div>
+              <span class="x" style="color:var(--lime)">x4.1</span>
+            </div>
+          </div>
+
+          <!-- predictions band -->
+          <div class="pband">
+            <div class="phd"><span class="l">◆ Predictions</span><span class="s">free picks · real odds</span></div>
+            <div class="pc">
+              <div class="top">
+                <span class="nm">Jordan</span><span class="paper">PAPER</span>
+                <span class="x" style="color:var(--white)">x25.4</span>
+              </div>
+              <div class="meta">3 legs · could’ve hit</div>
+            </div>
+            <div class="pc bust">
+              <div class="top">
+                <span class="nm" style="text-decoration:line-through;color:var(--mutedAlt)">Sam</span><span class="paper">PAPER</span>
+                <span class="x" style="color:var(--mutedAlt)">Bust</span>
+              </div>
+              <div class="meta">4 legs · would’ve missed</div>
+            </div>
+            <div class="cta">Make a prediction — see what you’d have won →</div>
+          </div>
+        </div>
+      </div>
+      <p class="cap"><b>Kept honest:</b> the PAPER band sits below the real leaderboard and is excluded from the pot, settle-readiness, and squad counts. Non-bettors get a rank ("would’ve hit ✓") without ever touching real money.</p>
+    </div>
+  </div>
+</body>
+</html>
+</content>

@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>theBanker — Live Moments Feed mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg:#131313; --surface:#1e1e1e; --surface2:#2a2a2a; --card:#0e0e0e;
+    --border:#2a2a2a; --borderAccent:#444933;
+    --lime:#c3f400; --limeDark:#556d00; --limeDarker:#263500; --limeOutline:#8e9379;
+    --white:#fff; --text:#e5e2e1; --muted:#c8c6c5; --mutedAlt:#d4c9ac;
+    --red:#ffb4ab; --redDark:#2a1515; --warning:#f4d17a; --warningDark:#2b220e; --successDark:#0f1a00;
+    --sf:'Space Grotesk',sans-serif;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:#0a0a0a; font-family:var(--sf); color:var(--text); padding:32px 16px 64px; }
+  .page-head { max-width:960px; margin:0 auto 28px; }
+  .page-head h1 { font-size:22px; font-weight:700; color:var(--white); letter-spacing:-0.5px; }
+  .page-head p { font-size:13px; color:var(--muted); margin-top:6px; line-height:1.5; }
+  .frames { display:flex; gap:40px; justify-content:center; flex-wrap:wrap; align-items:flex-start; }
+  .frame-label { font-size:11px; letter-spacing:0.96px; color:var(--limeOutline); text-transform:uppercase; margin-bottom:10px; text-align:center; font-weight:700; }
+
+  /* Phone frame */
+  .phone { width:380px; }
+  .screen { background:var(--bg); border:1px solid var(--border); border-radius:14px; overflow:hidden; }
+
+  /* Room header */
+  .room-head { padding:14px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:10px; }
+  .room-head .title { font-weight:700; font-size:18px; color:var(--white); flex:1; }
+  .live-dot { width:7px; height:7px; border-radius:9999px; background:var(--lime); box-shadow:0 0 0 0 rgba(195,244,0,.5); animation:pulse 1.8s infinite; }
+  @keyframes pulse { 0%{box-shadow:0 0 0 0 rgba(195,244,0,.45);} 70%{box-shadow:0 0 0 7px rgba(195,244,0,0);} 100%{box-shadow:0 0 0 0 rgba(195,244,0,0);} }
+  .live-badge { font-size:10px; font-weight:700; letter-spacing:0.96px; color:var(--limeDarker); background:var(--lime); padding:3px 6px; border-radius:2px; }
+
+  /* Tabs */
+  .tabs { display:flex; border-bottom:1px solid var(--border); }
+  .tab { flex:1; text-align:center; padding:12px 0; font-size:12px; font-weight:700; letter-spacing:0.8px; color:var(--muted); border-bottom:2px solid transparent; }
+  .tab.active { color:var(--white); border-bottom-color:var(--lime); }
+
+  /* Feed */
+  .feed { padding:12px; display:flex; flex-direction:column; gap:9px; max-height:560px; overflow:hidden; }
+  .feed-head { display:flex; align-items:center; gap:8px; padding:2px 2px 4px; }
+  .feed-head .lbl { font-size:11px; letter-spacing:0.96px; color:var(--limeOutline); font-weight:700; text-transform:uppercase; }
+  .feed-head .updated { margin-left:auto; font-size:10px; color:var(--muted); display:flex; align-items:center; gap:5px; }
+
+  .moment { background:var(--surface2); border:1px solid var(--borderAccent); border-radius:4px; padding:11px 12px; position:relative; }
+  .moment.enter { animation:slideIn .4s cubic-bezier(.22,1,.36,1); }
+  @keyframes slideIn { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
+  .m-top { display:flex; align-items:center; gap:8px; margin-bottom:2px; }
+  .m-icon { width:22px; height:22px; border-radius:9999px; display:grid; place-items:center; font-size:12px; flex-shrink:0; }
+  .m-title { font-size:14px; font-weight:700; color:var(--white); line-height:1.25; flex:1; }
+  .m-time { font-size:10px; color:var(--muted); flex-shrink:0; }
+  .m-body { font-size:12.5px; color:var(--mutedAlt); line-height:1.4; padding-left:30px; }
+  .m-body b { color:var(--text); font-weight:700; }
+
+  /* accent variants */
+  .moment.hit { border-left:3px solid var(--lime); }
+  .moment.hit .m-icon { background:var(--successDark); color:var(--lime); border:1px solid var(--limeDark); }
+  .moment.bust { border-left:3px solid var(--red); }
+  .moment.bust .m-icon { background:var(--redDark); color:var(--red); }
+  .moment.near { border-left:3px solid var(--warning); }
+  .moment.near .m-icon { background:var(--warningDark); color:var(--warning); }
+  .moment.lead .m-icon { background:var(--limeDarker); color:var(--lime); }
+  .moment.info .m-icon { background:var(--surface); color:var(--muted); border:1px solid var(--border); }
+
+  /* reactions row */
+  .reacts { display:flex; align-items:center; gap:6px; margin-top:9px; padding-left:30px; flex-wrap:wrap; }
+  .react-chip { display:inline-flex; align-items:center; gap:4px; font-size:12px; background:var(--card); border:1px solid var(--border); border-radius:9999px; padding:3px 8px; color:var(--muted); cursor:pointer; }
+  .react-chip.on { border-color:var(--limeDark); background:var(--successDark); color:var(--lime); }
+  .react-chip .cnt { font-weight:700; font-size:11px; }
+  .react-add { width:26px; height:24px; display:grid; place-items:center; border:1px dashed var(--border); border-radius:9999px; color:var(--muted); font-size:13px; cursor:pointer; }
+
+  /* Emoji picker popover (static demo) */
+  .picker { display:inline-flex; gap:2px; background:var(--surface); border:1px solid var(--borderAccent); border-radius:9999px; padding:4px 6px; margin-top:9px; margin-left:30px; }
+  .picker span { font-size:15px; padding:2px 3px; cursor:pointer; border-radius:6px; }
+  .picker span:hover { background:var(--surface2); }
+
+  /* composer hint at bottom */
+  .feed-foot { padding:10px 14px; border-top:1px solid var(--border); font-size:11px; color:var(--muted); display:flex; align-items:center; gap:8px; }
+  .caption { max-width:380px; margin:14px auto 0; font-size:11.5px; color:var(--muted); line-height:1.55; }
+  .caption b { color:var(--mutedAlt); }
+</style>
+</head>
+<body>
+  <div class="page-head">
+    <h1>Live Moments Feed — the room becomes a shared live event</h1>
+    <p>Replaces the silently-mutating scoreboard with a real-time narrative the squad reacts to. Events derive from the existing 20s poll (leg hits/busts, near-misses, lead changes, kickoff/final, slip added). Each moment is reactable with the app's existing emoji set. Sits on top of the SLIPS tab.</p>
+  </div>
+
+  <div class="frames">
+    <!-- ============ MOBILE ============ -->
+    <div class="phone">
+      <div class="frame-label">Mobile · live room · SLIPS tab</div>
+      <div class="screen">
+        <div class="room-head">
+          <span class="live-dot"></span>
+          <span class="title">Sunday Parlays</span>
+          <span class="live-badge">LIVE · 4/6 RIDING</span>
+        </div>
+        <div class="tabs">
+          <div class="tab active">SLIPS</div>
+          <div class="tab">STATS</div>
+          <div class="tab">CHAT</div>
+        </div>
+
+        <div class="feed">
+          <div class="feed-head">
+            <span class="lbl">◆ Moments</span>
+            <span class="updated"><span class="live-dot"></span> updated 8s ago</span>
+          </div>
+
+          <!-- HIT -->
+          <div class="moment hit enter">
+            <div class="m-top">
+              <span class="m-icon">✓</span>
+              <span class="m-title">Callum's leg just HIT</span>
+              <span class="m-time">now</span>
+            </div>
+            <div class="m-body"><b>Haaland to score anytime</b> — landed 63'. Slip now <b>4.20×</b>, 1 leg to go.</div>
+            <div class="reacts">
+              <span class="react-chip on">🔥 <span class="cnt">3</span></span>
+              <span class="react-chip">🎉 <span class="cnt">1</span></span>
+              <span class="react-add">+</span>
+            </div>
+          </div>
+
+          <!-- NEAR MISS / one leg away -->
+          <div class="moment near">
+            <div class="m-top">
+              <span class="m-icon">◐</span>
+              <span class="m-title">Tom is one leg away</span>
+              <span class="m-time">1m</span>
+            </div>
+            <div class="m-body">Needs <b>1 more corner</b> (Over 9.5 · currently 9) to bank <b>$140</b>.</div>
+            <div class="picker" title="reaction picker (shown open for demo)">
+              <span>🔥</span><span>💀</span><span>🎉</span><span>😭</span><span>👀</span><span>🤣</span>
+            </div>
+          </div>
+
+          <!-- LEAD CHANGE -->
+          <div class="moment lead">
+            <div class="m-top">
+              <span class="m-icon">▲</span>
+              <span class="m-title">New leader: Callum</span>
+              <span class="m-time">2m</span>
+            </div>
+            <div class="m-body">Overtook <b>Sarah</b> — squad return now <b>+$310</b>.</div>
+            <div class="reacts">
+              <span class="react-chip">👀 <span class="cnt">2</span></span>
+              <span class="react-add">+</span>
+            </div>
+          </div>
+
+          <!-- BUST -->
+          <div class="moment bust">
+            <div class="m-top">
+              <span class="m-icon">✕</span>
+              <span class="m-title">Sarah's parlay busted</span>
+              <span class="m-time">4m</span>
+            </div>
+            <div class="m-body"><b>Saka 2+ shots on target</b> missed. Slip is <b>Bust</b>.</div>
+            <div class="reacts">
+              <span class="react-chip on">💀 <span class="cnt">4</span></span>
+              <span class="react-chip">😭 <span class="cnt">2</span></span>
+              <span class="react-add">+</span>
+            </div>
+          </div>
+
+          <!-- INFO: slip added / kickoff -->
+          <div class="moment info">
+            <div class="m-top">
+              <span class="m-icon">＋</span>
+              <span class="m-title">Jordan dropped a slip</span>
+              <span class="m-time">6m</span>
+            </div>
+            <div class="m-body">4 legs · <b>City vs Arsenal</b> · to win <b>$85</b>.</div>
+          </div>
+
+          <div class="moment info">
+            <div class="m-top">
+              <span class="m-icon">⚑</span>
+              <span class="m-title">Kick-off</span>
+              <span class="m-time">21m</span>
+            </div>
+            <div class="m-body"><b>City vs Arsenal</b> is underway — 6 slips riding.</div>
+          </div>
+        </div>
+
+        <div class="feed-foot">
+          <span class="live-dot"></span> Moments update automatically as the game plays
+        </div>
+      </div>
+
+      <p class="caption"><b>Interaction:</b> new moments slide in at the top with the pulse cue; tap <b>+</b> to open the emoji picker (shown open on the "one leg away" card); your own reactions highlight lime. Reduced-motion users get the same feed without the slide/pulse.</p>
+    </div>
+
+    <!-- ============ DESKTOP (wider column) ============ -->
+    <div class="phone" style="width:460px;">
+      <div class="frame-label">Desktop · feed column detail</div>
+      <div class="screen">
+        <div class="room-head">
+          <span class="live-dot"></span>
+          <span class="title">Sunday Parlays</span>
+          <span class="live-badge">LIVE</span>
+        </div>
+        <div class="feed" style="max-height:none;">
+          <div class="feed-head">
+            <span class="lbl">◆ Moments</span>
+            <span class="updated"><span class="live-dot"></span> live</span>
+          </div>
+
+          <div class="moment hit enter">
+            <div class="m-top">
+              <span class="m-icon">✓</span>
+              <span class="m-title">Callum's leg just HIT — Haaland scored</span>
+              <span class="m-time">now</span>
+            </div>
+            <div class="m-body">Slip now <b>4.20×</b> · 1 leg to go · projected <b>$168</b></div>
+            <div class="reacts">
+              <span class="react-chip on">🔥 <span class="cnt">3</span></span>
+              <span class="react-chip">🎉 <span class="cnt">1</span></span>
+              <span class="react-chip">🤣 <span class="cnt">1</span></span>
+              <span class="react-add">+</span>
+            </div>
+          </div>
+
+          <div class="moment near">
+            <div class="m-top">
+              <span class="m-icon">◐</span>
+              <span class="m-title">3 people are one leg away</span>
+              <span class="m-time">1m</span>
+            </div>
+            <div class="m-body">Everyone's riding <b>Over 9.5 corners</b> — currently 9. One more banks <b>$410</b> across the squad.</div>
+            <div class="reacts">
+              <span class="react-chip on">👀 <span class="cnt">5</span></span>
+              <span class="react-add">+</span>
+            </div>
+          </div>
+
+          <div class="moment lead">
+            <div class="m-top">
+              <span class="m-icon">▲</span>
+              <span class="m-title">New leader: Callum overtook Sarah</span>
+              <span class="m-time">2m</span>
+            </div>
+            <div class="m-body">Squad return now <b>+$310</b></div>
+            <div class="reacts">
+              <span class="react-chip">👀 <span class="cnt">2</span></span>
+              <span class="react-add">+</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="caption"><b>Event types (v1):</b> leg HIT · leg BUST/parlay bust · one-leg-away (near-miss, fires once) · lead change · slip added · kick-off · full-time. All derived from data the poll already computes — no extra fetch. Aggregated moments ("3 people are one leg away") make the shared stakes legible.</p>
+    </div>
+  </div>
+</body>
+</html>
+</content>

@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>theBanker — Community Profile</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --lime: #C8FF00;
+    --lime-dim: #9AC400;
+    --dark: #0E0E0E;
+    --card: #161616;
+    --card2: #1D1D1D;
+    --border: #2A2A2A;
+    --muted: #5A5A5A;
+    --text: #F0EDE6;
+    --red: #FF3B30;
+    --win: #C8FF00;
+    --loss: #FF3B30;
+    --push: #5A5A5A;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--dark);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 0 0 80px 0;
+  }
+
+  .phone {
+    width: 390px;
+    min-height: 100vh;
+    background: var(--dark);
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* STATUS BAR */
+  .status-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 24px 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+
+  /* NAV */
+  .nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 20px 16px;
+  }
+  .nav-back {
+    width: 36px; height: 36px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text);
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .nav-handle {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+  .nav-more {
+    width: 36px; height: 36px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    gap: 3px;
+    cursor: pointer;
+  }
+  .dot { width: 3px; height: 3px; background: var(--text); border-radius: 50%; }
+
+  /* HERO */
+  .hero {
+    padding: 4px 20px 0;
+  }
+
+  .avatar-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .avatar {
+    width: 76px; height: 76px;
+    border-radius: 50%;
+    background: var(--lime);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px;
+    color: var(--dark);
+    letter-spacing: 0.02em;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .avatar-badge {
+    position: absolute;
+    bottom: 0; right: 0;
+    width: 22px; height: 22px;
+    background: var(--dark);
+    border: 2px solid var(--dark);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+  }
+
+  .follow-btn {
+    height: 36px;
+    padding: 0 20px;
+    background: var(--lime);
+    color: var(--dark);
+    border: none;
+    border-radius: 6px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .follow-btn:hover { opacity: 0.85; }
+
+  .name-block { margin-bottom: 10px; }
+  .display-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    color: var(--text);
+  }
+  .handle-line {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    margin-top: 3px;
+  }
+
+  .bio {
+    font-size: 13px;
+    color: #888;
+    line-height: 1.5;
+    margin-bottom: 14px;
+  }
+
+  /* MUTUALS */
+  .mutuals-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  .mutual-avatars {
+    display: flex;
+  }
+  .mutual-avatar {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    border: 1.5px solid var(--dark);
+    font-size: 8px;
+    font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+    margin-left: -5px;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .mutual-avatar:first-child { margin-left: 0; }
+  .ma-1 { background: #FF6B35; color: #fff; }
+  .ma-2 { background: #4ECDC4; color: #fff; }
+  .ma-3 { background: #A855F7; color: #fff; }
+  .mutuals-text {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .mutuals-text strong {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  /* STATS STRIP */
+  .stats-strip {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .stat-cell {
+    padding: 12px 14px;
+    position: relative;
+  }
+  .stat-cell + .stat-cell::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 12px; bottom: 12px;
+    width: 1px;
+    background: var(--border);
+  }
+  .stat-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .stat-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 0.04em;
+    line-height: 1;
+  }
+  .stat-value.positive { color: var(--lime); }
+  .stat-value.negative { color: var(--red); }
+  .stat-sub {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 1px;
+  }
+
+  /* FORM STRIP */
+  .form-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .form-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .form-squares {
+    display: flex;
+    gap: 4px;
+  }
+  .sq {
+    width: 28px; height: 28px;
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+  }
+  .sq.w { background: rgba(200,255,0,0.15); color: var(--lime); border: 1px solid rgba(200,255,0,0.3); }
+  .sq.l { background: rgba(255,59,48,0.12); color: var(--red); border: 1px solid rgba(255,59,48,0.25); }
+  .sq.p { background: rgba(90,90,90,0.2); color: var(--muted); border: 1px solid var(--border); }
+
+  /* SQUADS */
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .squad-pills {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+  }
+  .squad-pill {
+    height: 30px;
+    padding: 0 12px;
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .squad-pill:hover { border-color: var(--lime); }
+  .squad-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+  }
+
+  /* PINNED */
+  .pinned-section { margin-bottom: 4px; }
+  .pinned-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .pin-icon { font-size: 11px; }
+
+  .highlight-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 18px;
+    position: relative;
+  }
+  .highlight-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--lime);
+  }
+  .hc-top {
+    padding: 14px 14px 10px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .hc-match {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin-bottom: 4px;
+    text-transform: uppercase;
+  }
+  .hc-pick {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 0.04em;
+    line-height: 1.1;
+    color: var(--text);
+  }
+  .hc-odds {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--lime);
+    font-weight: 500;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .hc-result {
+    padding: 0 14px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .result-badge {
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 4px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    display: flex; align-items: center;
+  }
+  .result-badge.win { background: rgba(200,255,0,0.12); color: var(--lime); border: 1px solid rgba(200,255,0,0.3); }
+  .hc-caption {
+    font-size: 12px;
+    color: #666;
+    flex: 1;
+  }
+  .hc-reactions {
+    padding: 0 14px 14px;
+    display: flex;
+    gap: 8px;
+  }
+  .reaction {
+    height: 28px;
+    padding: 0 10px;
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    display: flex; align-items: center; gap: 5px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .reaction:hover { border-color: var(--lime); }
+  .reaction-count {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .comments-hint {
+    font-size: 11px;
+    color: var(--muted);
+    padding: 0 14px 12px;
+    cursor: pointer;
+  }
+  .comments-hint:hover { color: var(--text); }
+
+  /* DIVIDER */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 0 0 18px;
+  }
+
+  /* TAB BAR */
+  .tab-bar {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+    padding: 0 20px;
+  }
+  .tab {
+    padding: 10px 0;
+    margin-right: 24px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: color 0.15s;
+  }
+  .tab.active {
+    color: var(--lime);
+    border-bottom-color: var(--lime);
+  }
+
+  /* FEED POST */
+  .post-card {
+    margin: 0 20px 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .post-header {
+    padding: 12px 14px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .post-meta {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+  .post-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 7px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .post-legs {
+    padding: 0 14px 12px;
+  }
+  .leg-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 0;
+    border-bottom: 1px solid #1F1F1F;
+  }
+  .leg-row:last-child { border-bottom: none; }
+  .leg-pick { font-size: 12px; font-weight: 500; color: var(--text); }
+  .leg-detail { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .leg-status {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .leg-status.hit { background: var(--lime); }
+  .leg-status.miss { background: var(--red); }
+  .post-footer {
+    padding: 10px 14px;
+    background: #131313;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .pf-result {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px;
+    letter-spacing: 0.04em;
+  }
+  .pf-result.win { color: var(--lime); }
+  .pf-result.loss { color: var(--red); }
+  .pf-odds {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .pf-reactions {
+    display: flex;
+    gap: 6px;
+  }
+  .sm-reaction {
+    font-size: 14px;
+    cursor: pointer;
+    opacity: 0.6;
+    transition: opacity 0.15s;
+  }
+  .sm-reaction:hover { opacity: 1; }
+
+  /* BOTTOM NAV */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    width: 390px;
+    background: rgba(14,14,14,0.95);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding: 10px 0 24px;
+  }
+  .nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+  }
+  .nav-icon { font-size: 20px; opacity: 0.4; }
+  .nav-icon.active { opacity: 1; }
+  .nav-dot {
+    width: 4px; height: 4px;
+    border-radius: 50%;
+    background: var(--lime);
+  }
+
+  /* SCROLL AREA */
+  .scroll-area {
+    overflow-y: auto;
+    height: 100vh;
+    padding-bottom: 80px;
+  }
+  .scroll-area::-webkit-scrollbar { display: none; }
+
+  .hero { padding: 4px 20px 18px; }
+
+  /* ANIMATE IN */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .animate { animation: fadeUp 0.4s ease both; }
+  .animate-1 { animation-delay: 0.05s; }
+  .animate-2 { animation-delay: 0.1s; }
+  .animate-3 { animation-delay: 0.15s; }
+  .animate-4 { animation-delay: 0.2s; }
+  .animate-5 { animation-delay: 0.25s; }
+  .animate-6 { animation-delay: 0.3s; }
+  .animate-7 { animation-delay: 0.35s; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="scroll-area">
+
+    <!-- STATUS BAR -->
+    <div class="status-bar">
+      <span>9:41</span>
+      <span>●●●</span>
+    </div>
+
+    <!-- NAV -->
+    <div class="nav">
+      <div class="nav-back">←</div>
+      <span class="nav-handle">@jakethesharp</span>
+      <div class="nav-more">
+        <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      </div>
+    </div>
+
+    <!-- HERO -->
+    <div class="hero">
+
+      <!-- AVATAR ROW -->
+      <div class="avatar-row animate animate-1">
+        <div class="avatar">
+          JS
+          <div class="avatar-badge">🔥</div>
+        </div>
+        <button class="follow-btn">+ Follow</button>
+      </div>
+
+      <!-- NAME -->
+      <div class="name-block animate animate-2">
+        <div class="display-name">Jake Sharpe</div>
+        <div class="handle-line">@jakethesharp · Joined Jan 2025</div>
+      </div>
+
+      <!-- BIO -->
+      <div class="bio animate animate-2">
+        Value-first. World Cup every session. Never bet against Mbappé at home.
+      </div>
+
+      <!-- MUTUALS -->
+      <div class="mutuals-row animate animate-2">
+        <div class="mutual-avatars">
+          <div class="mutual-avatar ma-1">T</div>
+          <div class="mutual-avatar ma-2">R</div>
+          <div class="mutual-avatar ma-3">L</div>
+        </div>
+        <div class="mutuals-text">Followed by <strong>Tom, Ricky</strong> and 1 other</div>
+      </div>
+
+      <!-- STATS STRIP -->
+      <div class="stats-strip animate animate-3">
+        <div class="stat-cell">
+          <div class="stat-label">Record</div>
+          <div class="stat-value">47–29</div>
+          <div class="stat-sub">62% win rate</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label">ROI</div>
+          <div class="stat-value positive">+14.2%</div>
+          <div class="stat-sub">last 30 days</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label">CLV</div>
+          <div class="stat-value positive">+0.08</div>
+          <div class="stat-sub">avg vs close</div>
+        </div>
+      </div>
+
+      <!-- FORM STRIP -->
+      <div class="form-row animate animate-3">
+        <div class="form-label">Form</div>
+        <div class="form-squares">
+          <div class="sq w">W</div>
+          <div class="sq w">W</div>
+          <div class="sq l">L</div>
+          <div class="sq w">W</div>
+          <div class="sq p">P</div>
+        </div>
+      </div>
+
+      <!-- SQUADS -->
+      <div class="animate animate-4">
+        <div class="section-label">Squads</div>
+        <div class="squad-pills">
+          <div class="squad-pill">
+            <div class="squad-dot" style="background:#C8FF00"></div>
+            The Lads
+          </div>
+          <div class="squad-pill">
+            <div class="squad-dot" style="background:#FF6B35"></div>
+            WC2026 Group
+          </div>
+          <div class="squad-pill">
+            <div class="squad-dot" style="background:#4ECDC4"></div>
+            Sharps Only
+          </div>
+        </div>
+      </div>
+
+      <!-- PINNED HIGHLIGHT -->
+      <div class="pinned-section animate animate-5">
+        <div class="pinned-header">
+          <span class="pin-icon">📌</span>
+          <div class="section-label" style="margin-bottom:0">Pinned Highlight</div>
+        </div>
+        <div class="highlight-card">
+          <div class="hc-top">
+            <div>
+              <div class="hc-match">World Cup · ARG vs FRA · Final</div>
+              <div class="hc-pick">Mbappé Anytime Scorer<br>+ Argentina -0.5 AH</div>
+            </div>
+            <div class="hc-odds">+285</div>
+          </div>
+          <div class="hc-result">
+            <div class="result-badge win">WON</div>
+            <div class="hc-caption">Called this 3 days out. Never doubted.</div>
+          </div>
+          <div class="hc-reactions">
+            <div class="reaction">🔥 <span class="reaction-count">24</span></div>
+            <div class="reaction">🎉 <span class="reaction-count">11</span></div>
+            <div class="reaction">😤 <span class="reaction-count">3</span></div>
+          </div>
+          <div class="comments-hint">View 8 comments →</div>
+        </div>
+      </div>
+
+    </div><!-- /hero -->
+
+    <!-- DIVIDER -->
+    <div class="divider"></div>
+
+    <!-- TABS -->
+    <div class="tab-bar animate animate-6">
+      <div class="tab active">Posts</div>
+      <div class="tab">Sessions</div>
+    </div>
+
+    <!-- POST 1 -->
+    <div class="post-card animate animate-7">
+      <div class="post-header">
+        <div class="post-meta">2h ago · WC Semis</div>
+        <div class="post-tag">3-leg parlay</div>
+      </div>
+      <div class="post-legs">
+        <div class="leg-row">
+          <div>
+            <div class="leg-pick">Spain ML</div>
+            <div class="leg-detail">vs England · −135</div>
+          </div>
+          <div class="leg-status hit"></div>
+        </div>
+        <div class="leg-row">
+          <div>
+            <div class="leg-pick">Over 2.5 Goals</div>
+            <div class="leg-detail">Spain vs England · −110</div>
+          </div>
+          <div class="leg-status hit"></div>
+        </div>
+        <div class="leg-row">
+          <div>
+            <div class="leg-pick">Yamal First Scorer</div>
+            <div class="leg-detail">+380</div>
+          </div>
+          <div class="leg-status miss"></div>
+        </div>
+      </div>
+      <div class="post-footer">
+        <div>
+          <div class="pf-result loss">LOSS</div>
+          <div class="pf-odds">+640 parlay</div>
+        </div>
+        <div class="pf-reactions">
+          <span class="sm-reaction">💀</span>
+          <span class="sm-reaction">😬</span>
+          <span class="sm-reaction">🔥</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- POST 2 -->
+    <div class="post-card animate animate-7">
+      <div class="post-header">
+        <div class="post-meta">Yesterday · QF</div>
+        <div class="post-tag">single</div>
+      </div>
+      <div class="post-legs">
+        <div class="leg-row">
+          <div>
+            <div class="leg-pick">Brazil -1 AH</div>
+            <div class="leg-detail">vs Portugal · −115</div>
+          </div>
+          <div class="leg-status hit"></div>
+        </div>
+      </div>
+      <div class="post-footer">
+        <div>
+          <div class="pf-result win">WIN</div>
+          <div class="pf-odds">−115 single</div>
+        </div>
+        <div class="pf-reactions">
+          <span class="sm-reaction">🔥</span>
+          <span class="sm-reaction">🎉</span>
+          <span class="sm-reaction">🤞</span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /scroll-area -->
+
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav">
+    <div class="nav-item"><div class="nav-icon">⚡</div></div>
+    <div class="nav-item">
+      <div class="nav-icon active">👥</div>
+      <div class="nav-dot"></div>
+    </div>
+    <div class="nav-item"><div class="nav-icon">＋</div></div>
+    <div class="nav-item"><div class="nav-icon">🔔</div></div>
+    <div class="nav-item"><div class="nav-icon">👤</div></div>
+  </div>
+
+</div><!-- /phone -->
+</body>
+</html>

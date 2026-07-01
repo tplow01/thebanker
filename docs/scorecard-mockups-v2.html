@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>theBanker — Score Card Variations (2 & 3)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#131313; --surface:#1e1e1e; --surface2:#2a2a2a; --card:#0e0e0e;
+    --border:#2a2a2a; --borderAccent:#444933; --lime:#c3f400; --limeDark:#556d00;
+    --limeDarker:#263500; --white:#ffffff; --text:#e5e2e1; --muted:#c8c6c5;
+    --mutedAlt:#d4c9ac; --red:#ffb4ab; --warning:#f4d17a;
+    --spring:cubic-bezier(0.22,1,0.36,1); --pop:cubic-bezier(0,0,0.3,1);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{margin:0; background:#0a0a0a; font-family:'Space Grotesk',sans-serif; color:var(--text); padding:40px 16px 120px;}
+  .page-head{max-width:820px; margin:0 auto 32px; text-align:center;}
+  .page-head h1{font-size:22px; font-weight:700; letter-spacing:-0.4px; margin:0 0 6px; color:#fff;}
+  .page-head p{font-size:13px; color:var(--muted); margin:0;}
+  .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(360px,1fr)); gap:28px; max-width:1500px; margin:0 auto; align-items:start;}
+  .col{display:flex; flex-direction:column; align-items:center;}
+  .meta{width:390px; max-width:100%; margin:0 0 10px; padding:0 6px;}
+  .meta .name{font-size:13px; font-weight:700; letter-spacing:0.4px; color:#fff;}
+  .meta .desc{font-size:11.5px; color:var(--muted); margin-top:3px; line-height:1.45;}
+  .meta .h{display:inline-block; margin-top:6px; font-size:10px; font-weight:700; letter-spacing:0.6px; color:var(--mutedAlt); background:#1a1a1a; border:1px solid var(--border); border-radius:3px; padding:3px 7px;}
+  .meta .fam{display:inline-block; margin:6px 0 0 5px; font-size:10px; font-weight:700; letter-spacing:0.6px; color:var(--limeDark); background:#16170a; border:1px solid var(--borderAccent); border-radius:3px; padding:3px 7px;}
+
+  .phone{width:390px; max-width:100%; background:var(--bg); border:1px solid #232323; border-radius:22px; overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,0.55);}
+  .statusbar{height:34px; display:flex; align-items:center; justify-content:space-between; padding:0 18px; font-size:12px; font-weight:600; color:#fff;}
+  .navhdr{display:flex; align-items:center; justify-content:space-between; padding:10px 18px 12px;}
+  .navhdr .code{font-size:13px; font-weight:700; letter-spacing:1px; color:var(--lime);}
+  .navhdr .room{font-size:12px; color:var(--muted);}
+  .approom-pad{padding:0 0 14px;}
+
+  .dot{width:7px; height:7px; border-radius:50%; flex:none;}
+  .dot.live{background:var(--red);}
+  .dot.live.pulse{animation:pulse 1.4s cubic-bezier(0.45,0,0.55,1) infinite;}
+  .dot.final{background:var(--mutedAlt);} .dot.upcoming{background:#6a6a6a;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.2;}}
+  @media (prefers-reduced-motion:reduce){.dot.pulse{animation:none;}}
+  .label{font-size:11px; font-weight:700; letter-spacing:0.9px; color:var(--mutedAlt); text-transform:uppercase;}
+
+  .pot{margin:10px 16px 0; background:var(--lime); border-radius:6px; padding:13px 16px; display:flex; justify-content:space-between; align-items:flex-end;}
+  .pot .l{font-size:10px; font-weight:700; letter-spacing:0.9px; color:var(--limeDark); display:block; margin-bottom:3px;}
+  .pot .v{font-weight:700; font-size:22px; color:var(--limeDark);} .pot .v.sm{font-size:18px;}
+  .tabs{margin:10px 16px 0; display:flex; gap:3px; background:var(--surface2); border:1px solid var(--borderAccent); border-radius:5px; padding:3px;}
+  .tabs button{flex:1; border:0; padding:8px 0; border-radius:4px; cursor:pointer; font-family:inherit; font-weight:700; font-size:11px; letter-spacing:0.8px; color:var(--mutedAlt); background:transparent;}
+  .tabs button.on{background:var(--lime); color:var(--limeDark);}
+
+  /* shared hero internals */
+  .hero-top{display:flex; justify-content:space-between; align-items:center; margin-bottom:13px;}
+  .pill{display:flex; align-items:center; gap:5px; background:var(--card); border:1px solid var(--borderAccent); padding:5px 9px; border-radius:3px;}
+  .pill span{font-weight:700; font-size:11px; letter-spacing:0.9px; color:var(--text);}
+  .hero-score{display:flex; align-items:center; justify-content:space-between; gap:10px;}
+  .hero-score .side{flex:1; min-width:0;} .hero-score .side.r{text-align:right;}
+  .hero-score .big{font-weight:700; font-size:30px; color:#fff; line-height:1.1;}
+  .hero-score .nm{font-size:13px; color:var(--mutedAlt); letter-spacing:0.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .hero-score .box{background:var(--card); border:1px solid var(--borderAccent); border-radius:4px; padding:5px 14px; display:flex; gap:6px; align-items:center; flex:none;}
+  .hero-score .box .n{font-weight:700; font-size:30px; color:#fff;} .hero-score .box .d{font-weight:700; font-size:18px; color:var(--mutedAlt);}
+  .hero-stats{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:14px;}
+  .hero-stats .c{text-align:center;}
+  .hero-stats .c .l{font-size:10px; font-weight:700; letter-spacing:0.8px; color:var(--mutedAlt); display:block; margin-bottom:4px;}
+  .hero-stats .c .v{font-size:13px; font-weight:500; color:#fff;}
+  .hero-shell{margin:0 16px; background:var(--surface2); border:1px solid var(--borderAccent); border-radius:8px; padding:16px;}
+
+  /* ===== 2A — Segmented (scores in chip) ===== */
+  .seg{display:flex; gap:5px; margin:0 16px 10px; background:var(--card); border:1px solid var(--border); border-radius:7px; padding:4px;}
+  .seg button{flex:1; border:0; background:transparent; cursor:pointer; font-family:inherit; padding:8px 4px 7px; border-radius:5px; display:flex; flex-direction:column; align-items:center; gap:3px; transition:background 180ms var(--pop);}
+  .seg button.on{background:var(--surface2);}
+  .seg .mt{font-weight:700; font-size:12px; color:var(--mutedAlt); letter-spacing:0.2px;}
+  .seg button.on .mt{color:#fff;}
+  .seg .msc{font-weight:700; font-size:11px; color:#6f6f6f; font-variant-numeric:tabular-nums;}
+  .seg button.on .msc{color:var(--lime);}
+  .seg .ind{width:16px; height:3px; border-radius:2px; background:#3a3a3a; margin-top:2px;}
+  .seg button.on .ind.live{background:var(--red);} .seg button.on .ind.final{background:var(--mutedAlt);} .seg button.on .ind.upcoming{background:#6a6a6a;}
+
+  /* ===== 2B — Pill switcher (rounded, status dot) ===== */
+  .pills{display:flex; gap:7px; margin:0 16px 10px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px;}
+  .pills::-webkit-scrollbar{display:none;}
+  .pills button{flex:none; border:1px solid var(--border); background:var(--card); cursor:pointer; font-family:inherit;
+    padding:7px 12px; border-radius:999px; display:flex; align-items:center; gap:7px; transition:all 180ms var(--spring);}
+  .pills button.on{border-color:var(--lime); background:#16170a;}
+  .pills .mt{font-weight:700; font-size:12px; color:var(--mutedAlt); letter-spacing:0.3px;}
+  .pills button.on .mt{color:#fff;}
+  .pills .psc{font-weight:700; font-size:12px; color:var(--lime); font-variant-numeric:tabular-nums;}
+
+  /* ===== 2C — Underline tabs (minimal, flush) ===== */
+  .utabs{display:flex; gap:2px; margin:0 16px 12px; border-bottom:1px solid var(--border);}
+  .utabs button{flex:1; border:0; background:transparent; cursor:pointer; font-family:inherit; padding:9px 4px 10px;
+    display:flex; flex-direction:column; align-items:center; gap:4px; position:relative;}
+  .utabs .mt{font-weight:700; font-size:12.5px; color:#6f6f6f; letter-spacing:0.3px; display:flex; align-items:center; gap:6px;}
+  .utabs button.on .mt{color:#fff;}
+  .utabs .msc{font-size:10px; font-weight:700; color:#5f5f5f; letter-spacing:0.5px;}
+  .utabs button.on .msc{color:var(--lime);}
+  .utabs .bar{position:absolute; left:14%; right:14%; bottom:-1px; height:2.5px; border-radius:2px; background:transparent;}
+  .utabs button.on .bar{background:var(--lime);}
+
+  /* ===== 3A — Ribbon (refined, focused lit) ===== */
+  .ribbon{display:flex; gap:8px; margin:0 16px 10px; overflow-x:auto; padding-bottom:2px; scrollbar-width:none;}
+  .ribbon::-webkit-scrollbar{display:none;}
+  .ribbon .chip{flex:none; min-width:120px; background:var(--card); border:1px solid var(--border); border-radius:6px; padding:8px 10px; cursor:pointer; transition:border-color 180ms var(--spring), background 160ms var(--pop);}
+  .ribbon .chip.on{border-color:var(--lime); background:#16170a;}
+  .ribbon .chip .r1{display:flex; align-items:center; gap:6px; font-size:10px; font-weight:700; letter-spacing:0.6px; color:var(--mutedAlt); margin-bottom:5px;}
+  .ribbon .chip .r2{display:flex; align-items:center; justify-content:space-between;}
+  .ribbon .chip .tm{font-weight:700; font-size:13px; color:#fff;}
+  .ribbon .chip .sc{font-weight:700; font-size:13px; color:var(--lime); font-variant-numeric:tabular-nums;}
+
+  /* ===== 3B — Ribbon mini-scorebug (compact 2-line, team stack) ===== */
+  .bug{display:flex; gap:7px; margin:0 16px 10px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px;}
+  .bug::-webkit-scrollbar{display:none;}
+  .bug .b{flex:none; width:104px; background:var(--card); border:1px solid var(--border); border-radius:6px; padding:7px 9px; cursor:pointer; transition:all 180ms var(--spring);}
+  .bug .b.on{border-color:var(--lime); background:#16170a;}
+  .bug .b .st{display:flex; align-items:center; gap:5px; font-size:9px; font-weight:700; letter-spacing:0.6px; color:var(--mutedAlt); margin-bottom:5px;}
+  .bug .b .ln{display:flex; align-items:center; justify-content:space-between; font-weight:700; font-size:13px; color:#fff;}
+  .bug .b .ln .n{color:var(--lime); font-variant-numeric:tabular-nums;}
+  .bug .b .ln.dim .n{color:#6f6f6f;}
+
+  /* ===== 3C — Sticky rail header (full-bleed scores strip + arrows) ===== */
+  .strip{display:flex; align-items:stretch; margin:0 16px 10px; background:var(--card); border:1px solid var(--border); border-radius:8px; overflow:hidden;}
+  .strip .nav{width:34px; display:flex; align-items:center; justify-content:center; color:var(--muted); cursor:pointer; font-size:16px; background:#121212;}
+  .strip .nav:active{background:var(--surface2);}
+  .strip .cur{flex:1; display:flex; align-items:center; justify-content:center; gap:12px; padding:9px 8px;}
+  .strip .cur .st{display:flex; align-items:center; gap:5px; font-size:10px; font-weight:700; letter-spacing:0.6px; color:var(--mutedAlt);}
+  .strip .cur .ln{font-weight:700; font-size:15px; color:#fff;}
+  .strip .cur .ln .n{color:var(--lime); font-variant-numeric:tabular-nums;}
+  .strip .ct{display:flex; gap:4px; justify-content:center; margin:-4px 16px 10px;}
+  .strip-wrap .ct span{width:6px; height:6px; border-radius:50%; background:var(--borderAccent);}
+  .strip-wrap .ct span.on{background:var(--lime); width:18px; border-radius:3px;}
+
+  .hint{text-align:center; font-size:10px; color:var(--muted); margin-top:2px; letter-spacing:0.4px;}
+</style>
+</head>
+<body>
+  <div class="page-head">
+    <h1>Variations on Segmented Hero (2) & Scorebug Ribbon (3)</h1>
+    <p>Tap any game to swap the hero. Same hero card body across all — only the selector changes. Real tokens.</p>
+  </div>
+  <div class="grid" id="grid"></div>
+
+<script>
+const GAMES=[
+  {home:'ARS',away:'CHE',homeName:'Arsenal',awayName:'Chelsea',hs:2,as:1,status:'live',time:"67'",comp:'PREMIER LEAGUE',stats:[['POSS','58%'],['SOT','5'],['SHOTS','12'],['CORNERS','6']]},
+  {home:'LIV',away:'MCI',homeName:'Liverpool',awayName:'Man City',hs:0,as:0,status:'live',time:'HT',comp:'PREMIER LEAGUE',stats:[['POSS','47%'],['SOT','2'],['SHOTS','7'],['CORNERS','3']]},
+  {home:'TOT',away:'AVL',homeName:'Tottenham',awayName:'Aston Villa',hs:3,as:2,status:'final',time:'FT',comp:'PREMIER LEAGUE',stats:[['POSS','61%'],['SOT','8'],['SHOTS','16'],['CORNERS','9']]},
+];
+const stxt=g=>g.status==='live'?(g.time==='HT'?'HT':'LIVE '+g.time):g.status==='final'?'FT':g.time;
+const isPulse=g=>g.status==='live'&&g.time!=='HT';
+
+function heroBody(g){
+  return `<div class="hero-top">
+    <div class="pill"><span class="dot ${g.status} ${isPulse(g)?'pulse':''}"></span><span>${stxt(g)}</span></div>
+    <div class="label">${g.comp}</div></div>
+  <div class="hero-score">
+    <div class="side"><div class="big">${g.home}</div><div class="nm">${g.homeName}</div></div>
+    <div class="box"><span class="n">${g.hs}</span><span class="d">-</span><span class="n">${g.as}</span></div>
+    <div class="side r"><div class="big">${g.away}</div><div class="nm">${g.awayName}</div></div></div>
+  <div class="hero-stats">${g.stats.map(s=>`<div class="c"><span class="l">${s[0]}</span><span class="v">${s[1]}</span></div>`).join('')}</div>`;
+}
+function frame(name,fam,desc,height,id){
+  return `<div class="col"><div class="meta"><div class="name">${name}</div>
+    <div class="desc">${desc}</div><span class="h">≈ ${height}</span><span class="fam">${fam}</span></div>
+    <div class="phone"><div class="statusbar"><span>9:41</span><span>theBanker</span></div>
+    <div class="navhdr"><span class="code">ROOM · 4F2K9P</span><span class="room">Sunday Sweats</span></div>
+    <div class="approom-pad" id="${id}"></div>
+    <div class="pot"><div><span class="l">SQUAD POT</span><span class="v">$420.00</span></div>
+    <div style="text-align:right"><span class="l">ACTIVE RUNNERS</span><span class="v sm">5 / 6</span></div></div>
+    <div class="tabs"><button class="on">SLIPS</button><button>STATS</button><button>CHAT</button></div></div></div>`;
+}
+const st={a:0,b:0,c:0,ra:0,rb:0,rc:0};
+
+function rA(){const e=document.getElementById('a'),f=st.a;let s='<div class="seg">';
+  GAMES.forEach((g,i)=>{s+=`<button class="${i===f?'on':''}" onclick="st.a=${i};rA()"><span class="mt">${g.home}·${g.away}</span><span class="msc">${g.hs}-${g.as}</span><span class="ind ${g.status}"></span></button>`;});
+  e.innerHTML=s+'</div><div class="hero-shell">'+heroBody(GAMES[f])+'</div>';}
+
+function rB(){const e=document.getElementById('b'),f=st.b;let s='<div class="pills">';
+  GAMES.forEach((g,i)=>{s+=`<button class="${i===f?'on':''}" onclick="st.b=${i};rB()"><span class="dot ${g.status} ${isPulse(g)?'pulse':''}"></span><span class="mt">${g.home}·${g.away}</span><span class="psc">${g.hs}-${g.as}</span></button>`;});
+  e.innerHTML=s+'</div><div class="hero-shell">'+heroBody(GAMES[f])+'</div>';}
+
+function rC(){const e=document.getElementById('c'),f=st.c;let s='<div class="utabs">';
+  GAMES.forEach((g,i)=>{s+=`<button class="${i===f?'on':''}" onclick="st.c=${i};rC()"><span class="mt"><span class="dot ${g.status} ${isPulse(g)?'pulse':''}"></span>${g.home}·${g.away}</span><span class="msc">${g.hs}-${g.as} · ${stxt(g)}</span><span class="bar"></span></button>`;});
+  e.innerHTML=s+'</div><div class="hero-shell">'+heroBody(GAMES[f])+'</div>';}
+
+function rRA(){const e=document.getElementById('ra'),f=st.ra;let s='<div class="ribbon">';
+  GAMES.forEach((g,i)=>{s+=`<div class="chip ${i===f?'on':''}" onclick="st.ra=${i};rRA()"><div class="r1"><span class="dot ${g.status} ${isPulse(g)?'pulse':''}"></span>${stxt(g)}</div><div class="r2"><span class="tm">${g.home}</span><span class="sc">${g.hs}-${g.as}</span><span class="tm">${g.away}</span></div></div>`;});
+  e.innerHTML=s+'</div><div class="hero-shell">'+heroBody(GAMES[f])+'</div>';}
+
+function rRB(){const e=document.getElementById('rb'),f=st.rb;let s='<div class="bug">';
+  GAMES.forEach((g,i)=>{const dim=i===f?'':'dim';s+=`<div class="b ${i===f?'on':''}" onclick="st.rb=${i};rRB()"><div class="st"><span class="dot ${g.status} ${isPulse(g)?'pulse':''}"></span>${stxt(g)}</div><div class="ln ${dim}"><span>${g.home}</span><span class="n">${g.hs}</span></div><div class="ln ${dim}"><span>${g.away}</span><span class="n">${g.as}</span></div></div>`;});
+  e.innerHTML=s+'</div><div class="hero-shell">'+heroBody(GAMES[f])+'</div>';}
+
+function rRC(){const e=document.getElementById('rc'),f=st.rc,g=GAMES[f];
+  let dots='';GAMES.forEach((x,i)=>{dots+=`<span class="${i===f?'on':''}"></span>`;});
+  e.innerHTML=`<div class="strip-wrap"><div class="strip">
+    <div class="nav" onclick="st.rc=(${f}+${GAMES.length}-1)%${GAMES.length};rRC()">‹</div>
+    <div class="cur"><span class="st"><span class="dot ${g.status} ${isPulse(g)?'pulse':''}"></span>${stxt(g)}</span>
+      <span class="ln">${g.home} <span class="n">${g.hs}-${g.as}</span> ${g.away}</span></div>
+    <div class="nav" onclick="st.rc=(${f}+1)%${GAMES.length};rRC()">›</div></div>
+    <div class="ct">${dots}</div></div><div class="hero-shell">`+heroBody(g)+'</div>';}
+
+document.getElementById('grid').innerHTML=
+  frame('2A · Segmented + scores','from #2','Segmented control with the live score inside each chip. Fixed height, every game scannable, focused chip shows status colour.','200px','a')+
+  frame('2B · Pill switcher','from #2 / #3','Rounded pills with status dot + score, horizontally scrollable so 4+ games never cramp. Lime ring marks focus.','200px','b')+
+  frame('2C · Underline tabs','from #2','Minimal flush tabs with a lime underline — least chrome, most "native app". Score + status under each label.','195px','c')+
+  frame('3A · Ribbon (refined)','from #3','TV ribbon: each game a mini scorebug card, focused one ringed lime. Scrolls for many games.','215px','ra')+
+  frame('3B · Stacked scorebug','from #3','Compact broadcast scorebug — teams stacked vertically like a real TV bug. Densest score read.','215px','rb')+
+  frame('3C · Single strip + arrows','from #2 & #3','One slim strip shows only the focused score with ‹ › arrows + dots. Tiniest footprint, one game at a time.','185px','rc');
+
+rA();rB();rC();rRA();rRB();rRC();
+</script>
+</body>
+</html>

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>theBanker — D1 big-card scroll rail (final)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#131313; --surface:#1e1e1e; --surface2:#2a2a2a; --card:#0e0e0e;
+    --border:#2a2a2a; --borderAccent:#444933; --lime:#c3f400; --limeDark:#556d00;
+    --limeDarker:#263500; --white:#ffffff; --text:#e5e2e1; --muted:#c8c6c5;
+    --mutedAlt:#d4c9ac; --red:#ffb4ab;
+    --spring:cubic-bezier(0.22,1,0.36,1); --pop:cubic-bezier(0,0,0.3,1);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{margin:0; background:#080808; font-family:'Space Grotesk',sans-serif; color:var(--text); padding:36px 24px 120px;}
+  .page-head{max-width:1100px; margin:0 auto 30px;}
+  .page-head h1{font-size:23px; font-weight:700; letter-spacing:-0.5px; margin:0 0 6px; color:#fff;}
+  .page-head p{font-size:13px; color:var(--muted); margin:0; line-height:1.5;}
+  .modwrap{display:flex; gap:30px; align-items:flex-start; flex-wrap:wrap; max-width:1240px; margin:0 auto;}
+  .modcol .tag{font-size:10px; font-weight:700; letter-spacing:0.8px; color:var(--mutedAlt); text-transform:uppercase; margin:0 0 9px 2px;}
+  .modcol .tag b{color:var(--lime);}
+
+  .phone{width:390px; background:var(--bg); border:1px solid #232323; border-radius:24px; overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,0.5);}
+  .desktop{flex:1; min-width:600px; background:var(--bg); border:1px solid #232323; border-radius:12px; overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,0.5);}
+  .browserbar{height:38px; background:#0d0d0d; border-bottom:1px solid #1d1d1d; display:flex; align-items:center; gap:7px; padding:0 14px;}
+  .browserbar i{width:11px; height:11px; border-radius:50%;}
+  .browserbar i:nth-child(1){background:#3a3a3a;}.browserbar i:nth-child(2){background:#2f2f2f;}.browserbar i:nth-child(3){background:#272727;}
+  .browserbar .url{margin-left:10px; font-size:11px; color:#5a5a5a;}
+  .statusbar{height:32px; display:flex; align-items:center; justify-content:space-between; padding:0 18px; font-size:12px; font-weight:600; color:#fff;}
+
+  .rhead{height:64px; display:flex; align-items:center; padding:0 16px; border-bottom:1px solid var(--border); gap:12px; position:relative; background:var(--bg);}
+  .rhead.dt{height:68px; padding:0 28px;}
+  .h-leave{flex-shrink:0; background:transparent; border:1px solid var(--border); border-radius:4px; padding:9px 12px; cursor:pointer; font-family:inherit; font-size:10px; font-weight:700; color:var(--red); letter-spacing:0.6px; text-transform:uppercase;}
+  .h-name{position:absolute; left:50%; transform:translateX(-50%); font-weight:700; font-size:18px; color:#fff; white-space:nowrap; pointer-events:none;}
+  .h-spacer{flex:1;}
+  .h-share{flex-shrink:0; display:flex; align-items:center; gap:6px; background:var(--surface2); border:1px solid var(--border); border-radius:4px; padding:9px 12px; cursor:pointer;}
+  .h-share span{font-size:10px; font-weight:700; color:var(--mutedAlt); letter-spacing:0.6px; text-transform:uppercase;}
+
+  .dot{width:7px; height:7px; border-radius:50%; flex:none;}
+  .dot.live{background:var(--red);} .dot.live.pulse{animation:pulse 1.5s cubic-bezier(0.45,0,0.55,1) infinite;}
+  .dot.final{background:var(--mutedAlt);} .dot.upcoming{background:#6a6a6a;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.18;}}
+  @media (prefers-reduced-motion:reduce){.dot.pulse{animation:none;}}
+  .label{font-size:11px; font-weight:700; letter-spacing:0.9px; color:var(--mutedAlt); text-transform:uppercase;}
+
+  .pot{margin:10px 16px 0; background:var(--lime); border-radius:6px; padding:13px 16px; display:flex; justify-content:space-between; align-items:flex-end;}
+  .pot.dt{margin:14px 28px 0; padding:14px 20px;}
+  .pot .l{font-size:10px; font-weight:700; letter-spacing:0.9px; color:var(--limeDark); display:block; margin-bottom:3px;}
+  .pot .v{font-weight:700; font-size:22px; color:var(--limeDark);} .pot .v.sm{font-size:18px;}
+  .tabs{margin:10px 16px 14px; display:flex; gap:3px; background:var(--surface2); border:1px solid var(--borderAccent); border-radius:5px; padding:3px;}
+  .tabs.dt{margin:12px 28px 16px; max-width:360px;}
+  .tabs button{flex:1; border:0; padding:8px 0; border-radius:4px; cursor:pointer; font-family:inherit; font-weight:700; font-size:11px; letter-spacing:0.8px; color:var(--mutedAlt); background:transparent;}
+  .tabs button.on{background:var(--lime); color:var(--limeDark);}
+
+  /* ============ BIG CARD (LiveGameCard minus stat grid) ============ */
+  .bigcard{background:var(--surface2); border:1px solid var(--borderAccent); border-radius:8px; padding:16px;
+    cursor:pointer; display:flex; flex-direction:column; gap:14px;
+    transition:border-color 200ms var(--spring), box-shadow 240ms var(--spring), transform 140ms var(--pop);}
+  .bigcard:active{transform:scale(0.985);}
+  .bigcard.on{box-shadow:0 4px 26px rgba(195,244,0,0.10);}
+  .bc-top{display:flex; align-items:center; justify-content:space-between; gap:12px;}
+  .bc-pill{display:inline-flex; align-items:center; gap:6px; background:var(--card); border:1px solid var(--borderAccent); padding:5px 9px; border-radius:3px;}
+  .bc-pill span{font-weight:700; font-size:12px; letter-spacing:0.9px; color:var(--text); font-variant-numeric:tabular-nums;}
+  .bc-comp{font-size:12px; font-weight:700; letter-spacing:0.9px; color:var(--mutedAlt); text-transform:uppercase;}
+  .bc-mid{display:flex; align-items:center; justify-content:space-between; gap:12px;}
+  .bc-side{flex:1; min-width:0;}
+  .bc-side.r{text-align:right;}
+  .bc-code{font-weight:700; font-size:32px; color:#fff; line-height:1.15; letter-spacing:-0.5px; white-space:nowrap; overflow:hidden;}
+  .bc-name{font-size:14px; color:var(--mutedAlt); letter-spacing:0.4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .bc-score{background:var(--card); border:1px solid var(--borderAccent); border-radius:4px; padding:6px 16px; display:flex; gap:7px; align-items:center; flex:none; justify-content:center; min-width:60px;}
+  .bc-score .n{font-weight:700; font-size:38px; color:#fff; line-height:1; font-variant-numeric:tabular-nums;}
+  .bc-score .n.win{color:var(--lime);}
+  .bc-score .d{font-weight:700; font-size:20px; color:var(--mutedAlt);}
+  .bc-score .vs{font-weight:700; font-size:18px; color:var(--mutedAlt); letter-spacing:0.5px;}
+  .bc-foot{display:flex; align-items:center; justify-content:space-between; border-top:1px solid var(--border); padding-top:12px; margin-top:-2px;}
+  .bc-foot .ft{font-size:13px; font-weight:600; color:var(--mutedAlt); letter-spacing:0.4px;}
+  .bc-foot .see{font-size:13px; font-weight:600; color:var(--lime); letter-spacing:0.4px;}
+
+  /* ---- MOBILE: peek rail, one card near-full-width + peek of next ---- */
+  .m-rail{display:flex; gap:12px; overflow-x:auto; scrollbar-width:none; scroll-snap-type:x mandatory; padding:12px 16px 0; scroll-padding-inline:16px;}
+  .m-rail::-webkit-scrollbar{display:none;}
+  .m-rail .bigcard{flex:0 0 calc(100% - 34px); scroll-snap-align:start;}
+  .m-rail .bigcard:not(.on){border-color:var(--border); background:#1c1c1c;}
+  .m-dots{display:flex; gap:4px; justify-content:center; padding-top:10px;}
+  .m-dots span{height:6px; width:6px; border-radius:3px; background:var(--borderAccent); transition:all 240ms var(--spring);}
+  .m-dots span.on{width:20px; background:var(--lime);} .m-dots span.on.final{background:var(--mutedAlt);} .m-dots span.on.upcoming{background:#8a8a8a;}
+
+  /* ---- DESKTOP: bigger cards in a row, ~3 visible + peek, focused lit ---- */
+  .d-rail{display:flex; gap:14px; overflow-x:auto; scrollbar-width:none; scroll-snap-type:x proximity; padding:16px 28px 0;}
+  .d-rail::-webkit-scrollbar{display:none;}
+  .d-rail .bigcard{flex:0 0 320px; scroll-snap-align:start;}
+  .d-rail .bigcard:not(.on){border-color:var(--border); background:#1c1c1c;}
+  .d-rail .bigcard:hover:not(.on){border-color:var(--borderAccent);}
+  .d-hint{text-align:center; font-size:11px; color:#5a5a5a; padding-top:10px;}
+</style>
+</head>
+<body>
+  <div class="page-head">
+    <h1>Final — big-card scroll rail · score-only</h1>
+    <p>Cards keep today's rich look (status pill · big codes · names · prominent score) minus the stat grid, which moves to the STATS tab. Active card outlined lime. Tap to focus (drives STATS) · tap focused card again to open stats. 5-game lobby.</p>
+  </div>
+  <div class="modwrap">
+    <div class="modcol">
+      <div class="tag">Mobile · <b>peek rail (snap)</b></div>
+      <div class="phone"><div class="statusbar"><span>9:41</span><span>theBanker</span></div>
+        <div class="rhead"><button class="h-leave">LEAVE</button><span class="h-name">Sunday Sweats</span><div class="h-spacer"></div>
+          <button class="h-share"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1v7M3 4l3-3 3 3M2 9h8" stroke="#d4c9ac" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>4F2K9P</span></button></div>
+        <div id="m"></div>
+        <div class="pot"><div><span class="l">SQUAD POT</span><span class="v">$420.00</span></div><div style="text-align:right"><span class="l">ACTIVE RUNNERS</span><span class="v sm">9 / 11</span></div></div>
+        <div class="tabs"><button class="on">SLIPS</button><button>STATS</button><button>CHAT</button></div>
+      </div>
+    </div>
+    <div class="modcol" style="flex:1; min-width:600px;">
+      <div class="tag">Desktop · <b>bigger cards in a row + peek</b></div>
+      <div class="desktop"><div class="browserbar"><i></i><i></i><i></i><span class="url">thebanker.app/room/4F2K9P</span></div>
+        <div class="rhead dt"><button class="h-leave">LEAVE</button><span class="h-name">Sunday Sweats</span><div class="h-spacer"></div>
+          <button class="h-share"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1v7M3 4l3-3 3 3M2 9h8" stroke="#d4c9ac" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>4F2K9P</span></button></div>
+        <div id="d"></div>
+        <div class="pot dt"><div><span class="l">SQUAD POT</span><span class="v">$420.00</span></div><div style="text-align:right"><span class="l">ACTIVE RUNNERS</span><span class="v sm">9 / 11</span></div></div>
+        <div class="tabs dt"><button class="on">SLIPS</button><button>STATS</button><button>CHAT</button></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const GAMES=[
+  {home:'ARS',away:'CHE',homeName:'Arsenal',awayName:'Chelsea',hs:2,as:1,status:'live',time:"67'",comp:'PREMIER LEAGUE'},
+  {home:'LIV',away:'MCI',homeName:'Liverpool',awayName:'Man City',hs:0,as:0,status:'live',time:'HT',comp:'PREMIER LEAGUE'},
+  {home:'TOT',away:'AVL',homeName:'Tottenham',awayName:'Aston Villa',hs:3,as:2,status:'final',time:'FT',comp:'PREMIER LEAGUE'},
+  {home:'NEW',away:'BHA',homeName:'Newcastle',awayName:'Brighton',hs:1,as:1,status:'live',time:"81'",comp:'PREMIER LEAGUE'},
+  {home:'WHU',away:'FUL',homeName:'West Ham',awayName:'Fulham',hs:0,as:0,status:'upcoming',time:'17:30',comp:'PREMIER LEAGUE'},
+];
+const stxt=g=>g.status==='live'?(g.time==='HT'?'HT':'LIVE '+g.time):g.status==='final'?'FT':g.time;
+const isP=g=>g.status==='live'&&g.time!=='HT';
+const footText=g=>g.status==='upcoming'?'AWAITING KICK-OFF':g.status==='final'?'FULL TIME':'IN PLAY';
+let f=0;
+function card(g,i){
+  const up=g.status==='upcoming';
+  const hw=!up&&g.hs>g.as, aw=!up&&g.as>g.hs;
+  return `<div class="bigcard ${i===f?'on':''}" style="${i===f?'border-color:var(--lime)':''}" onclick="setF(${i})">
+    <div class="bc-top"><span class="bc-pill"><span class="dot ${g.status} ${isP(g)?'pulse':''}"></span><span>${stxt(g)}</span></span><span class="bc-comp">${g.comp}</span></div>
+    <div class="bc-mid">
+      <div class="bc-side"><div class="bc-code">${g.home}</div><div class="bc-name">${g.homeName}</div></div>
+      <div class="bc-score">${up?'<span class="vs">VS</span>':`<span class="n ${hw?'win':''}">${g.hs}</span><span class="d">-</span><span class="n ${aw?'win':''}">${g.as}</span>`}</div>
+      <div class="bc-side r"><div class="bc-code">${g.away}</div><div class="bc-name">${g.awayName}</div></div>
+    </div>
+    <div class="bc-foot"><span class="ft">${footText(g)}</span>${up?'':'<span class="see">Match stats →</span>'}</div>
+  </div>`;
+}
+function render(){
+  document.getElementById('m').innerHTML=
+    `<div class="m-rail">${GAMES.map(card).join('')}</div><div class="m-dots">${GAMES.map((g,i)=>`<span class="${i===f?'on '+(g.status==='final'?'final':g.status==='upcoming'?'upcoming':''):''}"></span>`).join('')}</div>`;
+  document.getElementById('d').innerHTML=
+    `<div class="d-rail">${GAMES.map(card).join('')}</div><div class="d-hint">Tap a game to focus the STATS tab · tap the focused card again for full match stats · scroll for more</div>`;
+}
+function setF(i){f=i;render();
+  ['.m-rail','.d-rail'].forEach(sel=>{const r=document.querySelector(sel);const on=r&&r.querySelector('.bigcard.on');if(on)r.scrollTo({left:on.offsetLeft-(sel==='.m-rail'?16:28),behavior:'smooth'});});}
+render();
+</script>
+</body>
+</html>

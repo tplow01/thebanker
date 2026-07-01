@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Slip card redesign</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet"/>
+<style>
+:root{--surface2:#2a2a2a;--card:#0e0e0e;--border:#2a2a2a;--borderAccent:#444933;--lime:#c3f400;--white:#fff;--text:#e5e2e1;--muted:#c8c6c5;--mutedAlt:#d4c9ac;--red:#ffb4ab;--sf:'Space Grotesk',sans-serif;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#0a0a0a;font-family:var(--sf);color:var(--text);padding:36px 24px;}
+h1{font-size:19px;color:#fff;font-weight:700;max-width:820px;margin:0 auto 20px;}
+.row{max-width:820px;margin:0 auto;display:flex;gap:40px;}
+.col{flex:1;}
+.cl{font-size:11px;letter-spacing:0.96px;color:#8e9379;text-transform:uppercase;margin-bottom:12px;font-weight:700;}
+.card{background:var(--surface2);border:1px solid var(--borderAccent);border-radius:4px;padding:14px;opacity:.6;}
+.hd{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+.nm{font-weight:700;font-size:18px;color:var(--mutedAlt);flex:1;text-decoration:line-through;}
+.dashes{display:flex;gap:3px;}
+.dash{width:20px;height:7px;border-radius:2px;}
+.hit{background:var(--lime);}.miss{background:var(--red);}
+.bust{font-weight:700;font-size:10px;letter-spacing:0.8px;color:var(--red);}
+.mult{font-weight:700;font-size:24px;color:var(--mutedAlt);letter-spacing:-0.4px;min-width:52px;text-align:right;}
+.legs{background:var(--card);border:1px solid var(--borderAccent);padding:9px;display:flex;flex-direction:column;gap:10px;}
+.leg{display:flex;align-items:flex-start;gap:8px;}
+.st{font-size:10px;font-weight:700;letter-spacing:0.6px;width:32px;flex-shrink:0;padding-top:3px;}
+.st.h{color:var(--lime);}.st.m{color:var(--red);}
+.lt{flex:1;min-width:0;}
+.tx{font-size:14px;}.tx.h{color:#fff;}.tx.m{color:var(--red);}
+.badge{display:inline-block;margin-top:3px;font-size:9px;font-weight:700;letter-spacing:0.5px;color:var(--mutedAlt);background:var(--surface2);border:1px solid var(--borderAccent);border-radius:3px;padding:2px 5px;}
+.lx{font-weight:700;font-size:14px;color:var(--text);flex-shrink:0;padding-top:1px;letter-spacing:-0.2px;}
+.lx.m{color:var(--mutedAlt);}
+/* old meta */
+.old .lt .meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:3px;}
+.lbl{font-size:10px;letter-spacing:0.6px;text-transform:uppercase;color:var(--mutedAlt);}
+.old .mult{}
+</style></head>
+<body>
+<h1>Slip card — before / after</h1>
+<div class="row">
+  <div class="col old">
+    <div class="cl">Before</div>
+    <div class="card">
+      <div class="hd"><span class="nm">TP</span>
+        <div class="dashes"><span class="dash hit"></span><span class="dash hit"></span><span class="dash miss"></span><span class="dash hit"></span><span class="dash hit"></span></div>
+        <span class="mult">Bust</span></div>
+      <div class="legs">
+        <div class="leg"><span class="st h">HIT</span><div class="lt"><div class="tx h">Both Teams to Score Yes</div><div class="meta"><span class="badge">NED·SWE</span><span class="lbl">+1000</span><span class="lbl">GAME</span><span class="lbl">NED</span></div></div></div>
+        <div class="leg"><span class="st h">HIT</span><div class="lt"><div class="tx h">Total Goals Over 2.5</div><div class="meta"><span class="badge">GER·CIV</span><span class="lbl">N/A</span><span class="lbl">GAME</span><span class="lbl">GER</span></div></div></div>
+        <div class="leg"><span class="st m">MISS</span><div class="lt"><div class="tx m">Ecuador Asian Handicap -2.5</div><div class="meta"><span class="badge">ECU·CUW</span><span class="lbl">N/A</span><span class="lbl">TEAM</span><span class="lbl">ECU</span></div></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="cl">After</div>
+    <div class="card">
+      <div class="hd"><span class="nm">TP</span>
+        <div class="dashes"><span class="dash hit"></span><span class="dash hit"></span><span class="dash miss"></span><span class="dash hit"></span><span class="dash hit"></span></div>
+        <span class="bust">BUST</span><span class="mult">x11.0</span></div>
+      <div class="legs">
+        <div class="leg"><span class="st h">HIT</span><div class="lt"><div class="tx h">Both Teams to Score Yes</div><span class="badge">NED·SWE</span></div><span class="lx">x11.0</span></div>
+        <div class="leg"><span class="st h">HIT</span><div class="lt"><div class="tx h">Total Goals Over 2.5</div><span class="badge">GER·CIV</span></div><span class="lx m">—</span></div>
+        <div class="leg"><span class="st m">MISS</span><div class="lt"><div class="tx m">Ecuador Asian Handicap -2.5</div><span class="badge">ECU·CUW</span></div><span class="lx m">—</span></div>
+        <div class="leg"><span class="st h">HIT</span><div class="lt"><div class="tx h">Japan Match Result</div><span class="badge">TUN·JPN</span></div><span class="lx m">—</span></div>
+        <div class="leg"><span class="st h">HIT</span><div class="lt"><div class="tx h">Both Teams to Score No</div><span class="badge">TUN·JPN</span></div><span class="lx m">—</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+</body></html>

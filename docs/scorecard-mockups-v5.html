@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>theBanker — Score Card v5 · desktop + mobile, world-class pass</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#131313; --surface:#1e1e1e; --surface2:#2a2a2a; --card:#0e0e0e;
+    --border:#2a2a2a; --borderAccent:#444933; --lime:#c3f400; --limeDark:#556d00;
+    --limeDarker:#263500; --white:#ffffff; --text:#e5e2e1; --muted:#c8c6c5;
+    --mutedAlt:#d4c9ac; --red:#ffb4ab;
+    --spring:cubic-bezier(0.22,1,0.36,1); --pop:cubic-bezier(0,0,0.3,1);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{margin:0; background:#080808; font-family:'Space Grotesk',sans-serif; color:var(--text); padding:36px 24px 120px;}
+  .page-head{max-width:1100px; margin:0 auto 30px;}
+  .page-head h1{font-size:23px; font-weight:700; letter-spacing:-0.5px; margin:0 0 6px; color:#fff;}
+  .page-head p{font-size:13px; color:var(--muted); margin:0; line-height:1.5;}
+
+  .section{max-width:1240px; margin:0 auto 46px;}
+  .sec-head{display:flex; align-items:baseline; gap:12px; margin:0 0 14px; flex-wrap:wrap;}
+  .sec-head .n{font-size:16px; font-weight:700; color:#fff; letter-spacing:-0.2px;}
+  .sec-head .d{font-size:12.5px; color:var(--muted); line-height:1.5;}
+  .modwrap{display:flex; gap:28px; align-items:flex-start; flex-wrap:wrap;}
+  .modcol .tag{font-size:10px; font-weight:700; letter-spacing:0.8px; color:var(--mutedAlt); text-transform:uppercase; margin:0 0 8px 2px;}
+  .modcol .tag b{color:var(--lime);}
+
+  /* ===== device chrome ===== */
+  .phone{width:390px; background:var(--bg); border:1px solid #232323; border-radius:24px; overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,0.5);}
+  .desktop{flex:1; min-width:560px; background:var(--bg); border:1px solid #232323; border-radius:12px; overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,0.5);}
+  .browserbar{height:38px; background:#0d0d0d; border-bottom:1px solid #1d1d1d; display:flex; align-items:center; gap:7px; padding:0 14px;}
+  .browserbar i{width:11px; height:11px; border-radius:50%; display:block;}
+  .browserbar i:nth-child(1){background:#3a3a3a;} .browserbar i:nth-child(2){background:#2f2f2f;} .browserbar i:nth-child(3){background:#272727;}
+  .browserbar .url{margin-left:10px; font-size:11px; color:#5a5a5a; letter-spacing:0.3px;}
+  .statusbar{height:32px; display:flex; align-items:center; justify-content:space-between; padding:0 18px; font-size:12px; font-weight:600; color:#fff;}
+
+  /* ===== REAL header (kept identical) ===== */
+  .rhead{height:64px; display:flex; align-items:center; padding:0 16px; border-bottom:1px solid var(--border); gap:12px; position:relative; background:var(--bg);}
+  .rhead.dt{height:68px; padding:0 28px;}
+  .h-leave{flex-shrink:0; background:transparent; border:1px solid var(--border); border-radius:4px; padding:9px 12px; cursor:pointer; font-family:inherit; font-size:10px; font-weight:700; color:var(--red); letter-spacing:0.6px; text-transform:uppercase;}
+  .h-name{position:absolute; left:50%; transform:translateX(-50%); font-weight:700; font-size:18px; color:#fff; white-space:nowrap; pointer-events:none;}
+  .h-spacer{flex:1;}
+  .h-share{flex-shrink:0; display:flex; align-items:center; gap:6px; background:var(--surface2); border:1px solid var(--border); border-radius:4px; padding:9px 12px; cursor:pointer;}
+  .h-share svg{display:block;}
+  .h-share span{font-size:10px; font-weight:700; color:var(--mutedAlt); letter-spacing:0.6px; text-transform:uppercase;}
+
+  .dot{width:7px; height:7px; border-radius:50%; flex:none;}
+  .dot.live{background:var(--red);} .dot.live.pulse{animation:pulse 1.5s cubic-bezier(0.45,0,0.55,1) infinite;}
+  .dot.final{background:var(--mutedAlt);} .dot.upcoming{background:#6a6a6a;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.18;}}
+  @media (prefers-reduced-motion:reduce){.dot.pulse{animation:none;}}
+  .label{font-size:11px; font-weight:700; letter-spacing:0.9px; color:var(--mutedAlt); text-transform:uppercase;}
+
+  /* ===== shared lower chrome (pot + tabs) for space context ===== */
+  .pot{margin:10px 16px 0; background:var(--lime); border-radius:6px; padding:13px 16px; display:flex; justify-content:space-between; align-items:flex-end;}
+  .pot.dt{margin:14px 28px 0; padding:14px 20px;}
+  .pot .l{font-size:10px; font-weight:700; letter-spacing:0.9px; color:var(--limeDark); display:block; margin-bottom:3px;}
+  .pot .v{font-weight:700; font-size:22px; color:var(--limeDark);} .pot .v.sm{font-size:18px;}
+  .tabs{margin:10px 16px 14px; display:flex; gap:3px; background:var(--surface2); border:1px solid var(--borderAccent); border-radius:5px; padding:3px;}
+  .tabs.dt{margin:12px 28px 16px; max-width:360px;}
+  .tabs button{flex:1; border:0; padding:8px 0; border-radius:4px; cursor:pointer; font-family:inherit; font-weight:700; font-size:11px; letter-spacing:0.8px; color:var(--mutedAlt); background:transparent;}
+  .tabs button.on{background:var(--lime); color:var(--limeDark);}
+
+  /* ===== the SELECTOR button (square, app filter shape) ===== */
+  .fbtn{flex:0 0 auto; background:transparent; border:1px solid var(--border); border-radius:4px; padding:7px 11px; cursor:pointer; font-family:inherit; font-weight:700; font-size:11px; letter-spacing:0.5px; color:var(--mutedAlt); transition:background 160ms var(--pop), color 160ms var(--pop), border-color 160ms var(--pop), box-shadow 200ms var(--spring); display:flex; align-items:center; gap:6px; white-space:nowrap;}
+  .fbtn:hover{border-color:var(--borderAccent);}
+  .fbtn .d2{width:6px; height:6px; border-radius:50%; flex:none;}
+  .fbtn .d2.live{background:var(--red);} .fbtn .d2.final{background:var(--mutedAlt);} .fbtn .d2.upcoming{background:#6a6a6a;}
+  .fbtn .sc{font-variant-numeric:tabular-nums;} .fbtn .sep{opacity:0.4;}
+  .fbtn.on{background:var(--lime); border-color:var(--lime); color:var(--limeDark); box-shadow:0 2px 14px rgba(195,244,0,0.18);}
+  .fbtn.on .d2.live, .fbtn.on .d2.final, .fbtn.on .d2.upcoming{background:var(--limeDark);}
+
+  /* edge fades */
+  .selwrap{position:relative;}
+  .selrow{display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; scroll-behavior:smooth;}
+  .selrow::-webkit-scrollbar{display:none;}
+  .fade{position:absolute; top:0; bottom:0; width:24px; pointer-events:none; z-index:2; transition:opacity 200ms;}
+  .fade.l{left:0; background:linear-gradient(90deg,var(--bg),transparent);}
+  .fade.r{right:0; background:linear-gradient(270deg,var(--bg),transparent);}
+  .fade.hide{opacity:0;}
+
+  /* hero pieces */
+  .pill{display:inline-flex; align-items:center; gap:5px; background:var(--card); border:1px solid var(--borderAccent); padding:5px 9px; border-radius:3px;}
+  .pill span{font-weight:700; font-size:11px; letter-spacing:0.9px; color:var(--text);}
+  .scbox{background:var(--card); border:1px solid var(--borderAccent); border-radius:4px; display:flex; gap:6px; align-items:center; flex:none;}
+  .scbox .n{font-weight:700; color:#fff;} .scbox .d{font-weight:700; color:var(--mutedAlt);}
+
+  /* ============================================================
+     D1 — MOBILE: scroll rail of MINI-SCOREBOARD chips (self-sufficient)
+     each chip shows status + both teams stacked + scores; focused chip
+     elevated. tiny stat strip under focused only. very compact.
+     ============================================================ */
+  .d1m-rail{display:flex; gap:7px; overflow-x:auto; scrollbar-width:none; padding:0 16px;}
+  .d1m-rail::-webkit-scrollbar{display:none;}
+  .d1m-chip{flex:0 0 auto; min-width:96px; background:var(--card); border:1px solid var(--border); border-radius:6px; padding:8px 10px; cursor:pointer; transition:all 180ms var(--spring);}
+  .d1m-chip.on{border-color:var(--lime); background:#15170a; box-shadow:0 2px 16px rgba(195,244,0,0.12);}
+  .d1m-chip .st{display:flex; align-items:center; gap:5px; font-size:9px; font-weight:700; letter-spacing:0.6px; color:var(--mutedAlt); margin-bottom:6px;}
+  .d1m-chip .ln{display:flex; align-items:center; justify-content:space-between; font-weight:700; font-size:14px; color:#fff; line-height:1.5;}
+  .d1m-chip .ln .n{color:#6f6f6f; font-variant-numeric:tabular-nums;}
+  .d1m-chip.on .ln .n{color:var(--lime);}
+  .d1m-strip{margin:10px 16px 0; display:flex; gap:8px;}
+  .d1m-strip .c{flex:1; background:var(--surface2); border:1px solid var(--borderAccent); border-radius:5px; padding:7px 4px; text-align:center;}
+  .d1m-strip .c .l{font-size:9px; font-weight:700; letter-spacing:0.7px; color:var(--mutedAlt); display:block; margin-bottom:3px;}
+  .d1m-strip .c .v{font-size:13px; font-weight:700; color:#fff;}
+  .d1m-see{margin:8px 16px 0; text-align:right;}
+  .d1m-see span{font-size:12px; font-weight:600; color:var(--lime);}
+
+  /* D1 — DESKTOP: all games as an even row of mini-scoreboards, no scroll.
+     focused one spans wider with inline stats to the right. */
+  .d1d-row{display:flex; gap:10px; padding:14px 28px 0;}
+  .d1d-card{flex:1; background:var(--card); border:1px solid var(--border); border-radius:8px; padding:11px 14px; cursor:pointer; transition:all 200ms var(--spring);}
+  .d1d-card.on{border-color:var(--lime); background:#15170a; box-shadow:0 4px 22px rgba(195,244,0,0.1);}
+  .d1d-card .st{display:flex; align-items:center; gap:6px; font-size:10px; font-weight:700; letter-spacing:0.6px; color:var(--mutedAlt); margin-bottom:8px;}
+  .d1d-card .ln{display:flex; align-items:center; justify-content:space-between; font-weight:700; font-size:16px; color:#fff; line-height:1.55;}
+  .d1d-card .ln .n{color:#777; font-variant-numeric:tabular-nums;}
+  .d1d-card.on .ln .n{color:var(--lime);}
+  .d1d-stats{display:flex; gap:18px; padding:12px 28px 0;}
+  .d1d-stats .c{display:flex; flex-direction:column;}
+  .d1d-stats .c .l{font-size:10px; font-weight:700; letter-spacing:0.7px; color:var(--mutedAlt); margin-bottom:3px;}
+  .d1d-stats .c .v{font-size:15px; font-weight:700; color:#fff;}
+  .d1d-stats .see{margin-left:auto; align-self:center; font-size:12px; font-weight:600; color:var(--lime); cursor:pointer;}
+
+  /* ============================================================
+     D2 — Segmented selector + COMPACT single-line hero
+     MOBILE: scroll button row (B+C) + one-line hero (status·teams·score)
+             + stat strip. DESKTOP: centered segmented + wide one-line
+             scoreboard with stats inline on the right (ultra-short height)
+     ============================================================ */
+  .d2m-hero{margin:10px 16px 0; background:var(--surface2); border:1px solid var(--borderAccent); border-radius:8px; padding:12px 14px;}
+  .d2m-line{display:flex; align-items:center; gap:10px;}
+  .d2m-line .tm{font-weight:700; font-size:20px; color:#fff;}
+  .d2m-line .scbox{padding:4px 12px;} .d2m-line .scbox .n{font-size:20px;} .d2m-line .scbox .d{font-size:14px;}
+  .d2m-line .comp{margin-left:auto; font-size:10px; font-weight:700; letter-spacing:0.8px; color:var(--mutedAlt);}
+  .d2m-stats{display:flex; gap:8px; margin-top:11px;}
+  .d2m-stats .c{flex:1; text-align:center;}
+  .d2m-stats .c .l{font-size:9px; font-weight:700; letter-spacing:0.7px; color:var(--mutedAlt); display:block; margin-bottom:3px;}
+  .d2m-stats .c .v{font-size:13px; font-weight:700; color:#fff;}
+
+  .d2d-seg{display:flex; justify-content:center; padding:16px 28px 0;}
+  .d2d-seg .inner{display:inline-flex; gap:5px; background:var(--card); border:1px solid var(--border); border-radius:7px; padding:4px;}
+  .d2d-seg .fbtn{border:1px solid transparent; padding:8px 14px; font-size:12px;}
+  .d2d-seg .fbtn.on{box-shadow:none;}
+  .d2d-band{margin:14px 28px 0; background:var(--surface2); border:1px solid var(--borderAccent); border-radius:10px; padding:14px 20px; display:flex; align-items:center; gap:22px;}
+  .d2d-band .status{display:flex; align-items:center; gap:7px; font-size:12px; font-weight:700; letter-spacing:0.7px; color:#fff;}
+  .d2d-band .match{display:flex; align-items:center; gap:14px;}
+  .d2d-band .match .tm{font-weight:700; font-size:26px; color:#fff; letter-spacing:-0.5px;}
+  .d2d-band .match .scbox{padding:5px 16px;} .d2d-band .match .scbox .n{font-size:26px;} .d2d-band .match .scbox .d{font-size:18px;}
+  .d2d-band .vline{width:1px; align-self:stretch; background:var(--borderAccent);}
+  .d2d-band .stats{display:flex; gap:24px; margin-left:auto;}
+  .d2d-band .stats .c{display:flex; flex-direction:column;}
+  .d2d-band .stats .c .l{font-size:10px; font-weight:700; letter-spacing:0.7px; color:var(--mutedAlt); margin-bottom:3px;}
+  .d2d-band .stats .c .v{font-size:16px; font-weight:700; color:#fff;}
+
+  /* ============================================================
+     D3 — UNIFIED SCORE BAR (most minimal — no separate hero)
+     MOBILE: thin top strip of other games' scores + one focused bar
+             that carries score + inline stats. DESKTOP: single row:
+             game tabs left · focused scoreboard center · stats right.
+     ============================================================ */
+  .d3m-mini{display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; padding:0 16px 0;}
+  .d3m-mini::-webkit-scrollbar{display:none;}
+  .d3m-mini .m{flex:0 0 auto; display:flex; align-items:center; gap:5px; padding:5px 8px; border-radius:4px; background:var(--card); border:1px solid var(--border); cursor:pointer; font-size:11px; font-weight:700; color:#7a7a7a; transition:all 160ms var(--pop);}
+  .d3m-mini .m.on{border-color:var(--lime); color:#fff; background:#15170a;}
+  .d3m-mini .m .n{color:var(--lime); font-variant-numeric:tabular-nums;}
+  .d3m-mini .m.on .n{color:var(--lime);}
+  .d3m-bar{margin:9px 16px 0; background:var(--surface2); border:1px solid var(--borderAccent); border-radius:10px; padding:13px 15px;}
+  .d3m-bar .top{display:flex; align-items:center; gap:9px; margin-bottom:11px;}
+  .d3m-bar .top .tm{font-weight:700; font-size:21px; color:#fff;}
+  .d3m-bar .top .scbox{padding:4px 12px;} .d3m-bar .top .scbox .n{font-size:21px;} .d3m-bar .top .scbox .d{font-size:15px;}
+  .d3m-bar .top .pill{margin-left:auto;}
+  .d3m-bar .sline{display:flex; justify-content:space-between; border-top:1px solid var(--border); padding-top:10px;}
+  .d3m-bar .sline .c{text-align:center;} .d3m-bar .sline .c .l{font-size:9px; font-weight:700; letter-spacing:0.7px; color:var(--mutedAlt); display:block; margin-bottom:3px;} .d3m-bar .sline .c .v{font-size:13px; font-weight:700; color:#fff;}
+
+  .d3d-row{margin:16px 28px 0; background:var(--surface2); border:1px solid var(--borderAccent); border-radius:12px; padding:0; display:flex; align-items:stretch; overflow:hidden;}
+  .d3d-tabs{display:flex; flex-direction:column; gap:0; border-right:1px solid var(--borderAccent); background:var(--card); min-width:150px;}
+  .d3d-tabs .t{display:flex; align-items:center; gap:8px; padding:10px 14px; cursor:pointer; font-size:12px; font-weight:700; color:#7a7a7a; border-left:3px solid transparent; transition:all 150ms var(--pop); white-space:nowrap;}
+  .d3d-tabs .t:not(:last-child){border-bottom:1px solid var(--border);}
+  .d3d-tabs .t.on{color:#fff; border-left-color:var(--lime); background:#15170a;}
+  .d3d-tabs .t .n{margin-left:auto; color:var(--lime); font-variant-numeric:tabular-nums;}
+  .d3d-main{flex:1; display:flex; align-items:center; gap:24px; padding:16px 22px;}
+  .d3d-main .match{display:flex; align-items:center; gap:14px;}
+  .d3d-main .match .tm{font-weight:700; font-size:28px; color:#fff; letter-spacing:-0.5px;}
+  .d3d-main .match .scbox{padding:5px 16px;} .d3d-main .match .scbox .n{font-size:28px;} .d3d-main .match .scbox .d{font-size:18px;}
+  .d3d-main .stats{display:flex; gap:22px; margin-left:auto;}
+  .d3d-main .stats .c{display:flex; flex-direction:column;}
+  .d3d-main .stats .c .l{font-size:10px; font-weight:700; letter-spacing:0.7px; color:var(--mutedAlt); margin-bottom:3px;}
+  .d3d-main .stats .c .v{font-size:16px; font-weight:700; color:#fff;}
+</style>
+</head>
+<body>
+  <div class="page-head">
+    <h1>Score card v5 — desktop &amp; mobile, optimized separately</h1>
+    <p>Real header kept (LEAVE · room name · share-code). Three refined directions, each with a distinct mobile and desktop layout. Tap any game to swap focus. 5-game lobby.</p>
+  </div>
+  <div id="root"></div>
+
+<script>
+const GAMES=[
+  {home:'ARS',away:'CHE',homeName:'Arsenal',awayName:'Chelsea',hs:2,as:1,status:'live',time:"67'",comp:'PREMIER LEAGUE',stats:[['POSS','58%'],['SOT','5'],['SHOTS','12'],['CORNERS','6']]},
+  {home:'LIV',away:'MCI',homeName:'Liverpool',awayName:'Man City',hs:0,as:0,status:'live',time:'HT',comp:'PREMIER LEAGUE',stats:[['POSS','47%'],['SOT','2'],['SHOTS','7'],['CORNERS','3']]},
+  {home:'TOT',away:'AVL',homeName:'Tottenham',awayName:'Aston Villa',hs:3,as:2,status:'final',time:'FT',comp:'PREMIER LEAGUE',stats:[['POSS','61%'],['SOT','8'],['SHOTS','16'],['CORNERS','9']]},
+  {home:'NEW',away:'BHA',homeName:'Newcastle',awayName:'Brighton',hs:1,as:1,status:'live',time:"81'",comp:'PREMIER LEAGUE',stats:[['POSS','52%'],['SOT','4'],['SHOTS','11'],['CORNERS','5']]},
+  {home:'WHU',away:'FUL',homeName:'West Ham',awayName:'Fulham',hs:0,as:0,status:'upcoming',time:'17:30',comp:'PREMIER LEAGUE',stats:[['POSS','—'],['SOT','—'],['SHOTS','—'],['CORNERS','—']]},
+];
+const stxt=g=>g.status==='live'?(g.time==='HT'?'HT':'LIVE '+g.time):g.status==='final'?'FT':g.time;
+const sOrVs=g=>g.status==='upcoming'?'VS':`${g.hs}-${g.as}`;
+const isP=g=>g.status==='live'&&g.time!=='HT';
+const HEAD=dt=>`<div class="rhead${dt?' dt':''}"><button class="h-leave">LEAVE</button>
+  <span class="h-name">Sunday Sweats</span><div class="h-spacer"></div>
+  <button class="h-share"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1v7M3 4l3-3 3 3M2 9h8" stroke="#d4c9ac" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>4F2K9P</span></button></div>`;
+const POT=dt=>`<div class="pot${dt?' dt':''}"><div><span class="l">SQUAD POT</span><span class="v">$420.00</span></div><div style="text-align:right"><span class="l">ACTIVE RUNNERS</span><span class="v sm">9 / 11</span></div></div>`;
+const TABS=dt=>`<div class="tabs${dt?' dt':''}"><button class="on">SLIPS</button><button>STATS</button><button>CHAT</button></div>`;
+const st={d1:0,d2:0,d3:0};
+
+function wrap(secN,secD,mTag,dTag,mInner,dInner){
+  return `<div class="section"><div class="sec-head"><span class="n">${secN}</span><span class="d">${secD}</span></div>
+   <div class="modwrap">
+    <div class="modcol"><div class="tag">${mTag}</div><div class="phone"><div class="statusbar"><span>9:41</span><span>theBanker</span></div>${HEAD(false)}<div style="padding-bottom:2px">${mInner}</div>${POT(false)}${TABS(false)}</div></div>
+    <div class="modcol" style="flex:1; min-width:560px;"><div class="tag">${dTag}</div><div class="desktop"><div class="browserbar"><i></i><i></i><i></i><span class="url">thebanker.app/room/4F2K9P</span></div>${HEAD(true)}<div>${dInner}</div>${POT(true)}${TABS(true)}</div></div>
+   </div></div>`;
+}
+
+/* ---------- D1 ---------- */
+function d1m(){const f=st.d1;let r='';GAMES.forEach((g,i)=>{r+=`<div class="d1m-chip ${i===f?'on':''}" onclick="st.d1=${i};render()"><div class="st"><span class="dot ${g.status} ${isP(g)?'pulse':''}"></span>${stxt(g)}</div><div class="ln"><span>${g.home}</span><span class="n">${g.status==='upcoming'?'–':g.hs}</span></div><div class="ln"><span>${g.away}</span><span class="n">${g.status==='upcoming'?'–':g.as}</span></div></div>`;});
+  const g=GAMES[f];
+  let strip=g.stats.map(s=>`<div class="c"><span class="l">${s[0]}</span><span class="v">${s[1]}</span></div>`).join('');
+  return `<div class="d1m-rail">${r}</div><div class="d1m-strip">${strip}</div><div class="d1m-see"><span>Game stats →</span></div>`;}
+function d1d(){const f=st.d1;let r='';GAMES.forEach((g,i)=>{r+=`<div class="d1d-card ${i===f?'on':''}" onclick="st.d1=${i};render()"><div class="st"><span class="dot ${g.status} ${isP(g)?'pulse':''}"></span>${stxt(g)}</div><div class="ln"><span>${g.home}</span><span class="n">${g.status==='upcoming'?'–':g.hs}</span></div><div class="ln"><span>${g.away}</span><span class="n">${g.status==='upcoming'?'–':g.as}</span></div></div>`;});
+  const g=GAMES[f];
+  let stt=g.stats.map(s=>`<div class="c"><span class="l">${s[0]}</span><span class="v">${s[1]}</span></div>`).join('');
+  return `<div class="d1d-row">${r}</div><div class="d1d-stats">${stt}<span class="see">Full match stats →</span></div>`;}
+
+/* ---------- D2 ---------- */
+function d2m(){const f=st.d2;let r='';GAMES.forEach((g,i)=>{r+=`<button class="fbtn ${i===f?'on':''}" onclick="st.d2=${i};render()"><span class="d2 ${g.status}"></span>${g.home}<span class="sep">·</span>${g.away} <span class="sc">${sOrVs(g)}</span></button>`;});
+  const g=GAMES[f];const up=g.status==='upcoming';
+  let stt=g.stats.map(s=>`<div class="c"><span class="l">${s[0]}</span><span class="v">${s[1]}</span></div>`).join('');
+  return `<div style="padding:10px 16px 0"><div class="selwrap"><div class="fade l hide"></div><div class="fade r"></div><div class="selrow">${r}</div></div></div>
+   <div class="d2m-hero"><div class="d2m-line"><span class="tm">${g.home}</span><span class="scbox">${up?'<span class="d" style="padding:0 4px">VS</span>':`<span class="n">${g.hs}</span><span class="d">-</span><span class="n">${g.as}</span>`}</span><span class="tm">${g.away}</span><span class="comp">${stxt(g)}</span></div><div class="d2m-stats">${stt}</div></div>`;}
+function d2d(){const f=st.d2;let r='';GAMES.forEach((g,i)=>{r+=`<button class="fbtn ${i===f?'on':''}" onclick="st.d2=${i};render()"><span class="d2 ${g.status}"></span>${g.home}<span class="sep">·</span>${g.away} <span class="sc">${sOrVs(g)}</span></button>`;});
+  const g=GAMES[f];const up=g.status==='upcoming';
+  let stt=g.stats.map(s=>`<div class="c"><span class="l">${s[0]}</span><span class="v">${s[1]}</span></div>`).join('');
+  return `<div class="d2d-seg"><div class="inner">${r}</div></div>
+   <div class="d2d-band"><span class="status"><span class="dot ${g.status} ${isP(g)?'pulse':''}"></span>${stxt(g)}</span><div class="vline"></div>
+    <div class="match"><span class="tm">${g.home}</span><span class="scbox">${up?'<span class="d" style="padding:0 6px">VS</span>':`<span class="n">${g.hs}</span><span class="d">-</span><span class="n">${g.as}</span>`}</span><span class="tm">${g.away}</span></div>
+    <div class="stats">${stt}</div></div>`;}
+
+/* ---------- D3 ---------- */
+function d3m(){const f=st.d3;let mini='';GAMES.forEach((g,i)=>{if(i===f)return;mini+=`<div class="m" onclick="st.d3=${i};render()"><span class="dot ${g.status} ${isP(g)?'pulse':''}"></span>${g.home}<span style="opacity:.4">·</span>${g.away}<span class="n">${sOrVs(g)}</span></div>`;});
+  const g=GAMES[f];const up=g.status==='upcoming';
+  let stt=g.stats.map(s=>`<div class="c"><span class="l">${s[0]}</span><span class="v">${s[1]}</span></div>`).join('');
+  return `<div style="padding:10px 0 0"><div class="d3m-mini">${mini}</div></div>
+   <div class="d3m-bar"><div class="top"><span class="tm">${g.home}</span><span class="scbox">${up?'<span class="d" style="padding:0 4px">VS</span>':`<span class="n">${g.hs}</span><span class="d">-</span><span class="n">${g.as}</span>`}</span><span class="tm">${g.away}</span><span class="pill"><span class="dot ${g.status} ${isP(g)?'pulse':''}"></span><span>${stxt(g)}</span></span></div><div class="sline">${stt}</div></div>`;}
+function d3d(){const f=st.d3;let tabs='';GAMES.forEach((g,i)=>{tabs+=`<div class="t ${i===f?'on':''}" onclick="st.d3=${i};render()"><span class="dot ${g.status} ${isP(g)?'pulse':''}"></span>${g.home}·${g.away}<span class="n">${sOrVs(g)}</span></div>`;});
+  const g=GAMES[f];const up=g.status==='upcoming';
+  let stt=g.stats.map(s=>`<div class="c"><span class="l">${s[0]}</span><span class="v">${s[1]}</span></div>`).join('');
+  return `<div class="d3d-row"><div class="d3d-tabs">${tabs}</div><div class="d3d-main"><div class="match"><span class="tm">${g.home}</span><span class="scbox">${up?'<span class="d" style="padding:0 6px">VS</span>':`<span class="n">${g.hs}</span><span class="d">-</span><span class="n">${g.as}</span>`}</span><span class="tm">${g.away}</span></div><div class="stats">${stt}</div></div></div>`;}
+
+function render(){
+  document.getElementById('root').innerHTML=
+    wrap('1 · Mini-scoreboard rail','Each game is a self-contained mini scoreboard (status + both teams + score). Mobile scrolls a compact rail; desktop fans all games into an even row with no scroll. Densest score read.',
+         'Mobile · scroll rail','Desktop · all games, no scroll', d1m(), d1d())+
+    wrap('2 · Segmented + one-line hero','The square filter buttons you liked (matchup + score), feeding a single-line hero. Mobile: scroll row + slim hero. Desktop: centered segmented control + a wide one-line scoreboard band with stats inline — tiny height.',
+         'Mobile · scroll buttons','Desktop · segmented + band', d2m(), d2d())+
+    wrap('3 · Unified score bar','Most minimal — selector and hero merge. Mobile: a thin strip of the other games’ scores above one focused bar. Desktop: a single row — game tabs left, live scoreboard centre, stats right. One band, almost no vertical cost.',
+         'Mobile · strip + bar','Desktop · one-row console', d3m(), d3d());
+  // wire fades for d2
+  document.querySelectorAll('.selwrap').forEach(w=>{const row=w.querySelector('.selrow'),l=w.querySelector('.fade.l'),r=w.querySelector('.fade.r');if(!row)return;const u=()=>{l.classList.toggle('hide',row.scrollLeft<=2);r.classList.toggle('hide',row.scrollLeft+row.clientWidth>=row.scrollWidth-2);};row.addEventListener('scroll',u);u();});
+}
+render();
+</script>
+</body>
+</html>

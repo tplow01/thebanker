@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>theBanker — scanability test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#131313;--surface:#1e1e1e;--surface2:#2a2a2a;--card:#0e0e0e;
+    --border:#2a2a2a;--borderAccent:#444933;
+    --lime:#c3f400;--limeDark:#556d00;--limeDarker:#263500;--limeOutline:#8e9379;
+    --white:#fff;--text:#e5e2e1;--muted:#c8c6c5;--mutedAlt:#d4c9ac;
+    --red:#ffb4ab;--redDark:#2a1515;--warning:#f4d17a;--warningDark:#2b220e;--successDark:#0f1a00;--sf:'Space Grotesk',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:#0a0a0a;font-family:var(--sf);color:var(--text);padding:28px 20px 60px;}
+  h1{font-size:20px;font-weight:700;color:var(--white);letter-spacing:-0.5px;max-width:900px;margin:0 auto;}
+  .lead{max-width:900px;margin:6px auto 26px;font-size:12.5px;color:var(--muted);line-height:1.5;}
+  .frames{display:flex;gap:44px;justify-content:center;align-items:flex-start;}
+  .flabel{font-size:11px;letter-spacing:0.96px;color:var(--limeOutline);text-transform:uppercase;margin-bottom:10px;text-align:center;font-weight:700;}
+  .phone{width:390px;}
+  .screen{background:var(--bg);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+  .squint .screen{filter:blur(3px);}
+
+  .rtop{padding:12px 16px 0;}
+  .rname{display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+  .dot{width:7px;height:7px;border-radius:9999px;background:var(--lime);}
+  .rname .t{font-weight:700;font-size:18px;color:var(--white);flex:1;}
+  .rname .badge{font-size:10px;font-weight:700;letter-spacing:0.9px;color:var(--limeDarker);background:var(--lime);padding:3px 6px;border-radius:2px;}
+  .tabs{display:flex;border-bottom:1px solid var(--border);}
+  .tab{flex:1;text-align:center;padding:12px 0;font-size:12px;font-weight:700;letter-spacing:0.8px;color:var(--muted);border-bottom:2px solid transparent;}
+  .tab.active{color:var(--white);border-bottom-color:var(--lime);}
+  .body{padding:16px 20px;display:flex;flex-direction:column;gap:8px;}
+
+  .sect{font-size:11px;color:var(--limeOutline);letter-spacing:0.96px;font-weight:700;text-transform:uppercase;display:flex;align-items:center;gap:8px;}
+  .sect .live{width:6px;height:6px;border-radius:9999px;background:var(--lime);}
+  .sect .lt{font-size:11px;color:var(--muted);letter-spacing:0;font-weight:400;text-transform:none;}
+
+  /* moment */
+  .mo{background:var(--surface2);border:1px solid var(--borderAccent);border-radius:4px;padding:11px 12px;}
+  .mo.hit{border-left:3px solid var(--lime);}
+  .mo.bust{border-left:3px solid var(--red);}
+  .mo.near{border-left:3px solid var(--warning);}
+  .mo .top{display:flex;align-items:center;gap:8px;}
+  .mo .type{font-weight:700;font-size:10px;letter-spacing:0.8px;}
+  .mo.hit .type{color:var(--lime);}.mo.bust .type{color:var(--red);}.mo.near .type{color:var(--warning);}
+  .mo .ttl{flex:1;font-weight:700;font-size:14px;color:var(--white);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .mo .tm{font-size:10px;color:var(--muted);}
+  .mo .bd{font-size:12.5px;color:var(--mutedAlt);margin-top:3px;}
+  .mo .rx{display:flex;gap:6px;margin-top:9px;}
+  .chip{background:var(--card);border:1px solid var(--border);border-radius:9999px;padding:3px 8px;font-size:12px;color:var(--muted);}
+  .chip.on{background:var(--limeDarker);border-color:var(--lime);color:var(--lime);}
+  .addr{width:26px;height:24px;border:1px dashed var(--border);border-radius:9999px;color:var(--muted);text-align:center;line-height:22px;font-size:13px;}
+
+  /* slip card */
+  .card{background:var(--surface2);border:1px solid var(--borderAccent);border-radius:4px;padding:14px;}
+  .hd{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+  .nm{font-weight:700;font-size:18px;color:var(--white);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .tag{font-weight:700;font-size:11px;border-radius:2px;padding:2px 5px;letter-spacing:0.8px;}
+  .tag.you{color:var(--limeDarker);background:var(--lime);}
+  .tag.paper{color:var(--mutedAlt);background:var(--card);border:1px solid var(--borderAccent);}
+  .dashes{display:flex;gap:3px;flex-shrink:0;}
+  .dash{width:20px;height:7px;border-radius:2px;}
+  .dash.hit{background:var(--lime);}.dash.miss{background:var(--red);}.dash.pend{background:var(--card);border:1px solid var(--borderAccent);}
+  .mult{font-weight:700;font-size:24px;letter-spacing:-0.4px;flex-shrink:0;min-width:52px;text-align:right;}
+  .legs{background:var(--card);border:1px solid var(--borderAccent);padding:9px;display:flex;flex-direction:column;gap:8px;}
+  .leg{display:flex;align-items:flex-start;gap:8px;}
+  .ic{font-size:10px;font-weight:700;letter-spacing:0.6px;width:32px;flex-shrink:0;padding-top:3px;}
+  .ic.hit{color:var(--lime);}.ic.miss{color:var(--red);}.ic.pend{color:var(--mutedAlt);}
+  .ltxt{font-size:14px;}
+  .ltxt.hit{color:var(--white);}.ltxt.miss{color:var(--red);}.ltxt.pend{color:var(--mutedAlt);}
+  .lbl{font-size:10px;letter-spacing:0.6px;text-transform:uppercase;color:var(--mutedAlt);}
+  .meta{display:flex;gap:8px;margin-top:3px;}
+  .could{font-size:12px;color:var(--muted);margin-top:8px;}
+</style>
+</head>
+<body>
+  <h1>Scanability test — icon-free, squint check</h1>
+  <p class="lead">Left: the live-room SLIPS tab as built now (moments use a colour-coded word, not a glyph; slips and predictions both show legs). Right: the same screen blurred 3px — the "squint test". If the right side still tells you where to look and who's winning, the hierarchy works at a glance.</p>
+
+  <div class="frames">
+    <!-- NORMAL -->
+    <div class="phone">
+      <div class="flabel">As built</div>
+      <div class="screen" id="screen"></div>
+    </div>
+    <!-- SQUINT -->
+    <div class="phone squint">
+      <div class="flabel">Squint test · blur 3px</div>
+      <div class="screen" id="screen2"></div>
+    </div>
+  </div>
+
+  <script>
+  const html = `
+    <div class="rtop"><div class="rname"><span class="dot"></span><span class="t">Sunday Parlays</span><span class="badge">LIVE · 3/4 RIDING</span></div></div>
+    <div class="tabs"><div class="tab active">SLIPS</div><div class="tab">STATS</div><div class="tab">CHAT</div></div>
+    <div class="body">
+      <div class="sect">Moments <span class="live"></span><span class="lt">live</span></div>
+      <div class="mo hit">
+        <div class="top"><span class="type">HIT</span><span class="ttl">Callum's leg just HIT</span><span class="tm">now</span></div>
+        <div class="bd">Arsenal win — landed. Slip now x6.2.</div>
+        <div class="rx"><span class="chip on">🔥 3</span><span class="chip">🎉 1</span><span class="addr">+</span></div>
+      </div>
+      <div class="mo near">
+        <div class="top"><span class="type">1 LEG AWAY</span><span class="ttl">Tom is one leg away</span><span class="tm">1m</span></div>
+        <div class="bd">Riding on x4.1.</div>
+      </div>
+      <div class="mo bust">
+        <div class="top"><span class="type">BUST</span><span class="ttl">Sarah's parlay busted</span><span class="tm">4m</span></div>
+        <div class="bd">3 legs · 2 hit</div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <div class="hd"><span class="nm">Callum</span><span class="tag you">LEADER</span>
+          <div class="dashes"><span class="dash hit"></span><span class="dash pend"></span><span class="dash pend"></span></div>
+          <span class="mult" style="color:var(--white)">x6.2</span></div>
+        <div class="legs">
+          <div class="leg"><span class="ic hit">HIT</span><div><div class="ltxt hit">Arsenal win</div><div class="meta"><span class="lbl">+140</span><span class="lbl">team</span></div></div></div>
+          <div class="leg"><span class="ic pend">OPEN</span><div><div class="ltxt pend">Haaland 2+ shots on target</div><div class="meta"><span class="lbl">+180</span><span class="lbl">player</span></div></div></div>
+          <div class="leg"><span class="ic pend">OPEN</span><div><div class="ltxt pend">Over 9.5 corners</div><div class="meta"><span class="lbl">-110</span><span class="lbl">game</span></div></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="hd"><span class="nm">You</span><span class="tag you">YOU</span>
+          <div class="dashes"><span class="dash hit"></span><span class="dash pend"></span></div>
+          <span class="mult" style="color:var(--lime)">x4.1</span></div>
+        <div class="legs">
+          <div class="leg"><span class="ic hit">HIT</span><div><div class="ltxt hit">Over 2.5 goals</div><div class="meta"><span class="lbl">-110</span><span class="lbl">game</span></div></div></div>
+          <div class="leg"><span class="ic pend">OPEN</span><div><div class="ltxt pend">Saka anytime</div><div class="meta"><span class="lbl">+150</span><span class="lbl">player</span></div></div></div>
+        </div>
+      </div>
+
+      <div class="sect" style="margin-top:22px;padding-top:18px;border-top:1px solid var(--border)">Predictions <span class="lt">free picks · real odds</span></div>
+      <div class="card">
+        <div class="hd"><span class="nm">Jordan</span><span class="tag paper">PAPER</span>
+          <div class="dashes"><span class="dash hit"></span><span class="dash hit"></span><span class="dash pend"></span></div>
+          <span class="mult" style="color:var(--mutedAlt);font-size:18px">x25.4</span></div>
+        <div class="legs">
+          <div class="leg"><span class="ic hit">HIT</span><div><div class="ltxt hit">Liverpool win</div><div class="meta"><span class="lbl">+280</span><span class="lbl">team</span></div></div></div>
+          <div class="leg"><span class="ic hit">HIT</span><div><div class="ltxt hit">Over 2.5 goals</div><div class="meta"><span class="lbl">-110</span><span class="lbl">game</span></div></div></div>
+          <div class="leg"><span class="ic pend">OPEN</span><div><div class="ltxt pend">Saka to score</div><div class="meta"><span class="lbl">+150</span><span class="lbl">player</span></div></div></div>
+        </div>
+        <div class="could">could’ve hit · <span style="color:var(--lime);font-weight:700">x25.4</span></div>
+      </div>
+    </div>`;
+  document.getElementById('screen').innerHTML = html;
+  document.getElementById('screen2').innerHTML = html;
+  </script>
+</body>
+</html>
+</content>
