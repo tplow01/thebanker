@@ -626,12 +626,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                         alignItems: 'center',
                         justifyContent: 'center',
                         flexShrink: 0,
-                        fontSize: 11,
-                        color: C.limeDark,
-                        fontWeight: 700,
-                      }}>
-                        {active ? '✓' : ''}
-                      </span>
+                      }} />
                     </button>
                   )
                 })}

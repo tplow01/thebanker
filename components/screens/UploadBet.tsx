@@ -1996,7 +1996,6 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
                 })()}
                 {leg.teamCode && <Label style={{ color: C.mutedAlt }}>{leg.teamCode}</Label>}
                 {leg.needsReview && <Label style={{ color: C.red }}>REVIEW</Label>}
-                {leg.locked && <Label style={{ color: C.lime }}>LOCKED</Label>}
                 {availableGames.length > 1 && !leg.fixtureId && <Label style={{ color: C.red }}>NO GAME</Label>}
               </div>
               {availableGames.length > 1 && (

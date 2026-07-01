@@ -134,6 +134,8 @@ export interface Slip {
   sportsbook: string | null
   legs: Leg[]
   mult: number | null
+  /** A "shadow"/paper parlay a non-bettor built with real odds. Tracks live but is never money. */
+  is_prediction?: boolean
   created_at: string
   updated_at: string
 }
@@ -189,6 +191,32 @@ export interface Room {
   created_at: string
 }
 
+/**
+ * A single priced outcome a predictor can pick (moneyline side, total over/under,
+ * spread, or player prop). Carries the real book odds plus the leg fields the live
+ * resolver needs, so a prediction leg tracks identically to a real slip leg.
+ */
+export interface PricedOutcome {
+  /** Stable id for de-duping selections in the builder. */
+  id: string
+  /** Market key understood by legTracking (e.g. 'match_result', 'total_goals', 'point_spread', or a player prop). */
+  action: string
+  /** Human label shown on the chip, e.g. "Arsenal win" or "Over 2.5 goals". */
+  label: string
+  /** Real book odds, american string (e.g. "+140", "-110"). */
+  odds: string
+  teamSide?: MatchTeamSide
+  teamName?: string
+  teamCode?: string
+  overUnder?: LegOverUnder
+  target?: number
+  /** Discrete outcome token the resolver reads (e.g. 'draw' for match_result). */
+  outcome?: string
+  /** Player prop only. */
+  player?: string
+  market?: TrackableMarket
+}
+
 export interface Game {
   id: string
   sport: string
@@ -208,6 +236,8 @@ export interface Game {
   awayScore: number
   stats: [string, string][]
   odds?: { home: string; draw: string; away: string }
+  /** Structured priced outcomes for the prediction builder (moneyline/totals/spreads). */
+  priceOutcomes?: PricedOutcome[]
   players?: MatchPlayer[]
   rosterStatus?: RosterStatus
   rosterError?: string | null
@@ -235,6 +265,28 @@ export interface MessageReaction {
 export interface SlipReaction {
   id: string
   slip_id: string
+  room_id: string
+  member_id: string
+  emoji: string
+  created_at: string
+}
+
+export type MomentType = 'leg_hit' | 'slip_bust' | 'near_miss' | 'lead_change' | 'kickoff' | 'final'
+
+export interface Moment {
+  id: string
+  room_id: string
+  dedupe_key: string
+  type: MomentType
+  member_id: string | null
+  title: string
+  body: string
+  created_at: string
+}
+
+export interface MomentReaction {
+  id: string
+  moment_id: string
   room_id: string
   member_id: string
   emoji: string

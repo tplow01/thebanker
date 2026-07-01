@@ -11,7 +11,9 @@
     "start": "next start",
     "lint": "eslint",
     "test:slip-parser": "tsx --test lib/slips/parser.test.ts",
-    "test:leg-tracking": "tsx --test lib/legTracking.test.ts"
+    "test:leg-tracking": "tsx --test lib/legTracking.test.ts",
+    "test:predictions": "tsx --test lib/predictions.test.ts",
+    "test:moments": "tsx --test lib/moments.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.91.0",

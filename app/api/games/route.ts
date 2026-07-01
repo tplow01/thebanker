@@ -1,4 +1,4 @@
-import type { Game } from '@/types'
+import type { Game, PricedOutcome } from '@/types'
 import { fetchDailySchedule, fetchLiveFixtures, findMatchInSchedule } from '@/lib/sportmonks'
 import type { SportmonksFixture } from '@/lib/sportmonks'
 import { fetchParlayOdds, getSportKeyForCompetition, type ParlayMarket, type ParlayOddsEvent } from '@/lib/parlay'
@@ -226,7 +226,49 @@ function findParlayEvent(game: Game, odds: ParlayOddsEvent[]): ParlayOddsEvent |
   })
 }
 
-function getParlayData(game: Game, odds: ParlayOddsEvent[]): { stats: [string, string][]; odds: Game['odds'] } | null {
+/**
+ * Structured priced outcomes a predictor can pick, with the leg fields the live
+ * resolver (lib/legTracking) needs so a prediction leg tracks identically to a
+ * real slip leg. Market keys mirror legTracking: soccer uses match_result /
+ * total_goals / asian_handicap, basketball uses match_winner / total_points /
+ * point_spread.
+ */
+function buildPriceOutcomes(
+  game: Game,
+  h2h: ParlayMarket | undefined,
+  spread: ParlayMarket | undefined,
+  total: ParlayMarket | undefined,
+  homeTeam: string,
+  awayTeam: string,
+): PricedOutcome[] {
+  const isBasketball = game.competition === 'NBA' || game.sport === 'basketball'
+  const mlAction = isBasketball ? 'match_winner' : 'match_result'
+  const spreadAction = isBasketball ? 'point_spread' : 'asian_handicap'
+  const totalAction = isBasketball ? 'total_points' : 'total_goals'
+  const out: PricedOutcome[] = []
+
+  const homeMl = h2h?.outcomes.find((o) => normalizeTeamName(o.name) === normalizeTeamName(homeTeam))
+  const awayMl = h2h?.outcomes.find((o) => normalizeTeamName(o.name) === normalizeTeamName(awayTeam))
+  const drawMl = h2h?.outcomes.find((o) => o.name.toLowerCase() === 'draw')
+  if (homeMl) out.push({ id: `${game.id}:ml:home`, action: mlAction, label: `${game.homeName} win`, odds: price(homeMl.price), teamSide: 'home', teamName: game.homeName, teamCode: game.homeCode })
+  if (drawMl) out.push({ id: `${game.id}:ml:draw`, action: 'match_result', label: 'Draw', odds: price(drawMl.price), outcome: 'draw' })
+  if (awayMl) out.push({ id: `${game.id}:ml:away`, action: mlAction, label: `${game.awayName} win`, odds: price(awayMl.price), teamSide: 'away', teamName: game.awayName, teamCode: game.awayCode })
+
+  const homeSpread = spread?.outcomes.find((o) => normalizeTeamName(o.name) === normalizeTeamName(homeTeam))
+  const awaySpread = spread?.outcomes.find((o) => normalizeTeamName(o.name) === normalizeTeamName(awayTeam))
+  if (homeSpread?.point != null) out.push({ id: `${game.id}:spread:home`, action: spreadAction, label: `${game.homeCode} ${homeSpread.point > 0 ? '+' : ''}${homeSpread.point}`, odds: price(homeSpread.price), teamSide: 'home', teamName: game.homeName, teamCode: game.homeCode, target: homeSpread.point })
+  if (awaySpread?.point != null) out.push({ id: `${game.id}:spread:away`, action: spreadAction, label: `${game.awayCode} ${awaySpread.point > 0 ? '+' : ''}${awaySpread.point}`, odds: price(awaySpread.price), teamSide: 'away', teamName: game.awayName, teamCode: game.awayCode, target: awaySpread.point })
+
+  const over = total?.outcomes.find((o) => o.name.toLowerCase() === 'over')
+  const under = total?.outcomes.find((o) => o.name.toLowerCase() === 'under')
+  const totalUnit = isBasketball ? 'points' : 'goals'
+  if (over?.point != null) out.push({ id: `${game.id}:total:over`, action: totalAction, label: `Over ${over.point} ${totalUnit}`, odds: price(over.price), overUnder: 'over', target: over.point })
+  if (under?.point != null) out.push({ id: `${game.id}:total:under`, action: totalAction, label: `Under ${under.point} ${totalUnit}`, odds: price(under.price), overUnder: 'under', target: under.point })
+
+  return out.filter((o) => o.odds)
+}
+
+function getParlayData(game: Game, odds: ParlayOddsEvent[]): { stats: [string, string][]; odds: Game['odds']; priceOutcomes: PricedOutcome[] } | null {
   const event = findParlayEvent(game, odds)
   const bookmaker = event ? pickBookmaker(event) : null
   if (!event || !bookmaker) return null
@@ -251,6 +293,7 @@ function getParlayData(game: Game, odds: ParlayOddsEvent[]): { stats: [string, s
       draw: drawMoneyline ? price(drawMoneyline.price) : '',
       away: awayMoneyline ? price(awayMoneyline.price) : '',
     } : undefined,
+    priceOutcomes: buildPriceOutcomes(game, h2h, spread, total, event.home_team, event.away_team),
   }
 }
 
@@ -399,6 +442,7 @@ export async function GET() {
           ...game,
           stats: parlayData?.stats ?? game.stats,
           odds: parlayData?.odds ?? game.odds,
+          priceOutcomes: parlayData?.priceOutcomes ?? game.priceOutcomes,
         }
       })
 

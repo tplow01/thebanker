@@ -10,9 +10,10 @@ import { calcMultiplier, calcStatus, formatMult, roomGames, hasPendingLegs, getG
 import { memberColor } from '@/lib/tokens'
 import { findPlayerMatchStats } from '@/lib/thestatsapi'
 import type { PlayerMatchStats } from '@/lib/thestatsapi'
-import type { Room, Member, Slip, Leg, SlipReaction, MatchPlayer, Match } from '@/types'
+import type { Room, Member, Slip, Leg, SlipReaction, MatchPlayer, Match, Moment, MomentReaction } from '@/types'
 import type { ChatDrawerProps } from '@/components/chat/ChatDrawer'
 import ReactionPicker from '@/components/chat/ReactionPicker'
+import MomentsFeed from '@/components/moments/MomentsFeed'
 
 type ActiveTab = 'slips' | 'stats' | 'chat'
 type StatsView = 'game' | 'player'
@@ -34,6 +35,7 @@ interface RoomHomeProps {
   slips: Slip[]
   myUserId: string
   onAddSlip: () => void
+  onPredict: () => void
   onSettle: () => Promise<void>
   onLegToggle: (slipId: string, legIndex: number) => Promise<void>
   onLeave: () => void
@@ -45,6 +47,9 @@ interface RoomHomeProps {
   slipReactions: SlipReaction[]
   onToggleSlipReaction: (slipId: string, emoji: string) => Promise<void>
   livePlayerStats?: PlayerMatchStats[]
+  moments: Moment[]
+  momentReactions: MomentReaction[]
+  onToggleMomentReaction: (momentId: string, emoji: string) => Promise<void>
 }
 
 function TrackingProgress({ leg }: { leg: Leg }) {
@@ -81,30 +86,40 @@ function legGameBadge(leg: Leg): string | null {
   return `${home}·${away}`
 }
 
+const LEG_STATUS: Record<Leg['status'], { label: string; color: string }> = {
+  hit:     { label: 'HIT',  color: C.lime },
+  miss:    { label: 'MISS', color: C.red },
+  pending: { label: 'OPEN', color: C.mutedAlt },
+}
+
+/** A leg's own × multiplier, or '—' when its odds are unknown/N/A. */
+function legMultiplierLabel(leg: Leg): string {
+  if (!leg.odds || /n\/a/i.test(leg.odds)) return '—'
+  const m = calcMultiplier([leg])
+  return m > 1 ? formatMult(m) : '—'
+}
+
 function LegRow({ leg, showGameBadge }: { leg: Leg; showGameBadge?: boolean }) {
-  const colors = { hit: C.lime, miss: C.red, pending: C.mutedAlt }
-  const icons = { hit: '✓', miss: '✗', pending: '○' }
+  const st = LEG_STATUS[leg.status]
   const badge = showGameBadge ? legGameBadge(leg) : null
+  const multLabel = legMultiplierLabel(leg)
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-      <span style={{ color: colors[leg.status], fontSize: 12, width: 14, flexShrink: 0, paddingTop: 2 }}>{icons[leg.status]}</span>
+      <span style={{ color: st.color, fontSize: 10, fontWeight: 700, letterSpacing: '0.6px', width: 32, flexShrink: 0, paddingTop: 3 }}>{st.label}</span>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontFamily: SF, fontSize: 14, color: leg.status === 'miss' ? C.red : leg.status === 'pending' ? C.mutedAlt : C.white }}>
           {leg.text}
         </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 3 }}>
-          {badge && (
+        {badge && (
+          <div style={{ marginTop: 3 }}>
             <span style={{ fontFamily: SF, fontSize: 9, fontWeight: 700, letterSpacing: '0.5px', color: C.mutedAlt, background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 3, padding: '2px 5px' }}>
               {badge}
             </span>
-          )}
-          <Label style={{ color: C.mutedAlt }}>{leg.odds}</Label>
-          <Label style={{ color: C.mutedAlt }}>{leg.pickType ?? (leg.tracking ? 'player' : 'team')}</Label>
-          {leg.teamCode && <Label style={{ color: C.mutedAlt }}>{leg.teamCode}</Label>}
-          {leg.locked && <Label style={{ color: C.lime }}>LOCKED</Label>}
-        </div>
+          </div>
+        )}
         {leg.tracking && <TrackingProgress leg={leg} />}
       </div>
+      <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: leg.status === 'miss' ? C.mutedAlt : C.text, flexShrink: 0, paddingTop: 1, letterSpacing: '-0.2px' }}>{multLabel}</span>
     </div>
   )
 }
@@ -166,8 +181,8 @@ function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onTogg
             </div>
           )
         })()}
-        <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: isBusted ? C.mutedAlt : entry.isMe ? C.lime : C.white, flexShrink: 0, minWidth: 52, textAlign: 'right', letterSpacing: '-0.4px' }}>
-          {isBusted ? 'Bust' : formatMult(entry.mult)}
+        <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: isBusted ? C.red : entry.isMe ? C.lime : C.white, flexShrink: 0, minWidth: 52, textAlign: 'right', letterSpacing: '-0.4px' }}>
+          {formatMult(entry.mult)}
         </span>
       </div>
 
@@ -433,10 +448,11 @@ function GameSectionHeading({ match }: { match: Match }) {
 
 export default function RoomHome({
   room, members, slips, myUserId,
-  onAddSlip, onSettle, onLegToggle, onLeave,
+  onAddSlip, onPredict, onSettle, onLegToggle, onLeave,
   settling, settleReady, chatProps, chatUnreadCount, onOpenChat,
   slipReactions, onToggleSlipReaction,
   livePlayerStats = [],
+  moments, momentReactions, onToggleMomentReaction,
 }: RoomHomeProps) {
   const { match } = room
   // A room tracks 1…N games (cross-game parlays). Multi-game rooms show a
@@ -482,11 +498,16 @@ export default function RoomHome({
   const isHost = room.host_user_id === myUserId
   const myMember = members.find(m => m.user_id === myUserId)
   const myMemberId = myMember?.id ?? ''
-  const hasMySlip = slips.some(s => s.member_id === myMemberId)
+  // Predictions are paper parlays — keep them out of every real-money/settle
+  // calculation. They get their own render band below.
+  const realSlips = slips.filter(s => !s.is_prediction)
+  const predictionSlips = slips.filter(s => s.is_prediction)
+  const hasMySlip = realSlips.some(s => s.member_id === myMemberId)
+  const hasMyPrediction = predictionSlips.some(s => s.member_id === myMemberId)
 
   const leaderboard: LeaderboardEntry[] = members
     .reduce<Omit<LeaderboardEntry, 'rank'>[]>((acc, m) => {
-      const slip = slips.find(s => s.member_id === m.id)
+      const slip = realSlips.find(s => s.member_id === m.id)
       if (!slip) return acc
       const mult = slip.mult ?? calcMultiplier(slip.legs)
       const status = calcStatus(slip.legs)
@@ -496,10 +517,21 @@ export default function RoomHome({
     .sort((a, b) => a.status === 'busted' && b.status !== 'busted' ? 1 : b.status === 'busted' && a.status !== 'busted' ? -1 : b.mult - a.mult)
     .map((e, i) => ({ ...e, rank: e.status === 'busted' ? null : i + 1 }))
 
+  // Paper predictions, ranked by the shadow multiplier they'd have hit.
+  const predictionBoard = members
+    .reduce<{ member: Member; slip: Slip; mult: number; status: ReturnType<typeof calcStatus>; isMe: boolean }[]>((acc, m) => {
+      const slip = predictionSlips.find(s => s.member_id === m.id)
+      if (!slip) return acc
+      const mult = slip.mult ?? calcMultiplier(slip.legs)
+      acc.push({ member: m, slip, mult, status: calcStatus(slip.legs), isMe: m.user_id === myUserId })
+      return acc
+    }, [])
+    .sort((a, b) => b.mult - a.mult)
+
   const mySlipEntry = leaderboard.find(e => e.isMe) ?? null
   const winnerEntry = leaderboard.find(e => e.rank === 1) ?? null
-  const livePending = hasPendingLegs(slips)
-  const activeRunners = slips.filter(s => calcStatus(s.legs) !== 'busted').length
+  const livePending = hasPendingLegs(realSlips)
+  const activeRunners = realSlips.filter(s => calcStatus(s.legs) !== 'busted').length
 
   // Squad context per game: how many of the room's legs ride on this match and
   // how they're doing. Drives the card's bottom band. Matched by fixtureId.
@@ -507,7 +539,7 @@ export default function RoomHome({
     const fx = g.fixtureId
     let riding = 0, hit = 0, miss = 0
     if (!fx) return { riding, hit, miss }
-    for (const s of slips) {
+    for (const s of realSlips) {
       for (const leg of s.legs) {
         if (leg.fixtureId != null && String(leg.fixtureId) === String(fx)) {
           riding++
@@ -701,6 +733,9 @@ export default function RoomHome({
         {/* SLIPS TAB */}
         {activeTab === 'slips' && (
           <div style={{ padding: '16px 24px 0', display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {/* Live Moments — the shared game narrative, reactable */}
+            <MomentsFeed moments={moments} momentReactions={momentReactions} myMemberId={myMemberId} onToggleReaction={onToggleMomentReaction} />
+
             {/* FINAL — review banner: shown once nothing left can change the result */}
             {settleReady && leaderboard.length > 0 && (
               <div style={{ background: C.surface, border: `1px solid ${C.lime}`, borderRadius: 4, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -729,12 +764,55 @@ export default function RoomHome({
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, textAlign: 'center', padding: '48px 24px' }}>
                 <div style={{ fontFamily: SF, fontSize: 32 }}>👀</div>
                 <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 16, color: C.white }}>You&apos;re watching empty-handed</div>
-                <div style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>Add your slip to get in the game.</div>
+                <div style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>Add your slip — or predict for free to see what you&apos;d have won.</div>
               </div>
             ) : (
               leaderboard.map(entry => (
                 <LeaderboardCard key={entry.member.id} entry={entry} slipReactions={slipReactions} myMemberId={myMemberId} onLegToggle={onLegToggle} onToggleSlipReaction={onToggleSlipReaction} showGameBadge={isMultiGame} />
               ))
+            )}
+
+            {/* Predictions band — paper parlays from non-bettors, never money.
+                A divider + section header separate this zone from real slips at a glance. */}
+            {(predictionBoard.length > 0 || !hasMyPrediction) && (
+              <div style={{ marginTop: 24, paddingTop: 20, borderTop: `1px solid ${C.border}` }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+                  <span style={{ fontFamily: SF, fontSize: 11, color: C.limeOutline, letterSpacing: '0.96px', fontWeight: 700, textTransform: 'uppercase' }}>Predictions</span>
+                  <span style={{ fontFamily: SF, fontSize: 11, color: C.muted }}>free picks · real odds</span>
+                </div>
+
+                {predictionBoard.map(p => {
+                  const busted = p.status === 'busted'
+                  const won = p.status === 'won'
+                  return (
+                    <div key={p.slip.id} style={{ background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: 12, marginBottom: 8, opacity: busted ? 0.6 : 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 15, color: busted ? C.mutedAlt : C.white, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textDecoration: busted ? 'line-through' : 'none' }}>
+                          {p.member.name}
+                        </span>
+                        <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, color: C.mutedAlt, background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 2, padding: '2px 5px', letterSpacing: '0.8px' }}>PAPER</span>
+                        {p.isMe && <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, color: C.limeDarker, background: C.lime, borderRadius: 2, padding: '2px 5px', letterSpacing: '0.8px' }}>YOU</span>}
+                        <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: busted ? C.red : won ? C.lime : C.mutedAlt, letterSpacing: '-0.4px' }}>
+                          x{p.mult.toFixed(1)}
+                        </span>
+                      </div>
+                      <div style={{ background: C.card, border: `1px solid ${C.borderAccent}`, padding: 9, marginTop: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        {p.slip.legs.map((leg, i) => <LegRow key={i} leg={leg} showGameBadge={isMultiGame} />)}
+                      </div>
+                      <div style={{ fontFamily: SF, fontSize: 12, color: won ? C.lime : C.muted, marginTop: 8 }}>
+                        {won ? 'would’ve hit' : busted ? 'would’ve missed' : 'could’ve hit'} · x{p.mult.toFixed(1)}
+                      </div>
+                    </div>
+                  )
+                })}
+
+                {!hasMyPrediction && (
+                  <button type="button" onClick={onPredict}
+                    style={{ width: '100%', background: 'transparent', border: `1.5px dashed ${C.borderAccent}`, borderRadius: 4, padding: '14px 16px', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 13, color: C.lime, letterSpacing: '0.4px' }}>
+                    {hasMySlip ? '+ Add a free prediction' : 'Make a prediction — see what you’d have won →'}
+                  </button>
+                )}
+              </div>
             )}
           </div>
         )}
@@ -885,7 +963,7 @@ export default function RoomHome({
               </div>
               <div style={{ display: 'flex', flexDirection: 'column' }}>
                 {mySlipEntry.slip.legs.map((leg, i) => {
-                  const statusLabel = leg.status === 'hit' ? 'HIT ✓' : leg.status === 'miss' ? 'MISS' : 'LIVE'
+                  const statusLabel = leg.status === 'hit' ? 'HIT' : leg.status === 'miss' ? 'MISS' : 'LIVE'
                   const statusColor = leg.status === 'hit' ? C.lime : leg.status === 'miss' ? C.red : C.mutedAlt
                   return (
                     <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: i < mySlipEntry.slip.legs.length - 1 ? `1px solid ${C.border}` : 'none' }}>

@@ -39,9 +39,11 @@ create table if not exists slips (
   sportsbook text,
   legs jsonb not null default '[]',
   mult numeric(10, 4),
+  is_prediction boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  unique (room_id, member_id)
+  -- A member may hold one real slip AND one prediction (paper parlay).
+  unique (room_id, member_id, is_prediction)
 );
 
 -- Enable realtime for all three tables
