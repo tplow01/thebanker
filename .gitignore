@@ -44,5 +44,15 @@ next-env.d.ts
 # AI tooling
 .agents/
 .claude/
+.codex/
 skills-lock.json
 .superpowers/
+
+# transient dev output
+dev.log
+
+# Promo / video assets (kept locally in ~/Documents/theBanker-promo)
+banker-promo*.mp4
+/banker-promo/
+/banker-trailer/
+/banker-video/
