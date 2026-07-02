@@ -55,7 +55,7 @@ const SOCCER_STAT_CATALOG: StatDef[] = [
   { id: 'yellowcards', label: 'Yellow cards', keys: ['yellowcards'] },
   { id: 'redcards', label: 'Red cards', keys: ['redcards'] },
 ]
-const SOCCER_DEFAULT_IDS = ['possession', 'shots', 'sot', 'corners', 'fouls', 'yellowcards']
+const SOCCER_DEFAULT_IDS = ['possession', 'shots', 'sot', 'xg', 'corners', 'fouls']
 
 const BASKETBALL_STAT_CATALOG: StatDef[] = [
   { id: 'fieldgoals', label: 'Field goals', keys: ['fgm', 'fieldgoalsmade'] },
@@ -247,13 +247,14 @@ export default function MatchStatsSheet({ match, open, onClose, inline, inlineSc
     match.stats.map(([label, value]) => [normalizeStatKey(label), value])
   )
   const isUpcoming = match.time === 0
-  // Catalog order is preserved; only the user's selected stats are shown.
+  // Catalog order is preserved; only the user's selected stats are shown. Once a
+  // game is live/final, a selected stat the provider isn't sending is hidden
+  // rather than shown as a fake 0-0 — the sheet reflects what's actually tracked.
   const statRows = catalog
     .filter(stat => activeIds.includes(stat.id))
-    .map((stat) => {
-      const value = isUpcoming ? '0 - 0' : (stat.keys.map((key) => statsMap.get(key)).find(Boolean) ?? '0 - 0')
-      return { label: stat.label, value }
-    })
+    .map((stat) => ({ label: stat.label, value: stat.keys.map((key) => statsMap.get(key)).find(Boolean) }))
+    .filter(row => isUpcoming || row.value != null)
+    .map(row => ({ label: row.label, value: row.value ?? '—' }))
 
   const customize: CustomizeControls = { catalog, activeIds, editing, onToggleEdit: () => setEditing(e => !e), onToggle: toggleStat }
 

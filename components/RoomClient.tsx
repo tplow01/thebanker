@@ -7,15 +7,13 @@ import Pregame from '@/components/screens/Pregame'
 import RoomHome from '@/components/screens/RoomHome'
 import RoomSettle from '@/components/screens/RoomSettle'
 import SettleLoader from '@/components/screens/SettleLoader'
-import UploadBet from '@/components/screens/UploadBet'
-import PredictBuilder from '@/components/screens/PredictBuilder'
+import AddSlipShell from '@/components/screens/AddSlipShell'
 import { C, SF } from '@/lib/tokens'
 import ChatToast from '@/components/chat/ChatToast'
-import type { Room, Member, Slip, Leg, Match, Message, MessageReaction, SlipReaction, Moment, MomentReaction } from '@/types'
+import type { Room, Member, Slip, Leg, Match, Message, MessageReaction, SlipReaction } from '@/types'
 import type { PlayerMatchStats } from '@/lib/sportmonks'
 import { resolveTrackedLegs, type GameLive } from '@/lib/legTracking'
-import { roomGames, isSettleReady, getGameStatus } from '@/lib/helpers'
-import { deriveMoments, type MomentInput } from '@/lib/moments'
+import { roomGames, isSettleReady } from '@/lib/helpers'
 
 type LiveStatsPayload = {
   matchPatch?: Partial<Match> | null
@@ -98,10 +96,6 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
   useEffect(() => { messagesRef.current = messages }, [messages])
   const [reactions, setReactions] = useState<MessageReaction[]>([])
   const [slipReactions, setSlipReactions] = useState<SlipReaction[]>([])
-  const [moments, setMoments] = useState<Moment[]>([])
-  const [momentReactions, setMomentReactions] = useState<MomentReaction[]>([])
-  // Last snapshot fed to deriveMoments, so each poll diffs against the previous one.
-  const momentPrevRef = useRef<MomentInput | null>(null)
   const [settleReady, setSettleReady] = useState(false)
   const [showStartLoader, setShowStartLoader] = useState(false)
   const [livePlayerStats, setLivePlayerStats] = useState<PlayerMatchStats[]>([])
@@ -208,19 +202,6 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
       .select('*')
       .eq('room_id', room.id)
       .then(({ data }) => { if (data) setSlipReactions(data as SlipReaction[]) })
-
-    supabase
-      .from('moments')
-      .select('*')
-      .eq('room_id', room.id)
-      .order('created_at', { ascending: false })
-      .then(({ data }) => { if (data) setMoments(data as Moment[]) })
-
-    supabase
-      .from('moment_reactions')
-      .select('*')
-      .eq('room_id', room.id)
-      .then(({ data }) => { if (data) setMomentReactions(data as MomentReaction[]) })
   }, [myMemberId, room.id])
 
   // Refetch live state — called on reconnect and tab visibility restore to catch
@@ -235,10 +216,6 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
       .then(({ data }) => { if (data) setSlipReactions(data as SlipReaction[]) })
     supabase.from('messages').select('*').eq('room_id', room.id).order('created_at', { ascending: true })
       .then(({ data }) => { if (data) setMessages(data as Message[]) })
-    supabase.from('moments').select('*').eq('room_id', room.id).order('created_at', { ascending: false })
-      .then(({ data }) => { if (data) setMoments(data as Moment[]) })
-    supabase.from('moment_reactions').select('*').eq('room_id', room.id)
-      .then(({ data }) => { if (data) setMomentReactions(data as MomentReaction[]) })
   }, [room.id])
 
   // Re-fetch when the user returns to the tab/app after being away
@@ -357,33 +334,6 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
         { event: 'DELETE', schema: 'public', table: 'slip_reactions', filter: `room_id=eq.${room.id}` },
         payload => {
           setSlipReactions(prev => prev.filter(r => r.id !== (payload.old as { id: string }).id))
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'moments', filter: `room_id=eq.${room.id}` },
-        payload => {
-          setMoments(prev => {
-            if (prev.find(m => m.id === (payload.new as Moment).id)) return prev
-            return [payload.new as Moment, ...prev]
-          })
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'moment_reactions', filter: `room_id=eq.${room.id}` },
-        payload => {
-          setMomentReactions(prev => {
-            if (prev.find(r => r.id === (payload.new as MomentReaction).id)) return prev
-            return [...prev, payload.new as MomentReaction]
-          })
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: 'DELETE', schema: 'public', table: 'moment_reactions', filter: `room_id=eq.${room.id}` },
-        payload => {
-          setMomentReactions(prev => prev.filter(r => r.id !== (payload.old as { id: string }).id))
         }
       )
       .subscribe((status, err) => {
@@ -599,41 +549,6 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
             )
           )
         }
-
-        // ── Live Moments: derive feed events from this poll's transition and
-        // upsert them. The deterministic dedupe_key collapses the N concurrent
-        // client emits to one row, so realtime broadcasts each event once.
-        const resolvedById = new Map(changedSlips.map(c => [c.slip.id, c.resolvedLegs]))
-        const buildInput = (): MomentInput => ({
-          roomId: room.id,
-          slips: currentSlips.map(s => {
-            const member = membersRef.current.find(m => m.id === s.member_id)
-            return {
-              id: s.id,
-              memberId: s.member_id,
-              memberName: member?.name ?? 'Someone',
-              isPrediction: Boolean(s.is_prediction),
-              legs: resolvedById.get(s.id) ?? s.legs,
-            }
-          }),
-          games: games.map(m => {
-            const gl = gamesByFixture.get(String(m.fixtureId))
-            const time = byFx.get(String(m.fixtureId))?.matchPatch?.time ?? m.time
-            return {
-              fixtureId: String(m.fixtureId),
-              label: `${m.homeCode} v ${m.awayCode}`,
-              kickedOff: getGameStatus({ time }) !== 'upcoming',
-              isFinal: gl?.isFinal ?? time === -1,
-            }
-          }),
-        })
-        const nextInput = buildInput()
-        const prevInput = momentPrevRef.current ?? nextInput
-        const drafts = deriveMoments(prevInput, nextInput)
-        momentPrevRef.current = nextInput
-        if (drafts.length > 0) {
-          await supabase.from('moments').upsert(drafts, { onConflict: 'dedupe_key', ignoreDuplicates: true })
-        }
       } catch {
         // Keep the previous state if polling fails.
       }
@@ -819,27 +734,6 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
     }
   }
 
-  async function handleToggleMomentReaction(momentId: string, emoji: string) {
-    if (!myMemberId) return
-    const supabase = createClient()
-    const existingAny = momentReactions.find(r => r.moment_id === momentId && r.member_id === myMemberId)
-    const isSameEmoji = existingAny?.emoji === emoji
-
-    if (existingAny) {
-      setMomentReactions(prev => prev.filter(r => r.id !== existingAny.id))
-      const { error } = await supabase.from('moment_reactions').delete().eq('id', existingAny.id)
-      if (error) { setMomentReactions(prev => [...prev, existingAny]); throw new Error(error.message) }
-    }
-    if (isSameEmoji) return
-
-    const tempId = `optimistic-${Date.now()}`
-    const optimistic: MomentReaction = { id: tempId, moment_id: momentId, room_id: room.id, member_id: myMemberId, emoji, created_at: new Date().toISOString() }
-    setMomentReactions(prev => [...prev, optimistic])
-    const { data, error } = await supabase.from('moment_reactions').insert({ moment_id: momentId, room_id: room.id, member_id: myMemberId, emoji }).select().single()
-    if (error) { setMomentReactions(prev => prev.filter(r => r.id !== tempId)); throw new Error(error.message) }
-    if (data) setMomentReactions(prev => prev.map(r => r.id === tempId ? data as MomentReaction : r))
-  }
-
   const chatProps = {
     members,
     myMemberId,
@@ -856,16 +750,20 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
     return <MissingMatchScreen onGoHome={() => router.push('/')} />
   }
 
-  // Upload view always renders on top regardless of room status
-  if (view === 'upload') {
-    return <UploadBet match={room.match} roomGames={roomGames(room)} onSubmit={handleSlipSubmit} onBack={() => setView('room')} />
-  }
-
-  if (view === 'predict') {
+  // Add-slip shell (upload real slip / free prediction tabs) renders on top
+  // regardless of room status; the view only picks which tab opens first.
+  if (view === 'upload' || view === 'predict') {
     return (
-      <PredictBuilder
+      <AddSlipShell
+        initialTab={view}
         room={room}
-        onSubmit={(p) => handleSlipSubmit({ ...p, wager: 0, notes: '', sportsbook: undefined, isPrediction: true })}
+        match={room.match}
+        roomGames={roomGames(room)}
+        slips={slips}
+        members={members}
+        myMemberId={myMemberId}
+        onSubmitSlip={handleSlipSubmit}
+        onSubmitPrediction={(p) => handleSlipSubmit({ ...p, notes: '', sportsbook: undefined, isPrediction: true })}
         onBack={() => setView('room')}
       />
     )
@@ -923,9 +821,6 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
           slipReactions={slipReactions}
           onToggleSlipReaction={handleToggleSlipReaction}
           livePlayerStats={livePlayerStats}
-          moments={moments}
-          momentReactions={momentReactions}
-          onToggleMomentReaction={handleToggleMomentReaction}
         />
         {toastMessage && (
           <ChatToast

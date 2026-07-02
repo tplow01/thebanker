@@ -13,11 +13,10 @@
     "test:slip-parser": "tsx --test lib/slips/parser.test.ts",
     "test:leg-tracking": "tsx --test lib/legTracking.test.ts",
     "test:predictions": "tsx --test lib/predictions.test.ts",
-    "test:moments": "tsx --test lib/moments.test.ts"
+    "test:helpers": "tsx --test lib/helpers.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.91.0",
-    "@llamaindex/llama-cloud": "^2.4.1",
     "@supabase/ssr": "^0.10.2",
     "@supabase/supabase-js": "^2.104.1",
     "next": "16.2.4",

@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 import type { Leg, Match, MatchPlayer } from '@/types'
 import type { ParsedSlipPayload } from './parser'
+import { calcMultiplier } from '@/lib/helpers'
 
 const ALL_ACTIONS = [
   // Soccer player props
@@ -36,6 +37,8 @@ CRITICAL RULES:
 - MULTI-MATCH PARLAYS: A slip can combine legs from DIFFERENT games (often labelled "Same Game Parlay+", "Multi", "Acca", or simply showing different fixtures). For EVERY leg, set homeTeam and awayTeam to the two teams of THAT leg's own match as shown on the slip. Two legs from different games must carry different teams. If a leg's match isn't shown for that leg, leave homeTeam/awayTeam null — never copy another leg's teams or guess.
 - MULTI-LINE LEGS: If a player name appears on one line and the market description on the next line with no other player name between them, treat them as a single leg.
 - YES/NO PLAYER PROPS: For yes/no player markets (e.g. "Anytime Scorer", "To Score", "Double Double") where no numeric line is shown, set overUnder="over" and target=0.5.
+- NUMERIC LINES: Whenever a number is attached to an over/under or "N or more"/"N+" market, ALWAYS fill both target (the number) and overUnder ("over" for "N or more"/"N+"/Over, "under" for Under). Never leave a lined market's target null.
+- PREFER A REAL ACTION: 'custom' means the leg cannot be tracked live, so avoid it. Map to the closest VALID ACTION whenever the market plausibly fits one; only fall back to 'custom' for genuinely unusual markets with no reasonable match.
 - PARSE CONFIDENCE: Set parseConfidence="high" only when player/team is unambiguous, market maps to a known action, and odds are clearly readable. Use "medium" if any one element is slightly unclear. Use "low" if text is blurry, cut off, or the market is unusual.
 
 VALID ACTIONS:
@@ -89,7 +92,7 @@ EXAMPLE: "Fermin Lopez - Player Shown a Card" → action=cards, pickType=player,
 
 FANDUEL FORMAT — CRITICAL:
 SGP ("Same Game Parlay") layout mirrors DraftKings: player name alone on one line, then market + odds on the next.
-Bet Builder legs (soccer) list each leg as "[Player/Team] — [Market]" with no per-leg odds; only a combined slip price at the bottom. Set oddsFormat="none" per leg when individual odds aren't shown.
+Bet Builder legs (soccer) list each leg as "[Player/Team] — [Market]" with no per-leg odds; only a combined slip price at the bottom. Set oddsFormat="none" per leg when individual odds aren't shown. IMPORTANT: some acca/bet-builder screenshots DO print a price next to each leg (fractional like 4/6 or decimal like 1.85) — when a per-leg price is visible, extract it into that leg's odds instead of leaving it empty.
 "Same Game Parlay+" spans multiple matches — still a single parlay; extract all legs.
 "Multi Corners" is a FanDuel-unique market (first-half × second-half corner product) — map to action=total_corners.
 Over/Under lines may appear as "(1.5)" or "(2.5)" without the words "Over/Under" — infer direction from context.
@@ -377,6 +380,74 @@ interface ClaudeExtractedSlip {
 
 import type { TrackableMarket } from '@/types'
 
+const VALID_BET_TYPES = new Set(['parlay', 'single', 'teaser', 'round robin', 'unknown'])
+const VALID_ODDS_FORMATS = new Set(['american', 'fractional', 'decimal', 'none'])
+const VALID_PICK_TYPES = new Set(['player', 'team', 'game'])
+const VALID_CONFIDENCES = new Set(['high', 'medium', 'low'])
+const VALID_ACTIONS = new Set<string>(ALL_ACTIONS)
+
+/**
+ * Runtime-validate Claude's tool output instead of trusting the cast. Coerces
+ * recoverable field slips (bad action → 'custom', bad confidence → 'low'),
+ * drops legs with no text, and throws when nothing usable remains — the caller
+ * treats a throw as "escalate to the next tier", not a 500.
+ */
+function validateExtractedSlip(input: unknown): ClaudeExtractedSlip {
+  if (typeof input !== 'object' || input === null) throw new Error('Claude tool output was not an object')
+  const raw = input as Record<string, unknown>
+  if (!Array.isArray(raw.legs)) throw new Error('Claude tool output had no legs array')
+
+  const str = (v: unknown): string => (typeof v === 'string' ? v : '')
+  const strOrNull = (v: unknown): string | null => (typeof v === 'string' && v ? v : null)
+  const numOrNull = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+
+  const legs: ClaudeExtractedSlip['legs'] = []
+  for (const l of raw.legs) {
+    if (typeof l !== 'object' || l === null) continue
+    const leg = l as Record<string, unknown>
+    const text = str(leg.text).trim()
+    if (!text) continue
+    const teamSide = leg.teamSide === 'home' || leg.teamSide === 'away' ? leg.teamSide : null
+    const overUnder = leg.overUnder === 'over' || leg.overUnder === 'under' ? leg.overUnder : null
+    legs.push({
+      text,
+      odds: str(leg.odds),
+      action: VALID_ACTIONS.has(str(leg.action)) ? str(leg.action) : 'custom',
+      pickType: VALID_PICK_TYPES.has(str(leg.pickType)) ? (leg.pickType as 'player' | 'team' | 'game') : 'game',
+      playerName: strOrNull(leg.playerName),
+      matchup: strOrNull(leg.matchup),
+      homeTeam: strOrNull(leg.homeTeam),
+      awayTeam: strOrNull(leg.awayTeam),
+      teamSide,
+      overUnder,
+      target: numOrNull(leg.target),
+      outcome: strOrNull(leg.outcome),
+      parseConfidence: VALID_CONFIDENCES.has(str(leg.parseConfidence)) ? (leg.parseConfidence as 'high' | 'medium' | 'low') : 'low',
+    })
+  }
+  if (legs.length === 0) throw new Error('Claude extracted no usable legs from this image')
+
+  return {
+    sportsbook: str(raw.sportsbook),
+    betType: VALID_BET_TYPES.has(str(raw.betType)) ? (raw.betType as ClaudeExtractedSlip['betType']) : 'unknown',
+    wager: numOrNull(raw.wager),
+    parlay_odds: strOrNull(raw.parlay_odds),
+    potential_payout: numOrNull(raw.potential_payout),
+    oddsFormat: VALID_ODDS_FORMATS.has(str(raw.oddsFormat)) ? (raw.oddsFormat as ClaudeExtractedSlip['oddsFormat']) : 'none',
+    legs,
+  }
+}
+
+/** Transient Anthropic failures worth one retry: rate limits, overload, 5xx, connection drops. */
+function isTransientAnthropicError(err: unknown): boolean {
+  if (err instanceof Anthropic.APIConnectionError) return true
+  if (err instanceof Anthropic.APIError) {
+    const status = err.status ?? 0
+    return status === 429 || status >= 500
+  }
+  return false
+}
+
 function toTrackableMarket(action: string): TrackableMarket {
   switch (action) {
     case 'shots': return 'shots'
@@ -418,13 +489,39 @@ function normalizePlayerName(name: string): string {
   return name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '')
 }
 
+// Accent-stripped word tokens, e.g. "B. Fernández" → ["b", "fernandez"].
+function nameTokens(name: string): string[] {
+  return name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .split(/[^a-z0-9]+/).filter(Boolean)
+}
+
 function findPlayerByName(name: string | null | undefined, match: Match | undefined): MatchPlayer | null {
   if (!name || !match?.players?.length) return null
   const needle = normalizePlayerName(name)
-  return match.players.find(p => {
+
+  // 1) Whole-string substring match (either direction) — strictest, most reliable.
+  const direct = match.players.find(p => {
     const haystack = normalizePlayerName(p.name)
     return haystack.includes(needle) || needle.includes(haystack)
-  }) ?? null
+  })
+  if (direct) return direct
+
+  // 2) Token match: same surname, and a compatible first token (initial or full).
+  //    Handles "B. Fernandes" vs "Bruno Fernandes", "Vinicius Jr" vs "Vinicius Junior".
+  const nt = nameTokens(name)
+  if (!nt.length) return null
+  const surname = nt[nt.length - 1]
+  const first = nt.length > 1 ? nt[0] : null
+  const matches = match.players.filter(p => {
+    const pt = nameTokens(p.name)
+    if (!pt.length) return false
+    if (pt[pt.length - 1] !== surname) return false
+    if (!first) return true
+    const pf = pt[0]
+    return pf === first || pf.startsWith(first) || first.startsWith(pf)
+  })
+  // Only trust a token match when it's unambiguous (one candidate).
+  return matches.length === 1 ? matches[0] : null
 }
 
 function mapToLeg(raw: ClaudeExtractedSlip['legs'][number], match: Match | undefined): Leg {
@@ -519,7 +616,7 @@ export async function parseSlipWithClaude(
   model: 'claude-sonnet-4-6' | 'claude-haiku-4-5-20251001',
   timeoutMs: number,
   ocrText?: string | null,
-): Promise<ParsedSlipPayload & { ocrProvider: string }> {
+): Promise<ParsedSlipPayload & { ocrProvider: string; warnings: string[] }> {
   const apiKey = process.env.ANTHROPIC_API_KEY?.trim()
   if (!apiKey) throw new Error('Missing ANTHROPIC_API_KEY')
 
@@ -529,14 +626,21 @@ export async function parseSlipWithClaude(
     ? `Match: ${match.homeName} vs ${match.awayName}`
     : null
 
-  const userText = matchContext
+  let userText = matchContext
     ? `Extract all visible bet legs. ${matchContext}.`
     : 'Extract all visible bet legs from this betslip screenshot.'
+  if (ocrText?.trim()) {
+    // OCR text is a hint only — the image stays the source of truth. It goes in
+    // the user turn so the cached system prompt is untouched.
+    userText += `\n\nAn OCR pass of the same image produced this text. Use it only to disambiguate blurry names, numbers, and odds — extract legs from the IMAGE:\n${ocrText.slice(0, 3000)}`
+  }
 
-  const response = await anthropic.messages.create(
+  const makeRequest = () => anthropic.messages.create(
     {
       model,
-      max_tokens: model === 'claude-haiku-4-5-20251001' ? 1500 : 2500,
+      // Big system bets (Lucky 15/31, Heinz) emit a lot of tool JSON — cap high
+      // enough that a 15-selection slip never truncates mid-array.
+      max_tokens: model === 'claude-haiku-4-5-20251001' ? 2500 : 4000,
       system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
       tools: [EXTRACT_BETSLIP_TOOL],
       tool_choice: { type: 'tool', name: 'extract_betslip' },
@@ -556,30 +660,57 @@ export async function parseSlipWithClaude(
         },
       ],
     },
-    { timeout: timeoutMs },
+    { timeout: timeoutMs, maxRetries: 0 },
   )
+
+  let response: Anthropic.Message
+  try {
+    response = await makeRequest()
+  } catch (err) {
+    if (!isTransientAnthropicError(err)) throw err
+    await new Promise<void>(r => setTimeout(r, 400))
+    response = await makeRequest()
+  }
 
   const toolUse = response.content.find(b => b.type === 'tool_use')
   if (!toolUse || toolUse.type !== 'tool_use') {
     throw new Error('Claude did not return a tool_use block')
   }
 
-  const extracted = toolUse.input as ClaudeExtractedSlip
-
-  if (!Array.isArray(extracted.legs) || extracted.legs.length === 0) {
-    throw new Error('Claude extracted no legs from this image')
-  }
+  const extracted = validateExtractedSlip(toolUse.input)
 
   const legs = extracted.legs.map(raw => mapToLeg(raw, match))
   const lockedAt = new Date().toISOString()
 
+  // Cross-check wager/payout against the legs' own odds. A payout wildly off
+  // from wager × combined multiplier usually means a stray dollar figure (bonus,
+  // balance) was read as the payout — drop it rather than corrupt the record.
+  const warnings: string[] = []
+  let wager = extracted.wager ?? null
+  let potentialPayout = extracted.potential_payout ?? null
+  if (wager != null && potentialPayout != null && wager > 0) {
+    if (potentialPayout < wager) {
+      // Payout below stake on a pending slip is read-order noise — swap if plausible.
+      ;[wager, potentialPayout] = [potentialPayout, wager]
+      warnings.push('Wager and payout looked swapped — corrected from slip odds.')
+    }
+    const legsMult = calcMultiplier(legs)
+    if (legsMult > 1) {
+      const impliedMult = potentialPayout / wager
+      if (impliedMult > legsMult * 3 || impliedMult < legsMult / 3) {
+        warnings.push(`Payout $${potentialPayout} didn't match the legs' combined odds (~x${legsMult.toFixed(2)}) — please check the stake and returns.`)
+      }
+    }
+  }
+
   return {
+    warnings,
     sportsbook: extracted.sportsbook || 'Unknown',
     betType: extracted.betType === 'unknown' ? 'parlay' : extracted.betType,
-    wager: extracted.wager ?? null,
+    wager,
     legs: legs.map(leg => ({ ...leg, lockedAt })),
     totalOdds: extracted.parlay_odds ?? null,
-    potentialPayout: extracted.potential_payout ?? null,
+    potentialPayout,
     ocrProvider: model === 'claude-sonnet-4-6' ? 'claude-sonnet' : 'claude-haiku',
     diagnostics: {
       reason: 'Parsed via Claude Vision',
@@ -590,5 +721,128 @@ export async function parseSlipWithClaude(
       legDiagnostics: [],
       parsedLineCount: legs.length,
     },
+  }
+}
+
+type ParsedSlip = ParsedSlipPayload & { ocrProvider: string; warnings: string[] }
+
+/**
+ * Second-pass leg resolution. The vision model occasionally leaves a leg as
+ * `custom` (untrackable) or flags it `needsReview` (e.g. a player it couldn't
+ * place in the roster). This runs one cheap, text-only model call over just
+ * those legs — no image — asking it to map each to a trackable action + fields,
+ * then rebuilds the leg's tracking block via mapToLeg. Best-effort: any failure
+ * leaves the slip untouched, so it never blocks or degrades the upload.
+ */
+export async function resolveUnresolvedLegs(
+  slip: ParsedSlip,
+  match: Match | undefined,
+  timeoutMs = 6000,
+): Promise<ParsedSlip> {
+  const unresolvedIdx = slip.legs
+    .map((leg, i) => ({ leg, i }))
+    .filter(({ leg }) => leg.action === 'custom' || leg.needsReview)
+    .map(({ i }) => i)
+  if (unresolvedIdx.length === 0) return slip
+
+  const apiKey = process.env.ANTHROPIC_API_KEY?.trim()
+  if (!apiKey) return slip
+
+  const roster = (match?.players ?? []).map(p => p.name).slice(0, 60)
+  const items = unresolvedIdx.map(i => ({ index: i, text: slip.legs[i].text, odds: slip.legs[i].odds }))
+
+  const RESOLVE_TOOL: Anthropic.Tool = {
+    name: 'resolve_legs',
+    description: 'Map each ambiguous bet leg to a trackable market action and fields.',
+    input_schema: {
+      type: 'object',
+      required: ['legs'],
+      properties: {
+        legs: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: ['index', 'action'],
+            properties: {
+              index: { type: 'number', description: 'The leg index from the input list.' },
+              action: { type: 'string', enum: ALL_ACTIONS as unknown as string[], description: 'Closest valid action; use custom only if truly nothing fits.' },
+              playerName: { type: ['string', 'null'], description: 'Corrected full player name matching the roster when this is a player prop, else null.' },
+              overUnder: { type: ['string', 'null'], enum: ['over', 'under', null] },
+              target: { type: ['number', 'null'], description: 'Numeric line, null if none.' },
+              outcome: { type: ['string', 'null'] },
+            },
+          },
+        },
+      },
+    },
+  }
+
+  const prompt = `Each item below is a single sports-bet leg our primary parser could not confidently classify. Map each to the closest VALID ACTION so it can be tracked live. Prefer a real action over "custom" whenever the market plausibly fits one.
+
+VALID ACTIONS:
+${ALL_ACTIONS.join(', ')}
+
+${roster.length ? `Match roster (use these exact spellings for playerName when a leg names one of them):\n${roster.join(', ')}\n` : ''}
+Rules:
+- For "N or more" / "N+" / Over markets set overUnder="over" and target=N. For Under set overUnder="under".
+- For yes/no player markets with no line (Anytime Scorer, To Score, Double Double) set overUnder="over", target=0.5.
+- Only return legs you can improve; keep the same index.
+
+Legs:
+${items.map(it => `[${it.index}] ${it.text}${it.odds ? ` (odds ${it.odds})` : ''}`).join('\n')}`
+
+  try {
+    const anthropic = new Anthropic({ apiKey })
+    const response = await anthropic.messages.create(
+      {
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1500,
+        tools: [RESOLVE_TOOL],
+        tool_choice: { type: 'tool', name: 'resolve_legs' },
+        messages: [{ role: 'user', content: [{ type: 'text', text: prompt }] }],
+      },
+      { timeout: timeoutMs, maxRetries: 0 },
+    )
+    const toolUse = response.content.find(b => b.type === 'tool_use')
+    if (!toolUse || toolUse.type !== 'tool_use') return slip
+    const resolved = (toolUse.input as { legs?: Array<Record<string, unknown>> }).legs
+    if (!Array.isArray(resolved)) return slip
+
+    const legs = [...slip.legs]
+    for (const r of resolved) {
+      const index = typeof r.index === 'number' ? r.index : -1
+      const action = typeof r.action === 'string' ? r.action : null
+      if (index < 0 || index >= legs.length || !action) continue
+      if (!(ALL_ACTIONS as readonly string[]).includes(action) || action === 'custom') continue
+
+      const orig = legs[index]
+      // Rebuild the leg from its original raw fields plus the corrected action, so
+      // the tracking block, teamSide, etc. are constructed exactly as first pass.
+      const rebuilt = mapToLeg(
+        {
+          text: orig.text,
+          odds: orig.odds ?? '',
+          action,
+          pickType: orig.pickType ?? 'player',
+          playerName: (typeof r.playerName === 'string' ? r.playerName : orig.tracking?.playerName) ?? null,
+          matchup: orig.matchup ?? null,
+          homeTeam: orig.game?.homeTeam ?? null,
+          awayTeam: orig.game?.awayTeam ?? null,
+          teamSide: orig.teamSide ?? null,
+          overUnder: (r.overUnder as 'over' | 'under' | null) ?? orig.overUnder ?? null,
+          target: (typeof r.target === 'number' ? r.target : orig.target) ?? null,
+          outcome: (typeof r.outcome === 'string' ? r.outcome : orig.outcome) ?? null,
+          parseConfidence: orig.parseConfidence ?? 'medium',
+        },
+        match,
+      )
+      // Only accept the rewrite if it actually became trackable.
+      if (rebuilt.action !== 'custom' && !rebuilt.needsReview) {
+        legs[index] = { ...rebuilt, odds: orig.odds, lockedAt: orig.lockedAt }
+      }
+    }
+    return { ...slip, legs }
+  } catch {
+    return slip
   }
 }

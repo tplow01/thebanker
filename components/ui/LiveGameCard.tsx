@@ -18,6 +18,9 @@ interface LiveGameCardProps {
   active?: boolean
   /** Squad context for the bottom band: how many of the room's legs ride on this game. */
   squad?: { riding: number; hit: number; miss: number } | null
+  /** Room pot for the bottom band: total money staked + bettor count. Takes the
+   *  bottom-band slot when provided (room-wide, so single-game cards only). */
+  pot?: { total: number; bettors: number } | null
   /** Rail mode: drop the side margins so the card fills its carousel slot. */
   flush?: boolean
 }
@@ -105,7 +108,7 @@ function AnimatedScore({ value }: { value: number }) {
   )
 }
 
-export default function LiveGameCard({ match, onOpenStats, showStats = true, active = false, squad, flush = false }: LiveGameCardProps) {
+export default function LiveGameCard({ match, onOpenStats, showStats = true, active = false, squad, pot, flush = false }: LiveGameCardProps) {
   const isLive = match.time > 0
   const isFinal = match.time < 0
   const liveText = getLiveText(match)
@@ -242,7 +245,15 @@ export default function LiveGameCard({ match, onOpenStats, showStats = true, act
             context (how many of the room's legs ride on this game) when provided. */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: 17 }}>
           <span style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt, letterSpacing: '0.4px', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {squad === undefined ? (
+            {pot ? (
+              pot.bettors === 0 ? (
+                'No slips in the pot yet'
+              ) : (
+                <>
+                  <span style={{ color: C.lime }}>${pot.total.toFixed(2)}</span> in the pot · {pot.bettors} bettor{pot.bettors === 1 ? '' : 's'}
+                </>
+              )
+            ) : squad === undefined ? (
               isUpcoming ? 'AWAITING KICK-OFF' : isFinal ? 'FULL TIME' : 'GAME STATS'
             ) : squad === null || squad.riding === 0 ? (
               'No squad picks on this game'

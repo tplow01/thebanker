@@ -132,6 +132,23 @@ function multiplierToDecimal(multiplier: number): string {
 
 export type OddsDisplayFormat = 'american' | 'decimal' | 'fractional'
 
+/**
+ * Decimal multiplier for an odds string in any format (american '+140'/'-110',
+ * fractional '4/6', decimal '2.50'), or null when the string carries no usable
+ * price ('N/A', '', garbage). Same parser calcMultiplier uses, so anything this
+ * accepts multiplies identically everywhere.
+ */
+export function parseOddsToDecimal(odds: string | undefined | null): number | null {
+  if (!odds) return null
+  const m = oddsToMultiplier(odds)
+  return m > 1 ? m : null
+}
+
+/** Canonical american display for a decimal multiplier. */
+export function toAmericanOdds(multiplier: number): string {
+  return multiplierToAmerican(multiplier)
+}
+
 /** Convert any odds string to a different display format. */
 export function convertOdds(odds: string, to: OddsDisplayFormat): string {
   const m = oddsToMultiplier(odds)
@@ -158,6 +175,9 @@ export function calcMultiplier(legs: Pick<Leg, 'odds'>[]): number {
 }
 
 export function formatMult(n: number): string {
+  if (n >= 1_000_000) return `x${(n / 1_000_000).toFixed(1)}m`
+  if (n >= 1_000) return `x${(n / 1_000).toFixed(1)}k`
+  if (n >= 100) return `x${Math.round(n)}`
   return `x${n.toFixed(1)}`
 }
 

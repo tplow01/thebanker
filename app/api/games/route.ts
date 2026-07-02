@@ -1,7 +1,8 @@
 import type { Game, PricedOutcome } from '@/types'
 import { fetchDailySchedule, fetchLiveFixtures, findMatchInSchedule } from '@/lib/sportmonks'
 import type { SportmonksFixture } from '@/lib/sportmonks'
-import { fetchParlayOdds, getSportKeyForCompetition, type ParlayMarket, type ParlayOddsEvent } from '@/lib/parlay'
+import { fetchOddsApiEvents, fetchParlayOdds, getSportKeyForCompetition, type ParlayMarket, type ParlayOddsEvent } from '@/lib/parlay'
+import { fetchSgoEvents, SGO_LEAGUES } from '@/lib/sportsGameOdds'
 
 const LEAGUES = [
   { sport: 'soccer', league: 'eng.1', competition: 'Premier League' },
@@ -240,6 +241,8 @@ function buildPriceOutcomes(
   total: ParlayMarket | undefined,
   homeTeam: string,
   awayTeam: string,
+  btts?: ParlayMarket,
+  teamTotals?: ParlayMarket,
 ): PricedOutcome[] {
   const isBasketball = game.competition === 'NBA' || game.sport === 'basketball'
   const mlAction = isBasketball ? 'match_winner' : 'match_result'
@@ -265,6 +268,38 @@ function buildPriceOutcomes(
   if (over?.point != null) out.push({ id: `${game.id}:total:over`, action: totalAction, label: `Over ${over.point} ${totalUnit}`, odds: price(over.price), overUnder: 'over', target: over.point })
   if (under?.point != null) out.push({ id: `${game.id}:total:under`, action: totalAction, label: `Under ${under.point} ${totalUnit}`, odds: price(under.price), overUnder: 'under', target: under.point })
 
+  if (!isBasketball && btts) {
+    const bttsYes = btts.outcomes.find((o) => o.name.toLowerCase() === 'yes')
+    const bttsNo = btts.outcomes.find((o) => o.name.toLowerCase() === 'no')
+    if (bttsYes) out.push({ id: `${game.id}:btts:yes`, action: 'both_teams_to_score', label: 'Both Teams To Score', odds: price(bttsYes.price), outcome: 'yes' })
+    if (bttsNo) out.push({ id: `${game.id}:btts:no`, action: 'both_teams_to_score', label: 'BTTS — No', odds: price(bttsNo.price), outcome: 'no' })
+  }
+
+  if (teamTotals) {
+    const ttAction = isBasketball ? 'team_total_points' : 'team_total_goals'
+    for (const o of teamTotals.outcomes as (typeof teamTotals.outcomes[number] & { description?: string })[]) {
+      const side = o.description && normalizeTeamName(o.description) === normalizeTeamName(homeTeam)
+        ? 'home' as const
+        : o.description && normalizeTeamName(o.description) === normalizeTeamName(awayTeam)
+          ? 'away' as const
+          : null
+      const ou = o.name.toLowerCase()
+      if (!side || o.point == null || (ou !== 'over' && ou !== 'under')) continue
+      const code = side === 'home' ? game.homeCode : game.awayCode
+      out.push({
+        id: `${game.id}:tt:${side}:${ou}`,
+        action: ttAction,
+        label: `${code} ${ou === 'over' ? 'Over' : 'Under'} ${o.point} ${totalUnit}`,
+        odds: price(o.price),
+        teamSide: side,
+        teamName: side === 'home' ? game.homeName : game.awayName,
+        teamCode: code,
+        overUnder: ou,
+        target: o.point,
+      })
+    }
+  }
+
   return out.filter((o) => o.odds)
 }
 
@@ -276,6 +311,8 @@ function getParlayData(game: Game, odds: ParlayOddsEvent[]): { stats: [string, s
   const h2h = getMarket(bookmaker.markets, 'h2h')
   const spread = getMarket(bookmaker.markets, 'spreads')
   const total = getMarket(bookmaker.markets, 'totals')
+  const btts = getMarket(bookmaker.markets, 'btts')
+  const teamTotals = getMarket(bookmaker.markets, 'team_totals')
   const homeMoneyline = h2h?.outcomes.find((o) => normalizeTeamName(o.name) === normalizeTeamName(event.home_team))
   const awayMoneyline = h2h?.outcomes.find((o) => normalizeTeamName(o.name) === normalizeTeamName(event.away_team))
   const drawMoneyline = h2h?.outcomes.find((o) => o.name.toLowerCase() === 'draw')
@@ -293,20 +330,67 @@ function getParlayData(game: Game, odds: ParlayOddsEvent[]): { stats: [string, s
       draw: drawMoneyline ? price(drawMoneyline.price) : '',
       away: awayMoneyline ? price(awayMoneyline.price) : '',
     } : undefined,
-    priceOutcomes: buildPriceOutcomes(game, h2h, spread, total, event.home_team, event.away_team),
+    priceOutcomes: buildPriceOutcomes(game, h2h, spread, total, event.home_team, event.away_team, btts, teamTotals),
   }
 }
 
+// Last-known-good parlay odds per competition. Fresh entries (< TTL) skip the
+// network; stale entries still serve as a fallback when a refetch fails, so a
+// single parlay-api hiccup never blanks the prediction builder.
+const ODDS_CACHE_TTL_MS = 60_000
+const parlayOddsCache = new Map<string, { at: number; events: ParlayOddsEvent[] }>()
+
 async function fetchLeagueOdds(competition: string): Promise<ParlayOddsEvent[]> {
   const sportKey = getSportKeyForCompetition(competition)
-  if (!sportKey) return []
+  // Competitions without a sport key (e.g. Champions League) can still be
+  // priced by SportsGameOdds — don't bail before trying it.
+  if (!sportKey && !SGO_LEAGUES[competition]) return []
 
-  try {
-    return await fetchParlayOdds(sportKey)
-  } catch (err) {
-    console.error(`parlay odds error for ${competition}:`, err)
-    return []
+  const cached = parlayOddsCache.get(competition)
+  if (cached && Date.now() - cached.at < ODDS_CACHE_TTL_MS) return cached.events
+
+  let events: ParlayOddsEvent[] = []
+  if (sportKey) {
+    try {
+      events = await fetchParlayOdds(sportKey)
+    } catch (err) {
+      console.error(`parlay odds error for ${competition}:`, err)
+    }
+
+    // Free-tier fallback: The Odds API serves the identical schema, so when
+    // parlay-api has nothing the predictor still gets real book odds.
+    if (events.length === 0) {
+      events = await fetchOddsApiEvents(sportKey)
+      if (events.length > 0) console.info(`odds fallback: the-odds-api priced ${competition}`)
+    }
   }
+
+  // SportsGameOdds free tier: consensus odds for NBA + Champions League — the
+  // only source that prices UCL at all.
+  if (events.length === 0) {
+    events = await fetchSgoEvents(competition)
+    if (events.length > 0) console.info(`odds fallback: sportsgameodds priced ${competition}`)
+  }
+
+  if (events.length > 0) parlayOddsCache.set(competition, { at: Date.now(), events })
+  return events.length > 0 ? events : (cached?.events ?? [])
+}
+
+/**
+ * Moneyline outcomes synthesized from ESPN's closing odds — the fallback when
+ * parlay-api has no event for this game, so a predictor always has at least
+ * the match-result market priced.
+ */
+function buildEspnFallbackOutcomes(game: Game): PricedOutcome[] {
+  const odds = game.odds
+  if (!odds) return []
+  const isBasketball = game.competition === 'NBA' || game.sport === 'basketball'
+  const mlAction = isBasketball ? 'match_winner' : 'match_result'
+  const out: PricedOutcome[] = []
+  if (odds.home) out.push({ id: `${game.id}:ml:home`, action: mlAction, label: `${game.homeName} win`, odds: odds.home, teamSide: 'home', teamName: game.homeName, teamCode: game.homeCode })
+  if (odds.draw && !isBasketball) out.push({ id: `${game.id}:ml:draw`, action: 'match_result', label: 'Draw', odds: odds.draw, outcome: 'draw' })
+  if (odds.away) out.push({ id: `${game.id}:ml:away`, action: mlAction, label: `${game.awayName} win`, odds: odds.away, teamSide: 'away', teamName: game.awayName, teamCode: game.awayCode })
+  return out
 }
 
 // Competitions that ESPN serves full live + player stats for free (no paid
@@ -438,11 +522,17 @@ export async function GET() {
       .flat()
       .map((game) => {
         const parlayData = getParlayData(game, oddsByCompetition.get(game.competition) ?? [])
+        const priceOutcomes = parlayData?.priceOutcomes?.length
+          ? parlayData.priceOutcomes
+          : buildEspnFallbackOutcomes(game)
+        if (!parlayData && priceOutcomes.length > 0) {
+          console.info(`odds fallback: ESPN moneyline priced ${game.homeCode} v ${game.awayCode}`)
+        }
         return {
           ...game,
           stats: parlayData?.stats ?? game.stats,
           odds: parlayData?.odds ?? game.odds,
-          priceOutcomes: parlayData?.priceOutcomes ?? game.priceOutcomes,
+          priceOutcomes,
         }
       })
 

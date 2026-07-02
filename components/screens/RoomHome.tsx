@@ -7,13 +7,13 @@ import LiveGameCard from '@/components/ui/LiveGameCard'
 import MatchStatsSheet from '@/components/ui/MatchStatsSheet'
 import GroupChat from '@/components/chat/GroupChat'
 import { calcMultiplier, calcStatus, formatMult, roomGames, hasPendingLegs, getGameStatus } from '@/lib/helpers'
+import { predictionROI } from '@/lib/predictions'
 import { memberColor } from '@/lib/tokens'
 import { findPlayerMatchStats } from '@/lib/thestatsapi'
 import type { PlayerMatchStats } from '@/lib/thestatsapi'
-import type { Room, Member, Slip, Leg, SlipReaction, MatchPlayer, Match, Moment, MomentReaction } from '@/types'
+import type { Room, Member, Slip, Leg, SlipReaction, MatchPlayer, Match } from '@/types'
 import type { ChatDrawerProps } from '@/components/chat/ChatDrawer'
 import ReactionPicker from '@/components/chat/ReactionPicker'
-import MomentsFeed from '@/components/moments/MomentsFeed'
 
 type ActiveTab = 'slips' | 'stats' | 'chat'
 type StatsView = 'game' | 'player'
@@ -27,6 +27,8 @@ interface LeaderboardEntry {
   potential: number
   rank: number | null
   isMe: boolean
+  // Paper parlay from a non-bettor — rendered in the same feed, badged, never money.
+  isPrediction: boolean
 }
 
 interface RoomHomeProps {
@@ -47,9 +49,6 @@ interface RoomHomeProps {
   slipReactions: SlipReaction[]
   onToggleSlipReaction: (slipId: string, emoji: string) => Promise<void>
   livePlayerStats?: PlayerMatchStats[]
-  moments: Moment[]
-  momentReactions: MomentReaction[]
-  onToggleMomentReaction: (momentId: string, emoji: string) => Promise<void>
 }
 
 function TrackingProgress({ leg }: { leg: Leg }) {
@@ -162,15 +161,21 @@ function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onTogg
         {entry.isMe && !isBusted && (
           <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.limeDarker, background: C.lime, borderRadius: 2, padding: '2px 5px', letterSpacing: '0.8px', flexShrink: 0 }}>YOU</span>
         )}
+        {entry.isPrediction && (
+          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, color: C.mutedAlt, background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 2, padding: '2px 5px', letterSpacing: '0.8px', flexShrink: 0 }}>PREDICTION</span>
+        )}
         {entry.rank === 1 && !isBusted && (
           <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.limeDarker, background: C.lime, borderRadius: 2, padding: '2px 5px', letterSpacing: '0.8px', flexShrink: 0 }}>LEADER</span>
         )}
         {(() => {
           const legs = entry.slip.legs
+          // Stack onto two rows early so the pips never crowd the name/multiplier.
+          const twoRows = legs.length > 5
+          const dashW = twoRows ? 16 : 20
           const Dash = (l: typeof legs[0], i: number) => (
-            <div key={i} style={{ width: 20, height: 7, borderRadius: 2, background: l.status === 'hit' ? C.lime : l.status === 'miss' ? C.red : C.card, border: l.status === 'pending' ? `1px solid ${C.borderAccent}` : 'none' }} />
+            <div key={i} style={{ width: dashW, height: 7, borderRadius: 2, background: l.status === 'hit' ? C.lime : l.status === 'miss' ? C.red : C.card, border: l.status === 'pending' ? `1px solid ${C.borderAccent}` : 'none' }} />
           )
-          if (legs.length <= 9) {
+          if (!twoRows) {
             return <div style={{ display: 'flex', gap: 3, flexShrink: 0 }}>{legs.map(Dash)}</div>
           }
           const half = Math.ceil(legs.length / 2)
@@ -181,7 +186,7 @@ function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onTogg
             </div>
           )
         })()}
-        <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: isBusted ? C.red : entry.isMe ? C.lime : C.white, flexShrink: 0, minWidth: 52, textAlign: 'right', letterSpacing: '-0.4px' }}>
+        <span style={{ fontFamily: SF, fontWeight: 700, fontSize: entry.mult >= 100 ? 20 : 24, color: isBusted ? C.red : entry.isMe ? C.lime : C.white, flexShrink: 0, minWidth: 52, maxWidth: 96, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'right', letterSpacing: '-0.4px' }}>
           {formatMult(entry.mult)}
         </span>
       </div>
@@ -198,6 +203,20 @@ function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onTogg
           )
         )}
       </div>
+
+      {/* Prediction footer — the virtual return the pretend stake would have paid.
+          Legacy predictions saved with no stake just show the multiplier line. */}
+      {entry.isPrediction && (
+        <div style={{ fontFamily: SF, fontSize: 12, color: entry.status === 'won' ? C.lime : entry.status === 'busted' ? C.red : C.muted, marginTop: 8 }}>
+          {entry.slip.wager > 0
+            ? entry.status === 'won'
+              ? `virtual P/L: +$${(entry.slip.wager * (entry.mult - 1)).toFixed(2)} · staked $${entry.slip.wager.toFixed(2)} at x${entry.mult.toFixed(1)} · not real money`
+              : entry.status === 'busted'
+                ? `virtual P/L: −$${entry.slip.wager.toFixed(2)} · not real money`
+                : `would return $${entry.potential.toFixed(2)} on a $${entry.slip.wager.toFixed(2)} stake · not real money`
+            : `${entry.status === 'won' ? 'would’ve hit' : entry.status === 'busted' ? 'would’ve missed' : 'could’ve hit'} · x${entry.mult.toFixed(1)}`}
+        </div>
+      )}
 
       {entry.slip.sportsbook && entry.slip.sportsbook !== 'Unknown' && (
         <div style={{ marginTop: 8, display: 'flex', justifyContent: 'flex-end' }}>
@@ -452,7 +471,6 @@ export default function RoomHome({
   settling, settleReady, chatProps, chatUnreadCount, onOpenChat,
   slipReactions, onToggleSlipReaction,
   livePlayerStats = [],
-  moments, momentReactions, onToggleMomentReaction,
 }: RoomHomeProps) {
   const { match } = room
   // A room tracks 1…N games (cross-game parlays). Multi-game rooms show a
@@ -499,11 +517,15 @@ export default function RoomHome({
   const myMember = members.find(m => m.user_id === myUserId)
   const myMemberId = myMember?.id ?? ''
   // Predictions are paper parlays — keep them out of every real-money/settle
-  // calculation. They get their own render band below.
+  // calculation. They render in the same feed as real slips, badged.
   const realSlips = slips.filter(s => !s.is_prediction)
   const predictionSlips = slips.filter(s => s.is_prediction)
   const hasMySlip = realSlips.some(s => s.member_id === myMemberId)
   const hasMyPrediction = predictionSlips.some(s => s.member_id === myMemberId)
+
+  // Room pot — total real money staked and how many members have a live slip.
+  const potTotal = realSlips.reduce((sum, s) => sum + (s.wager ?? 0), 0)
+  const pot = { total: potTotal, bettors: realSlips.length }
 
   const leaderboard: LeaderboardEntry[] = members
     .reduce<Omit<LeaderboardEntry, 'rank'>[]>((acc, m) => {
@@ -511,22 +533,36 @@ export default function RoomHome({
       if (!slip) return acc
       const mult = slip.mult ?? calcMultiplier(slip.legs)
       const status = calcStatus(slip.legs)
-      acc.push({ member: m, slip, mult, status, potential: slip.wager * mult, isMe: m.user_id === myUserId })
+      acc.push({ member: m, slip, mult, status, potential: slip.wager * mult, isMe: m.user_id === myUserId, isPrediction: false })
       return acc
     }, [])
     .sort((a, b) => a.status === 'busted' && b.status !== 'busted' ? 1 : b.status === 'busted' && a.status !== 'busted' ? -1 : b.mult - a.mult)
     .map((e, i) => ({ ...e, rank: e.status === 'busted' ? null : i + 1 }))
 
-  // Paper predictions, ranked by the shadow multiplier they'd have hit.
-  const predictionBoard = members
-    .reduce<{ member: Member; slip: Slip; mult: number; status: ReturnType<typeof calcStatus>; isMe: boolean }[]>((acc, m) => {
+  // Paper predictions in the same entry shape — wager is the pretend stake that
+  // sizes the "would've returned" figure. Never ranked, never in the pot.
+  const predictionEntries: LeaderboardEntry[] = members
+    .reduce<LeaderboardEntry[]>((acc, m) => {
       const slip = predictionSlips.find(s => s.member_id === m.id)
       if (!slip) return acc
       const mult = slip.mult ?? calcMultiplier(slip.legs)
-      acc.push({ member: m, slip, mult, status: calcStatus(slip.legs), isMe: m.user_id === myUserId })
+      acc.push({ member: m, slip, mult, status: calcStatus(slip.legs), potential: slip.wager * mult, rank: null, isMe: m.user_id === myUserId, isPrediction: true })
       return acc
     }, [])
-    .sort((a, b) => b.mult - a.mult)
+
+  // One feed: real slips and predictions together, busted last, best mult first.
+  const feed = [...leaderboard, ...predictionEntries]
+    .sort((a, b) => a.status === 'busted' && b.status !== 'busted' ? 1 : b.status === 'busted' && a.status !== 'busted' ? -1 : b.mult - a.mult)
+
+  // Predictors micro-ladder — Sofascore-style virtual P/L (settled slips first
+  // by realized profit, live ones ranked by current mult). Renders only when
+  // predictions are actually a contest (≥2 predictors).
+  const predictorLadder = predictionEntries
+    .map(e => {
+      const { pnl } = predictionROI(e.slip)
+      return { entry: e, pnl, settled: pnl !== null }
+    })
+    .sort((a, b) => (b.pnl ?? -Infinity) - (a.pnl ?? -Infinity) || b.entry.mult - a.entry.mult)
 
   const mySlipEntry = leaderboard.find(e => e.isMe) ?? null
   const winnerEntry = leaderboard.find(e => e.rank === 1) ?? null
@@ -615,11 +651,6 @@ export default function RoomHome({
           {room.name}
         </span>
         <div style={{ flex: 1 }} />
-        {leaderboard.length > 0 && (
-          <span style={{ flexShrink: 0, fontFamily: SF, fontSize: 12, fontWeight: 700, letterSpacing: '0.8px', textTransform: 'uppercase', color: C.mutedAlt, whiteSpace: 'nowrap' }}>
-            <span style={{ color: C.white }}>{activeRunners}</span>/{members.length} live
-          </span>
-        )}
         <button type="button" onClick={handleShare}
           style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6, background: C.surface2, border: `1px solid ${C.border}`, borderRadius: 4, padding: '10px 12px', cursor: 'pointer', whiteSpace: 'nowrap' }}>
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
@@ -637,7 +668,7 @@ export default function RoomHome({
       {/* Score card + squad pot + tabs — all sticky together as one block */}
       <div style={{ position: 'sticky', top: 72, zIndex: 50, background: C.bg }}>
         {!isMultiGame ? (
-          <LiveGameCard match={focusedGame} showStats={false} squad={gameSquad(focusedGame)} onOpenStats={() => showGameStats(0)} />
+          <LiveGameCard match={focusedGame} showStats={false} squad={gameSquad(focusedGame)} pot={pot} onOpenStats={() => showGameStats(0)} />
         ) : (
           <>
             <style>{`
@@ -733,9 +764,6 @@ export default function RoomHome({
         {/* SLIPS TAB */}
         {activeTab === 'slips' && (
           <div style={{ padding: '16px 24px 0', display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {/* Live Moments — the shared game narrative, reactable */}
-            <MomentsFeed moments={moments} momentReactions={momentReactions} myMemberId={myMemberId} onToggleReaction={onToggleMomentReaction} />
-
             {/* FINAL — review banner: shown once nothing left can change the result */}
             {settleReady && leaderboard.length > 0 && (
               <div style={{ background: C.surface, border: `1px solid ${C.lime}`, borderRadius: 4, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -760,59 +788,49 @@ export default function RoomHome({
                 )}
               </div>
             )}
-            {leaderboard.length === 0 ? (
+            {predictorLadder.length >= 2 && (
+              <div style={{ background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '10px 12px', marginBottom: 4 }}>
+                <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, letterSpacing: '0.96px', textTransform: 'uppercase', color: C.limeOutline, marginBottom: 8 }}>
+                  PREDICTORS · VIRTUAL P/L
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {predictorLadder.map(({ entry, pnl, settled }, i) => (
+                    <div key={entry.slip.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 11, color: C.muted, width: 14 }}>{i + 1}</span>
+                      <span style={{ fontFamily: SF, fontWeight: entry.isMe ? 700 : 500, fontSize: 13, color: entry.isMe ? C.lime : C.text, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {entry.member.name}
+                      </span>
+                      <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: settled ? ((pnl ?? 0) >= 0 ? C.lime : C.red) : C.mutedAlt }}>
+                        {settled
+                          ? `${(pnl ?? 0) >= 0 ? '+' : '−'}$${Math.abs(pnl ?? 0).toFixed(2)}`
+                          : `live · x${entry.mult.toFixed(1)}`}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            {feed.length === 0 ? (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, textAlign: 'center', padding: '48px 24px' }}>
                 <div style={{ fontFamily: SF, fontSize: 32 }}>👀</div>
                 <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 16, color: C.white }}>You&apos;re watching empty-handed</div>
                 <div style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>Add your slip — or predict for free to see what you&apos;d have won.</div>
+                <button type="button" onClick={onPredict}
+                  style={{ marginTop: 8, background: 'transparent', border: 'none', padding: '4px 6px', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.4px', color: C.lime, borderBottom: `1.5px dashed ${C.borderAccent}` }}>
+                  Predict free →
+                </button>
               </div>
             ) : (
-              leaderboard.map(entry => (
-                <LeaderboardCard key={entry.member.id} entry={entry} slipReactions={slipReactions} myMemberId={myMemberId} onLegToggle={onLegToggle} onToggleSlipReaction={onToggleSlipReaction} showGameBadge={isMultiGame} />
+              feed.map(entry => (
+                <LeaderboardCard key={entry.slip.id} entry={entry} slipReactions={slipReactions} myMemberId={myMemberId} onLegToggle={onLegToggle} onToggleSlipReaction={onToggleSlipReaction} showGameBadge={isMultiGame} />
               ))
             )}
 
-            {/* Predictions band — paper parlays from non-bettors, never money.
-                A divider + section header separate this zone from real slips at a glance. */}
-            {(predictionBoard.length > 0 || !hasMyPrediction) && (
-              <div style={{ marginTop: 24, paddingTop: 20, borderTop: `1px solid ${C.border}` }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-                  <span style={{ fontFamily: SF, fontSize: 11, color: C.limeOutline, letterSpacing: '0.96px', fontWeight: 700, textTransform: 'uppercase' }}>Predictions</span>
-                  <span style={{ fontFamily: SF, fontSize: 11, color: C.muted }}>free picks · real odds</span>
-                </div>
-
-                {predictionBoard.map(p => {
-                  const busted = p.status === 'busted'
-                  const won = p.status === 'won'
-                  return (
-                    <div key={p.slip.id} style={{ background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: 12, marginBottom: 8, opacity: busted ? 0.6 : 1 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 15, color: busted ? C.mutedAlt : C.white, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textDecoration: busted ? 'line-through' : 'none' }}>
-                          {p.member.name}
-                        </span>
-                        <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, color: C.mutedAlt, background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 2, padding: '2px 5px', letterSpacing: '0.8px' }}>PAPER</span>
-                        {p.isMe && <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, color: C.limeDarker, background: C.lime, borderRadius: 2, padding: '2px 5px', letterSpacing: '0.8px' }}>YOU</span>}
-                        <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: busted ? C.red : won ? C.lime : C.mutedAlt, letterSpacing: '-0.4px' }}>
-                          x{p.mult.toFixed(1)}
-                        </span>
-                      </div>
-                      <div style={{ background: C.card, border: `1px solid ${C.borderAccent}`, padding: 9, marginTop: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                        {p.slip.legs.map((leg, i) => <LegRow key={i} leg={leg} showGameBadge={isMultiGame} />)}
-                      </div>
-                      <div style={{ fontFamily: SF, fontSize: 12, color: won ? C.lime : C.muted, marginTop: 8 }}>
-                        {won ? 'would’ve hit' : busted ? 'would’ve missed' : 'could’ve hit'} · x{p.mult.toFixed(1)}
-                      </div>
-                    </div>
-                  )
-                })}
-
-                {!hasMyPrediction && (
-                  <button type="button" onClick={onPredict}
-                    style={{ width: '100%', background: 'transparent', border: `1.5px dashed ${C.borderAccent}`, borderRadius: 4, padding: '14px 16px', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 13, color: C.lime, letterSpacing: '0.4px' }}>
-                    {hasMySlip ? '+ Add a free prediction' : 'Make a prediction — see what you’d have won →'}
-                  </button>
-                )}
-              </div>
+            {feed.length > 0 && hasMySlip && !hasMyPrediction && (
+              <button type="button" onClick={onPredict}
+                style={{ width: '100%', background: 'transparent', border: `1.5px dashed ${C.borderAccent}`, borderRadius: 4, padding: '14px 16px', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 13, color: C.lime, letterSpacing: '0.4px', marginTop: 8 }}>
+                + Add a free prediction
+              </button>
             )}
           </div>
         )}
@@ -860,6 +878,13 @@ export default function RoomHome({
         {/* CHAT TAB */}
         {activeTab === 'chat' && (
           <div style={{ display: 'flex', flexDirection: 'column' }}>
+            {leaderboard.length > 0 && (
+              <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '10px 24px 0' }}>
+                <span style={{ fontFamily: SF, fontSize: 12, fontWeight: 700, letterSpacing: '0.8px', textTransform: 'uppercase', color: C.mutedAlt, whiteSpace: 'nowrap' }}>
+                  <span style={{ color: C.white }}>{activeRunners}</span>/{members.length} live
+                </span>
+              </div>
+            )}
             <GroupChat
               messages={chatProps.messages}
               reactions={chatProps.reactions}

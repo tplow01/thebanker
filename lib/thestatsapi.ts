@@ -582,19 +582,26 @@ export function getMatchStats(fixture: ProviderMatch): [string, string][] {
   const ov = fixture.match_stats?.overview
   if (!ov) return []
 
-  const pair = (item?: TSAStatItem): string =>
-    item?.all ? `${item.all.home} - ${item.all.away}` : '—'
-
-  return [
-    ['POSS', pair(ov.ball_possession)],
-    ['SHOTS', pair(ov.total_shots)],
-    ['SOT', pair(ov.shots_on_target)],
-    ['SAVES', pair(ov.goalkeeper_saves)],
-    ['CORNERS', pair(ov.corner_kicks)],
-    ['FOULS', pair(ov.fouls)],
-    ['PASSES', pair(ov.passes)],
-    ['TACKLES', pair(ov.tackles)],
+  // Only emit stats the provider actually returned — the display sheet hides
+  // any catalog row with no entry here, so an omitted stat reads as "not
+  // tracked" instead of a fake 0-0.
+  const rows: [string, TSAStatItem | undefined][] = [
+    ['POSS', ov.ball_possession],
+    ['XG', ov.expected_goals],
+    ['SHOTS', ov.total_shots],
+    ['SOT', ov.shots_on_target],
+    ['SAVES', ov.goalkeeper_saves],
+    ['CORNERS', ov.corner_kicks],
+    ['FOULS', ov.fouls],
+    ['YELLOW CARDS', ov.yellow_cards],
+    ['FREE KICKS', ov.free_kicks],
+    ['PASSES', ov.passes],
+    ['TACKLES', ov.tackles],
   ]
+
+  return rows
+    .filter(([, item]) => item?.all != null)
+    .map(([label, item]) => [label, `${item!.all.home} - ${item!.all.away}`])
 }
 
 // ─── Roster helpers ───────────────────────────────────────────────────────────

@@ -102,6 +102,8 @@ interface UploadBetProps {
   roomGames: Match[]
   onSubmit: (slip: { legs: Leg[]; wager: number; notes: string; mult: number; sportsbook?: string; games?: Match[] }) => Promise<void>
   onBack: () => void
+  /** Rendered inside AddSlipShell — the shell owns the header/back button. */
+  embedded?: boolean
 }
 
 const SOCCER_MARKET_OPTIONS: { value: TrackableMarket; label: string; helper: string }[] = [
@@ -617,7 +619,7 @@ function BasketballPlayerInput({ playerName, playerId, players, onChange }: Bask
   )
 }
 
-export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onBack }: UploadBetProps) {
+export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onBack, embedded = false }: UploadBetProps) {
   // The game the leg being built belongs to. Defaults to the room's anchor; the
   // game selector switches it to any in-room or league game. Every `match.`
   // reference below follows this selection.
@@ -655,6 +657,10 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
     outcome: '',
   })
   const [errorMsg, setErrorMsg] = useState('')
+  const [parseWarnings, setParseWarnings] = useState<string[]>([])
+  // Index of the leg being edited in place, with its draft fields.
+  const [editingLeg, setEditingLeg] = useState<number | null>(null)
+  const [editDraft, setEditDraft] = useState({ text: '', odds: '', target: '' })
   const [manualError, setManualError] = useState('')
   const [submitError, setSubmitError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -725,6 +731,12 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
     : null
   const mult = finalOddsMultiplier ?? payoutMult ?? calcMultiplier(legs)
   const needsReviewCount = legs.filter(leg => leg.needsReview).length
+  // A leg is "unresolved" when it can't be tracked live: flagged for review, or a
+  // custom market with no tracking payload. The user opting to keep it untracked
+  // clears the flag. Never blocks submit — just surfaced as an optional fix.
+  const legUnresolved = (leg: Leg): boolean =>
+    !leg.keptUntracked && (Boolean(leg.needsReview) || (leg.action === 'custom' && !leg.tracking))
+  const unresolvedCount = legs.filter(legUnresolved).length
   const canSubmit = legs.length > 0
   const rosterPlayers = match.players ?? []
   const teamPlayers = rosterPlayers
@@ -760,22 +772,29 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
     setErrorMsg('')
     let parseFailureMessage = ''
     try {
-      // Resize to ≤1568px (Claude Vision limit) and compress to JPEG before uploading
+      // Resize to ≤1568px (Claude Vision's optimal long edge — smaller loses the
+      // fine print on dense multi-leg slips) and compress to JPEG. If the payload
+      // still comes out oversized, step down to 1200px.
       const { base64, mediaType: uploadMediaType } = await new Promise<{ base64: string; mediaType: string }>((resolve, reject) => {
         const objectUrl = URL.createObjectURL(file)
         const img = new Image()
         img.onload = () => {
           URL.revokeObjectURL(objectUrl)
-          const MAX = 800
-          const scale = Math.min(1, MAX / Math.max(img.width, img.height))
-          const canvas = document.createElement('canvas')
-          canvas.width = Math.round(img.width * scale)
-          canvas.height = Math.round(img.height * scale)
-          const ctx = canvas.getContext('2d')
-          if (!ctx) { reject(new Error('Canvas not available')); return }
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.72)
-          resolve({ base64: dataUrl.split(',')[1], mediaType: 'image/jpeg' })
+          const encode = (max: number): string | null => {
+            const scale = Math.min(1, max / Math.max(img.width, img.height))
+            const canvas = document.createElement('canvas')
+            canvas.width = Math.round(img.width * scale)
+            canvas.height = Math.round(img.height * scale)
+            const ctx = canvas.getContext('2d')
+            if (!ctx) return null
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+            return canvas.toDataURL('image/jpeg', 0.8).split(',')[1]
+          }
+          let b64 = encode(1568)
+          // ~6M base64 chars ≈ 4.5MB binary — over the comfortable request size
+          if (b64 && b64.length > 6_000_000) b64 = encode(1200)
+          if (!b64) { reject(new Error('Canvas not available')); return }
+          resolve({ base64: b64, mediaType: 'image/jpeg' })
         }
         img.onerror = reject
         img.src = objectUrl
@@ -796,6 +815,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
         throw new Error(result.error ?? 'No legs found')
       }
       setParsed(result as ParsedSlip)
+      setParseWarnings(Array.isArray(result.warnings) ? (result.warnings as string[]) : [])
       // Auto-assign each parsed leg to its game by matching team names. Legs that
       // can't be matched stay unstamped and surface a warning in the review list.
       setLegs((result.legs as Leg[]).map(leg => {
@@ -967,15 +987,15 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
       return
     }
 
-    const oddsAdjustedLegs = finalOdds.trim()
-      ? legs.map((leg, index) => ({ ...leg, odds: index === 0 ? normalizedFinalOdds : 'N/A' }))
-      : legs
+    // Per-leg odds are kept as parsed — the typed final combined odds already
+    // travels as slip.mult (every reader prefers slip.mult over recomputing
+    // from legs), and intact leg odds are what make legs tailable by others.
 
     // Bind each leg to the game it actually belongs to. On a cross-game parlay
     // this stamps each leg with its own fixture (or leaves it un-resolvable when
     // its game can't be identified) instead of blanket-stamping the anchor —
     // which is what made legs for other matches tick off against the live game.
-    const { legs: legsForSubmit, referencedGames: matchedGames } = assignLegGames(oddsAdjustedLegs, availableGames, anchorMatch)
+    const { legs: legsForSubmit, referencedGames: matchedGames } = assignLegGames(legs, availableGames, anchorMatch)
     const referencedFx = new Set(matchedGames.map(g => String(g.fixtureId)))
     const referencedGames = availableGames.filter(g => g.fixtureId && referencedFx.has(String(g.fixtureId)))
 
@@ -991,28 +1011,30 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: C.bg, paddingBottom: 96 }}>
+    <div style={{ minHeight: embedded ? '100%' : '100vh', background: C.bg, paddingBottom: 96 }}>
 
-      {/* Header */}
-      <div
-        style={{
-          height: 56,
-          display: 'flex',
-          alignItems: 'center',
-          padding: '0 16px',
-          borderBottom: `1px solid ${C.border}`,
-        }}
-      >
-        <button
-          onClick={onBack}
-          style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.white, fontSize: 20, padding: '8px 8px 8px 0' }}
+      {/* Header (the AddSlipShell owns it when embedded) */}
+      {!embedded && (
+        <div
+          style={{
+            height: 56,
+            display: 'flex',
+            alignItems: 'center',
+            padding: '0 16px',
+            borderBottom: `1px solid ${C.border}`,
+          }}
         >
-          ←
-        </button>
-        <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white, marginLeft: 8 }}>
-          UPLOAD BETSLIP
-        </span>
-      </div>
+          <button
+            onClick={onBack}
+            style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.white, fontSize: 20, padding: '8px 8px 8px 0' }}
+          >
+            ←
+          </button>
+          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white, marginLeft: 8 }}>
+            UPLOAD BETSLIP
+          </span>
+        </div>
+      )}
 
       {/* Input-method toggle */}
       <div style={{ margin: '16px 24px 0', display: 'flex', gap: 4, background: C.card, border: `1px solid ${C.border}`, borderRadius: 4, padding: 4 }}>
@@ -1219,7 +1241,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
           </span>
         </div>
       )}
-      {needsReviewCount > 0 && (
+      {(unresolvedCount > 0 || parseWarnings.length > 0) && (
         <div
           style={{
             margin: '8px 24px 0',
@@ -1227,11 +1249,21 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
             border: `1px solid #8a6b1f`,
             borderRadius: 4,
             padding: '10px 14px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 4,
           }}
         >
-          <span style={{ fontFamily: SF, fontSize: 12, color: C.warning }}>
-            {needsReviewCount} parsed leg{needsReviewCount === 1 ? '' : 's'} need review. You can still submit, but double-check these picks.
-          </span>
+          {unresolvedCount > 0 && (
+            <span style={{ fontFamily: SF, fontSize: 12, color: C.warning }}>
+              {unresolvedCount} leg{unresolvedCount === 1 ? '' : 's'} won&apos;t track live (leg{unresolvedCount === 1 ? '' : 's'}{' '}
+              {legs.reduce<number[]>((acc, l, idx) => (legUnresolved(l) ? [...acc, idx + 1] : acc), []).join(', ')}).
+              You can still post — tap EDIT to define {unresolvedCount === 1 ? 'it' : 'them'}, or leave as-is.
+            </span>
+          )}
+          {parseWarnings.map((w, i) => (
+            <span key={i} style={{ fontFamily: SF, fontSize: 12, color: C.warning }}>{w}</span>
+          ))}
         </div>
       )}
 
@@ -1976,14 +2008,79 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
             key={i}
             style={{
               background: C.surface,
-              border: `1px solid ${C.border}`,
+              border: `1px solid ${legUnresolved(leg) ? '#8a6b1f' : C.border}`,
               borderRadius: 4,
               padding: '12px 14px',
               display: 'flex',
-              alignItems: 'center',
+              alignItems: editingLeg === i ? 'flex-start' : 'center',
               gap: 8,
             }}
           >
+            {editingLeg === i ? (
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <Label style={{ color: C.lime }}>EDIT LEG</Label>
+                <input
+                  value={editDraft.text}
+                  onChange={e => setEditDraft(d => ({ ...d, text: e.target.value }))}
+                  placeholder="Bet description"
+                  style={{ background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '10px 12px', fontFamily: SF, fontSize: 14, color: C.white, outline: 'none', width: '100%', boxSizing: 'border-box' }}
+                />
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <div style={{ flex: 1 }}>
+                    <Label style={{ color: C.mutedAlt, display: 'block', marginBottom: 4 }}>ODDS</Label>
+                    <input
+                      value={editDraft.odds}
+                      onChange={e => setEditDraft(d => ({ ...d, odds: e.target.value }))}
+                      placeholder="+150 / 2.50 / 3/1"
+                      style={{ background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '10px 12px', fontFamily: SF, fontSize: 14, color: C.white, outline: 'none', width: '100%', boxSizing: 'border-box' }}
+                    />
+                  </div>
+                  {(leg.target != null || leg.tracking) && (
+                    <div style={{ flex: 1 }}>
+                      <Label style={{ color: C.mutedAlt, display: 'block', marginBottom: 4 }}>LINE / TARGET</Label>
+                      <input
+                        value={editDraft.target}
+                        onChange={e => setEditDraft(d => ({ ...d, target: e.target.value.replace(/[^0-9.\-]/g, '') }))}
+                        inputMode="decimal"
+                        placeholder="2.5"
+                        style={{ background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '10px 12px', fontFamily: SF, fontSize: 14, color: C.white, outline: 'none', width: '100%', boxSizing: 'border-box' }}
+                      />
+                    </div>
+                  )}
+                </div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const text = editDraft.text.trim()
+                      if (!text) return
+                      const odds = editDraft.odds.trim() ? normalizeOddsInput(editDraft.odds) : leg.odds
+                      const target = editDraft.target.trim() ? parseFloat(editDraft.target) : undefined
+                      setLegs(prev => prev.map((l, idx) => {
+                        if (idx !== i) return l
+                        const next: Leg = { ...l, text, odds, needsReview: false, reviewReason: null }
+                        if (target != null && Number.isFinite(target)) {
+                          next.target = target
+                          if (next.tracking) next.tracking = { ...next.tracking, target }
+                        }
+                        return next
+                      }))
+                      setEditingLeg(null)
+                    }}
+                    style={{ flex: 1, padding: '10px 0', background: C.lime, border: 'none', borderRadius: 4, cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 11, letterSpacing: '0.8px', color: C.limeDark, textTransform: 'uppercase' }}
+                  >
+                    SAVE
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditingLeg(null)}
+                    style={{ flex: 1, padding: '10px 0', background: 'transparent', border: `1px solid ${C.border}`, borderRadius: 4, cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 11, letterSpacing: '0.8px', color: C.mutedAlt, textTransform: 'uppercase' }}
+                  >
+                    CANCEL
+                  </button>
+                </div>
+              </div>
+            ) : (
             <div style={{ flex: 1 }}>
               <div style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, letterSpacing: '0.3px', marginBottom: 3 }}>
                 {(leg.pickType ?? (leg.tracking ? 'player' : 'team')).charAt(0).toUpperCase() + (leg.pickType ?? (leg.tracking ? 'player' : 'team')).slice(1)}
@@ -1996,8 +2093,23 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
                 })()}
                 {leg.teamCode && <Label style={{ color: C.mutedAlt }}>{leg.teamCode}</Label>}
                 {leg.needsReview && <Label style={{ color: C.red }}>REVIEW</Label>}
+                {!leg.needsReview && leg.action === 'custom' && !leg.tracking && !leg.keptUntracked && (
+                  <Label style={{ color: C.warning }}>UNTRACKED</Label>
+                )}
+                {leg.keptUntracked && <Label style={{ color: C.mutedAlt }}>MANUAL SETTLE</Label>}
                 {availableGames.length > 1 && !leg.fixtureId && <Label style={{ color: C.red }}>NO GAME</Label>}
               </div>
+              {legUnresolved(leg) && (
+                <button
+                  type="button"
+                  onClick={() => setLegs(prev => prev.map((l, idx) => idx === i
+                    ? { ...l, keptUntracked: true, needsReview: false, reviewReason: null }
+                    : l))}
+                  style={{ marginTop: 8, background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
+                >
+                  <Label style={{ color: C.mutedAlt, borderBottom: `1px dashed ${C.border}` }}>Keep as untracked</Label>
+                </button>
+              )}
               {availableGames.length > 1 && (
                 <div style={{ marginTop: 8 }}>
                   <Label style={{ color: C.mutedAlt, marginBottom: 4, display: 'block' }}>GAME</Label>
@@ -2019,12 +2131,31 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
                 </div>
               )}
             </div>
-            <button
-              onClick={() => setLegs(prev => prev.filter((_, idx) => idx !== i))}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.red, fontSize: 14 }}
-            >
-              ✕
-            </button>
+            )}
+            {editingLeg !== i && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'flex-end' }}>
+                <button
+                  onClick={() => setLegs(prev => prev.filter((_, idx) => idx !== i))}
+                  aria-label="Delete leg"
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: C.red, fontSize: 14 }}
+                >
+                  ✕
+                </button>
+                <button
+                  onClick={() => {
+                    setEditDraft({
+                      text: leg.text,
+                      odds: leg.odds && leg.odds !== 'N/A' ? leg.odds : '',
+                      target: leg.target != null ? String(leg.target) : leg.tracking?.target != null ? String(leg.tracking.target) : '',
+                    })
+                    setEditingLeg(i)
+                  }}
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                >
+                  <Label style={{ color: C.lime }}>EDIT</Label>
+                </button>
+              </div>
+            )}
           </div>
         ))}
 

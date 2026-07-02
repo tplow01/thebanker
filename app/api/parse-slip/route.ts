@@ -1,6 +1,6 @@
 import type { Leg, Match } from '@/types'
 import { analyzeOcrTextQuality, parseSlipFromOcrText } from '@/lib/slips/parser'
-import { parseSlipWithClaude } from '@/lib/slips/claudeVision'
+import { parseSlipWithClaude, resolveUnresolvedLegs } from '@/lib/slips/claudeVision'
 import { matchNbaSlip, nbaLegsToSlipLegs } from '@/lib/slips/nbaTextMatcher'
 const SUPPORTED_MEDIA_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'] as const
 type SupportedMediaType = (typeof SUPPORTED_MEDIA_TYPES)[number]
@@ -51,62 +51,11 @@ function readKey(name: string): string {
   return process.env[name]?.trim().replace(/^['"]|['"]$/g, '') ?? ''
 }
 
-async function base64ToBlob(base64: string, mediaType: SupportedMediaType): Promise<Blob> {
-  const res = await fetch(`data:${mediaType};base64,${base64}`)
-  if (!res.ok) throw new Error('Invalid base64 image')
-  return res.blob()
-}
-
-async function parseImageWithLlamaParse(base64: string, mediaType: SupportedMediaType): Promise<string> {
-  const apiKey = readKey('LLAMA_CLOUD_API_KEY')
-  if (!apiKey) throw new Error('Missing LLAMA_CLOUD_API_KEY')
-
-  const ext = mediaType.split('/')[1] ?? 'jpg'
-  const blob = await base64ToBlob(base64, mediaType)
-  const uploadForm = new FormData()
-  uploadForm.set('file', blob, `slip.${ext}`)
-
-  const uploadRes = await fetch('https://api.cloud.llamaindex.ai/api/v1/parsing/upload', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}` },
-    body: uploadForm,
-  })
-  if (!uploadRes.ok) throw new Error(`LlamaParse upload failed: ${uploadRes.status}`)
-
-  const uploadJson = (await uploadRes.json()) as { id?: string; job_id?: string }
-  const id = uploadJson.id ?? uploadJson.job_id
-  if (!id) throw new Error('LlamaParse upload did not return a job id')
-
-  const resultUrl = `https://api.cloud.llamaindex.ai/api/v1/parsing/job/${id}/result/text`
-  for (let attempt = 0; attempt < 12; attempt++) {
-    if (attempt > 0) await new Promise<void>((r) => setTimeout(r, 1200))
-
-    const resultRes = await fetch(resultUrl, {
-      headers: { Authorization: `Bearer ${apiKey}` },
-    })
-
-    if (resultRes.ok) {
-      const contentType = resultRes.headers.get('content-type') ?? ''
-      if (contentType.includes('application/json')) {
-        const data = (await resultRes.json()) as { text?: string; pages?: { text: string }[] }
-        const text = data.text ?? (data.pages ?? []).map((p) => p.text).join('\n')
-        if (text.trim()) return text
-      } else {
-        const text = await resultRes.text()
-        if (text.trim()) return text
-      }
-    }
-
-    if (resultRes.status !== 202 && resultRes.status !== 404 && !resultRes.ok) {
-      throw new Error(`LlamaParse result failed: ${resultRes.status}`)
-    }
-  }
-
-  throw new Error('LlamaParse timed out')
-}
-
 async function parseImageWithOcrSpace(base64: string, mediaType: SupportedMediaType): Promise<string> {
-  const apiKey = readKey('OCR_SPACE_API_KEY') || readKey('OCRSPACE_API_KEY') || 'helloworld'
+  // No shared demo key fallback — without a real key the tier is skipped entirely
+  // (the demo key is heavily throttled and just burns the 3s fast-path window).
+  const apiKey = readKey('OCR_SPACE_API_KEY') || readKey('OCRSPACE_API_KEY')
+  if (!apiKey) throw new Error('OCR.space disabled: no OCR_SPACE_API_KEY configured')
   const body = new FormData()
   body.set('base64Image', `data:${mediaType};base64,${base64}`)
   body.set('language', 'eng')
@@ -159,15 +108,21 @@ export async function POST(request: Request) {
       enableExtendedMarkets: process.env.SLIP_ENABLE_EXTENDED_MARKETS !== 'false',
     }
 
-    // ── Step 1: OCR.space + NBA fast-path dictionary matcher ─────────────────
-    // Race OCR.space with a 3s timeout. If it returns text fast enough, try the
-    // NBA dictionary matcher first — no Claude needed on the happy path.
+    // ── Parallel cascade ──────────────────────────────────────────────────────
+    // OCR.space and Claude Haiku both start at t=0. If OCR text lands within 3s
+    // and the NBA dictionary matches with high confidence, we return without
+    // waiting for Claude. Otherwise Haiku is already most of the way done.
     let ocrText = ''
     let ocrProvider = 'none'
+    let ocrError: string | null = null
 
     const ocrTextPromise: Promise<void> = parseImageWithOcrSpace(base64, mediaType)
       .then(text => { ocrText = text; ocrProvider = 'ocr-space' })
-      .catch(() => { /* non-fatal */ })
+      .catch(err => { ocrError = (err as Error).message })
+
+    const haikuState = { outcome: 'pending' as 'pending' | 'ok' | 'fail' }
+    const haikuPromise = parseSlipWithClaude(base64, mediaType, match, 'claude-haiku-4-5-20251001', 8000, null)
+    haikuPromise.then(() => { haikuState.outcome = 'ok' }, () => { haikuState.outcome = 'fail' })
 
     // Give OCR.space up to 3s to come back — it's often <1s and enables the fast path
     await Promise.race([ocrTextPromise, new Promise<void>(r => setTimeout(r, 3000))])
@@ -212,22 +167,28 @@ export async function POST(request: Request) {
       }
     }
 
-    // ── Step 2: Claude Vision ─────────────────────────────────────────────────
-    try {
-      const claudeResult = await parseSlipWithClaude(base64, mediaType, match, 'claude-haiku-4-5-20251001', 8000, null)
-      return Response.json(finalizeSlip(claudeResult))
-    } catch (haikuErr) {
-      console.warn('Claude Haiku failed; trying Sonnet:', (haikuErr as Error).message)
-    }
+    // ── Claude Vision: Haiku racing an early-escalated Sonnet ────────────────
+    // Sonnet fires only if Haiku hasn't succeeded by t≈4s (or fails sooner), and
+    // gets the OCR text as a disambiguation hint. First validated result wins.
+    const haikuFailed = new Promise<void>(resolve => { haikuPromise.catch(() => resolve()) })
+    const sonnetLazy = (async () => {
+      await Promise.race([new Promise<void>(r => setTimeout(r, 4000)), haikuFailed])
+      if (haikuState.outcome === 'ok') throw new Error('Sonnet not needed — Haiku succeeded')
+      await ocrTextPromise.catch(() => {})
+      return parseSlipWithClaude(base64, mediaType, match, 'claude-sonnet-4-6', 12000, ocrText || null)
+    })()
+    sonnetLazy.catch(() => { /* handled via Promise.any */ })
 
-    // Wait for OCR before Sonnet attempt (OCR.space likely done by now)
-    await ocrTextPromise.catch(() => {})
-
     try {
-      const claudeResult = await parseSlipWithClaude(base64, mediaType, match, 'claude-sonnet-4-6', 12000, null)
-      return Response.json(finalizeSlip(claudeResult))
-    } catch (sonnetErr) {
-      console.warn('Claude Sonnet failed; falling back to deterministic parser:', (sonnetErr as Error).message)
+      const claudeResult = await Promise.any([haikuPromise, sonnetLazy])
+      // Second pass: try to auto-define any leg the vision model left untrackable
+      // (custom / needs-review) so it tracks live and is tailable. Best-effort —
+      // returns the slip unchanged on any failure, and only runs when needed.
+      const resolved = await resolveUnresolvedLegs(claudeResult, match)
+      return Response.json(finalizeSlip(resolved))
+    } catch (err) {
+      const errors = err instanceof AggregateError ? err.errors.map(e => (e as Error).message).join(' | ') : (err as Error).message
+      console.warn('Claude Vision failed on both models; falling back to deterministic parser:', errors)
     }
 
     // ── Step 3: Deterministic text parser (fallback) ───────────────────────────
@@ -239,7 +200,9 @@ export async function POST(request: Request) {
           legs: [],
           ocrProvider,
           diagnostics: {
-            reason: 'OCR extraction failed and Claude Vision was unavailable.',
+            reason: ocrError
+              ? `OCR extraction failed (${ocrError}) and Claude Vision was unavailable.`
+              : 'OCR extraction failed and Claude Vision was unavailable.',
             confidence: 'low',
             unmatchedLines: [],
             legDiagnostics: [],

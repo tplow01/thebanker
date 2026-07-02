@@ -100,6 +100,8 @@ export interface Leg {
   lockedAt?: string
   needsReview?: boolean
   reviewReason?: string | null
+  /** User explicitly chose to keep this leg as-is without live tracking. */
+  keptUntracked?: boolean
   action?: string
   overUnder?: LegOverUnder
   target?: number
@@ -265,28 +267,6 @@ export interface MessageReaction {
 export interface SlipReaction {
   id: string
   slip_id: string
-  room_id: string
-  member_id: string
-  emoji: string
-  created_at: string
-}
-
-export type MomentType = 'leg_hit' | 'slip_bust' | 'near_miss' | 'lead_change' | 'kickoff' | 'final'
-
-export interface Moment {
-  id: string
-  room_id: string
-  dedupe_key: string
-  type: MomentType
-  member_id: string | null
-  title: string
-  body: string
-  created_at: string
-}
-
-export interface MomentReaction {
-  id: string
-  moment_id: string
   room_id: string
   member_id: string
   emoji: string
