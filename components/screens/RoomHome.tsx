@@ -583,7 +583,6 @@ export default function RoomHome({
     .sort((a, b) => (b.pnl ?? -Infinity) - (a.pnl ?? -Infinity) || b.entry.mult - a.entry.mult)
 
   const mySlipEntry = leaderboard.find(e => e.isMe) ?? null
-  const winnerEntry = leaderboard.find(e => e.rank === 1) ?? null
   const livePending = hasPendingLegs(realSlips)
 
   // Squad context per game: how many of the room's legs ride on this match and
@@ -833,13 +832,11 @@ export default function RoomHome({
                 <div>
                   <Label style={{ color: C.lime, display: 'block', marginBottom: 4 }}>FINAL</Label>
                   <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white }}>
-                    {winnerEntry ? `${winnerEntry.member.name} takes the pot` : 'No winners this round'}
+                    All games final · ready to settle
                   </span>
-                  {winnerEntry && (
-                    <span style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt, display: 'block', marginTop: 2 }}>
-                      ${(winnerEntry.slip.wager * winnerEntry.mult).toFixed(2)} · {formatMult(winnerEntry.mult)}
-                    </span>
-                  )}
+                  <span style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt, display: 'block', marginTop: 2 }}>
+                    Close the session to reveal the payouts.
+                  </span>
                 </div>
                 {isHost ? (
                   <button onClick={onSettle} disabled={settling}

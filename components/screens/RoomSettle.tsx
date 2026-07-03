@@ -1,18 +1,12 @@
 'use client'
 
+import { useState } from 'react'
 import { C, SF, E } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
 import { calcMultiplier, calcStatus, formatMult, roomGames } from '@/lib/helpers'
-import type { Room, Member, Slip, Leg } from '@/types'
-
-interface SettleEntry {
-  member: Member
-  slip: Slip
-  mult: number
-  status: 'active' | 'won' | 'busted'
-  payout: number
-  isMe: boolean
-}
+import { useCountUp } from '@/lib/useCountUp'
+import PayoutRow, { type SettleEntry } from '@/components/screens/settle/PayoutRow'
+import type { Room, Member, Slip } from '@/types'
 
 interface RoomSettleProps {
   room: Room
@@ -22,18 +16,17 @@ interface RoomSettleProps {
   onGoHome: () => void
 }
 
-/** Leg outcome dashes — lime = hit, red = miss, outline = pending. */
-function LegDashes({ legs }: { legs: Leg[] }) {
-  return (
-    <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap', marginTop: 8 }}>
-      {legs.map((l, i) => (
-        <div key={i} style={{ width: 20, height: 7, borderRadius: 2, background: l.status === 'hit' ? C.lime : l.status === 'miss' ? C.red : C.card, border: l.status === 'pending' ? `1px solid ${C.borderAccent}` : 'none' }} />
-      ))}
-    </div>
-  )
-}
+// Choreography timings (ms from mount, i.e. after the BANKER loader curtain).
+const T_HERO_COUNT = 200 // squad P/L count-up start
+const T_PERSONAL = 1250 // personal strip entrance
+const T_LIST_HEADING = 2100
+const T_LIST_START = 2200 // first (lowest) row lands
+const ROW_DUR = 220
+const ord = (n: number) => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]) }
 
 export default function RoomSettle({ room, members, slips, myUserId, onGoHome }: RoomSettleProps) {
+  const [reduce] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+
   const { match } = room
   const games = roomGames(room)
   const fixtureSummary = games.length > 1
@@ -60,6 +53,25 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
   const hasWinner = results.some(r => r.status === 'won')
   const mvp = hasWinner ? results[0] : null
 
+  // My own result — surfaced as its own beat under the squad hero.
+  const myIndex = results.findIndex(r => r.isMe)
+  const myEntry = myIndex >= 0 ? results[myIndex] : null
+
+  // Rank-based stagger: rows render winner-at-top, but the delay is inverted so
+  // the #1 winner lands LAST. Step is clamped so a big squad still resolves fast.
+  const n = results.length
+  const step = Math.min(130, 1600 / Math.max(n - 1, 1))
+  const rowDelay = (i: number) => T_LIST_START + (n - 1 - i) * step
+  const winnerLand = T_LIST_START + (n - 1) * step
+  const mvpDelay = winnerLand + ROW_DUR + 150
+  const barDelay = winnerLand + ROW_DUR + 550
+
+  // Count-ups (hooks must be unconditional).
+  const heroCount = useCountUp(Math.abs(netPnl), { durationMs: 900, delayMs: T_HERO_COUNT, enabled: !reduce })
+  const myCount = useCountUp(myEntry ? Math.abs(myEntry.payout) : 0, { durationMs: 700, delayMs: T_PERSONAL + 60, enabled: !reduce })
+
+  const anim = (name: 'rsRow' | 'rsPop', delay: number, dur = 260) => reduce ? undefined : { animation: `${name} ${dur}ms ${E.spring} both`, animationDelay: `${delay}ms` }
+
   const handleShare = () => {
     const mvpLine = mvp ? `🏆 ${mvp.member.name} (${formatMult(mvp.mult)})\n` : ''
     const pnlLine = isUp
@@ -71,12 +83,23 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: C.bg, paddingBottom: 96 }}>
+    <div className="rs-root" style={{ minHeight: '100vh', background: C.bg, paddingBottom: 96 }}>
+      {/* Reveal keyframes injected here (not globals.css) so they always load and
+          survive CSS tree-shaking, and a scoped reduced-motion guard. */}
+      <style>{`
+        @keyframes rsPop { from { opacity:0; transform: scale(0.96) translateY(8px) } to { opacity:1; transform:none } }
+        @keyframes rsRow { from { opacity:0; transform: translateY(12px) } to { opacity:1; transform:none } }
+        @keyframes rsBurst { from { opacity:.5; transform: scale(.6) } to { opacity:0; transform: scale(1.6) } }
+        @keyframes rsGlow { 0%,100% { box-shadow:0 0 0 0 rgba(195,244,0,0) } 50% { box-shadow:0 0 34px 4px rgba(195,244,0,.4) } }
+        @media (prefers-reduced-motion: reduce) {
+          .rs-root, .rs-root * { animation-duration:.001ms !important; animation-delay:0ms !important; transition-duration:.001ms !important }
+        }
+      `}</style>
       <div style={{ height: 56, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 24px', borderBottom: `1px solid ${C.border}` }}>
         <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white }}>{room.name}</span>
       </div>
 
-      <div style={{ padding: '16px 0 0', textAlign: 'center' }}>
+      <div style={{ padding: '16px 0 0', textAlign: 'center', ...anim('rsRow', 0, 150) }}>
         <h1 style={{ fontFamily: SF, fontWeight: 700, fontSize: 32, color: C.text, textTransform: 'uppercase', margin: 0 }}>
           ROOM SETTLED
         </h1>
@@ -85,7 +108,7 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
         </p>
       </div>
 
-      {/* Squad P/L — celebratory lime when up, sober when down */}
+      {/* Squad P/L — celebratory lime when up, sober when down. Count-up hero. */}
       <div
         style={{
           margin: '16px 24px 0',
@@ -97,24 +120,56 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
+          ...(reduce ? {} : { animation: `rsPop 260ms ${E.spring} both${isUp ? `, rsGlow 900ms ${E.pop} 1000ms 1` : ''}`, animationDelay: '150ms' }),
         }}
       >
         <Label style={{ color: isUp ? C.limeDark : C.mutedAlt, opacity: 0.8, marginBottom: 8 }}>
           {isUp ? 'TOTAL SQUAD RETURN' : 'TOTAL SQUAD P/L'}
         </Label>
-        <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 48, color: isUp ? C.limeDark : C.red }}>
-          {isUp ? '+' : '−'}${Math.abs(netPnl).toFixed(2)}
+        <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 48, color: isUp ? C.limeDark : C.red, fontVariantNumeric: 'tabular-nums' }}>
+          {isUp ? '+' : '−'}${heroCount.toFixed(2)}
         </span>
         <span style={{ fontFamily: SF, fontSize: 14, color: isUp ? C.limeDark : C.mutedAlt, marginTop: 8 }}>
           {isUp ? '↗ +' : '↘ '}{roi}% ROI
         </span>
       </div>
 
-      {/* MVP */}
-      {mvp && (
+      {/* Personal result — my own return, its own beat under the squad hero. */}
+      {myEntry && (
         <div
           style={{
             margin: '8px 24px 0',
+            background: C.surface2,
+            border: `1px solid ${C.lime}`,
+            borderRadius: 4,
+            padding: '14px 17px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            ...anim('rsPop', T_PERSONAL),
+          }}
+        >
+          <div>
+            <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.lime, letterSpacing: '0.96px', marginBottom: 4 }}>
+              {myEntry.payout >= 0 ? 'YOUR RETURN' : 'YOUR P/L'}
+            </div>
+            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 30, color: myEntry.payout >= 0 ? C.lime : C.red, fontVariantNumeric: 'tabular-nums' }}>
+              {myEntry.payout >= 0 ? '+' : '−'}${myCount.toFixed(2)}
+            </span>
+          </div>
+          <div style={{ textAlign: 'right' }}>
+            <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white }}>{ord(myIndex + 1)}</div>
+            <Label style={{ color: C.mutedAlt }}>{formatMult(myEntry.mult)} · {myEntry.slip.legs.length} legs</Label>
+          </div>
+        </div>
+      )}
+
+      {/* MVP — crowned as the final flourish, after the winner row lands. */}
+      {mvp && (
+        <div
+          style={{
+            margin: '24px 24px 0',
             background: C.surface2,
             border: `1px solid ${C.borderAccent}`,
             borderRadius: 4,
@@ -124,26 +179,14 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
             alignItems: 'center',
             position: 'relative',
             overflow: 'hidden',
+            ...anim('rsPop', mvpDelay, 300),
           }}
         >
-          <div
-            style={{
-              position: 'absolute',
-              inset: 0,
-              background: 'linear-gradient(to right, rgba(195,244,0,0.1), transparent)',
-            }}
-          />
-          <div
-            style={{
-              background: C.card,
-              border: `1px solid ${C.lime}`,
-              borderRadius: 4,
-              padding: 9,
-              flexShrink: 0,
-              position: 'relative',
-              fontSize: 24,
-            }}
-          >
+          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to right, rgba(195,244,0,0.1), transparent)' }} />
+          {!reduce && (
+            <div style={{ position: 'absolute', left: 28, top: '50%', width: 60, height: 60, marginTop: -30, borderRadius: '50%', background: 'radial-gradient(circle, rgba(195,244,0,0.55), transparent 70%)', animation: `rsBurst 550ms ${E.pop} both`, animationDelay: `${mvpDelay + 60}ms`, pointerEvents: 'none' }} />
+          )}
+          <div style={{ background: C.card, border: `1px solid ${C.lime}`, borderRadius: 4, padding: 9, flexShrink: 0, position: 'relative', fontSize: 24 }}>
             🏆
           </div>
           <div style={{ flex: 1, position: 'relative' }}>
@@ -163,77 +206,21 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
         </div>
       )}
 
-      {/* Payout list */}
+      {/* Payout list — rows stagger in, winner lands last. */}
       <div style={{ margin: '24px 24px 0' }}>
-        <h2 style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.white, textTransform: 'uppercase', margin: '0 0 8px' }}>
+        <h2 style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.white, textTransform: 'uppercase', margin: '0 0 8px', ...anim('rsRow', T_LIST_HEADING, 200) }}>
           PAYOUT
         </h2>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {results.map((r, i) => (
-            <div
+            <PayoutRow
               key={r.member.id}
-              style={{
-                position: 'relative',
-                background: C.surface2,
-                border: `1px solid ${C.borderAccent}`,
-                borderRadius: 4,
-                padding: 17,
-                overflow: 'hidden',
-              }}
-            >
-              {r.isMe && (
-                <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, background: C.lime }} />
-              )}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <div
-                    style={{
-                      width: 40,
-                      height: 40,
-                      background: C.card,
-                      border: `1px solid ${r.isMe ? C.lime : C.borderAccent}`,
-                      borderRadius: 2,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: r.isMe ? C.lime : C.white }}>
-                      {i + 1}
-                    </span>
-                  </div>
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.white }}>
-                        {r.member.name}
-                      </span>
-                      {i === 0 && hasWinner && (
-                        <div style={{ background: C.lime, borderRadius: 2, padding: '2px 8px' }}>
-                          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.limeDarker, letterSpacing: '0.96px' }}>
-                            MVP
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                    <Label style={{ color: C.mutedAlt }}>Buy-in: ${r.slip.wager.toFixed(2)}</Label>
-                  </div>
-                </div>
-                <div style={{ textAlign: 'right' }}>
-                  <div
-                    style={{
-                      fontFamily: SF,
-                      fontWeight: 700,
-                      fontSize: 20,
-                      color: r.payout >= 0 ? C.lime : C.red,
-                    }}
-                  >
-                    {r.payout >= 0 ? '+' : ''}${r.payout.toFixed(2)}
-                  </div>
-                  <Label style={{ color: C.mutedAlt }}>{formatMult(r.mult)}</Label>
-                </div>
-              </div>
-              <LegDashes legs={r.slip.legs} />
-            </div>
+              entry={r}
+              rank={i + 1}
+              isTop={i === 0 && hasWinner}
+              revealDelay={rowDelay(i)}
+              reduce={reduce}
+            />
           ))}
         </div>
       </div>
@@ -249,6 +236,7 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
           WebkitBackdropFilter: 'blur(12px)',
           borderTop: `1px solid ${C.border}`,
           padding: '16px 24px',
+          ...anim('rsRow', barDelay, 240),
         }}
       >
         <div style={{ maxWidth: 430, margin: '0 auto' }}>
