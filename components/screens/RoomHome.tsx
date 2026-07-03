@@ -1,9 +1,9 @@
 'use client'
 
-import { useState, useRef, useCallback } from 'react'
+import { useState, useRef, useCallback, useEffect } from 'react'
 import { C, SF, E } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
-import LiveGameCard from '@/components/ui/LiveGameCard'
+import LiveGameCard, { SCORE_CARD_MIN_H } from '@/components/ui/LiveGameCard'
 import MatchStatsSheet from '@/components/ui/MatchStatsSheet'
 import GroupChat from '@/components/chat/GroupChat'
 import { calcMultiplier, calcStatus, formatMult, roomGames, hasPendingLegs, getGameStatus } from '@/lib/helpers'
@@ -224,21 +224,26 @@ function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onTogg
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 10, position: 'relative' }}>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10, position: 'relative', alignItems: 'center' }}>
         {Object.entries(groups).map(([emoji, memberIds]) => {
           const mine = memberIds.includes(myMemberId)
-          return (
+          const chipStyle = { background: mine ? C.limeDarker : C.surface2, border: `1px solid ${mine ? C.lime : C.border}`, borderRadius: 999, padding: '5px 10px', fontFamily: SF, fontSize: 13, color: C.text, display: 'flex', alignItems: 'center', gap: 5, lineHeight: 1 } as const
+          const count = <span style={{ color: mine ? C.lime : C.muted, fontWeight: 700 }}>{memberIds.length}</span>
+          // On your own slip, chips are read-only — you can't react to yourself.
+          return entry.isMe ? (
+            <div key={emoji} style={chipStyle}>{emoji} {count}</div>
+          ) : (
             <button key={emoji} type="button" onClick={() => onToggleSlipReaction(entry.slip.id, emoji)}
-              style={{ background: mine ? C.limeDarker : C.surface2, border: `1px solid ${mine ? C.lime : C.border}`, borderRadius: 4, padding: '2px 6px', cursor: 'pointer', fontFamily: SF, fontSize: 11, color: C.text, display: 'flex', alignItems: 'center', gap: 3, transition: 'border-color 120ms' }}>
-              {emoji} <span style={{ color: mine ? C.lime : C.muted }}>{memberIds.length}</span>
+              style={{ ...chipStyle, cursor: 'pointer', transition: 'border-color 120ms' }}>
+              {emoji} {count}
             </button>
           )
         })}
         {!entry.isMe && (
           <div style={{ position: 'relative' }}>
-            <button type="button" onClick={() => setPickerOpen(v => !v)}
-              style={{ background: C.surface2, border: `1px solid ${C.border}`, borderRadius: 4, padding: '2px 7px', cursor: 'pointer', fontFamily: SF, fontSize: 13, color: C.mutedAlt, lineHeight: 1.4, transition: 'border-color 120ms' }}>
-              +
+            <button type="button" onClick={() => setPickerOpen(v => !v)} aria-label="Add reaction"
+              style={{ background: pickerOpen ? C.card : C.surface2, border: `1px solid ${pickerOpen ? C.lime : C.border}`, borderRadius: 999, width: 34, height: 32, cursor: 'pointer', fontFamily: SF, fontSize: 17, color: C.mutedAlt, lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'border-color 120ms, background 120ms' }}>
+              ☺
             </button>
             {pickerOpen && (
               <ReactionPicker
@@ -477,7 +482,13 @@ export default function RoomHome({
   // swipe carousel of score cards; focusedGameIndex drives both it and stats.
   const games = roomGames(room)
   const isMultiGame = games.length > 1
-  const [focusedGameIndex, setFocusedGameIndex] = useState(0)
+  // The top deck is one swipeable rail of cards: every game, then the room-pot
+  // card last (index === games.length). focusedCardIndex tracks the centred card;
+  // focusedGameIndex is the last game card (so swiping to the pot doesn't blank
+  // the STATS tab). potIndex is the pot card's position.
+  const potIndex = games.length
+  const [focusedCardIndex, setFocusedCardIndex] = useState(0)
+  const focusedGameIndex = Math.min(focusedCardIndex, games.length - 1)
   const focusedGame = games[focusedGameIndex] ?? match
   const railRef = useRef<HTMLDivElement>(null)
   // Guards the rail's scroll handler while scrollToGame animates, so tapping a
@@ -539,6 +550,13 @@ export default function RoomHome({
     .sort((a, b) => a.status === 'busted' && b.status !== 'busted' ? 1 : b.status === 'busted' && a.status !== 'busted' ? -1 : b.mult - a.mult)
     .map((e, i) => ({ ...e, rank: e.status === 'busted' ? null : i + 1 }))
 
+  // My stake + standing, surfaced on the room-pot card. Investment is my real
+  // wager; position is my rank out of everyone in the pot (busted → no rank).
+  const myPotEntry = leaderboard.find(e => e.isMe)
+  const myInvestment = myPotEntry?.slip.wager ?? 0
+  const myInvestmentLabel = `$${Number.isInteger(myInvestment) ? myInvestment : myInvestment.toFixed(2)}`
+  const myPositionLabel = myPotEntry?.rank ? `${myPotEntry.rank} / ${leaderboard.length}` : '—'
+
   // Paper predictions in the same entry shape — wager is the pretend stake that
   // sizes the "would've returned" figure. Never ranked, never in the pot.
   const predictionEntries: LeaderboardEntry[] = members
@@ -567,7 +585,6 @@ export default function RoomHome({
   const mySlipEntry = leaderboard.find(e => e.isMe) ?? null
   const winnerEntry = leaderboard.find(e => e.rank === 1) ?? null
   const livePending = hasPendingLegs(realSlips)
-  const activeRunners = realSlips.filter(s => calcStatus(s.legs) !== 'busted').length
 
   // Squad context per game: how many of the room's legs ride on this match and
   // how they're doing. Drives the card's bottom band. Matched by fixtureId.
@@ -603,12 +620,12 @@ export default function RoomHome({
     return first.offsetWidth + gap
   }
 
-  const scrollToGame = (i: number) => {
-    setFocusedGameIndex(i)
+  const scrollToCard = (i: number) => {
+    setFocusedCardIndex(i)
     const rail = railRef.current
     if (!rail) return
     const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    // Lock scroll tracking so the selected game applies at once instead of the
+    // Lock scroll tracking so the selected card applies at once instead of the
     // stats flickering through every game the smooth-scroll passes over. The
     // rail, dots and stats all settle on `i` together.
     programmaticScrollRef.current = true
@@ -618,20 +635,29 @@ export default function RoomHome({
   }
 
   const handleRailScroll = () => {
-    // Ignore the programmatic scroll from scrollToGame; only user swipes drive focus.
+    // Ignore the programmatic scroll from scrollToCard; only user swipes drive focus.
     if (programmaticScrollRef.current) return
     const rail = railRef.current
     if (!rail || rail.clientWidth === 0) return
     const i = Math.round(rail.scrollLeft / railStride(rail))
-    if (i !== focusedGameIndex) setFocusedGameIndex(i)
+    if (i !== focusedCardIndex) setFocusedCardIndex(i)
   }
 
   // Tapping a score card takes you into the STATS tab for that game (no overlay).
   const showGameStats = (i: number) => {
     setStatsView('game')
-    scrollToGame(i)
+    scrollToCard(i)
     handleSetActiveTab('stats')
   }
+
+  // Keep the deck and the active tab loosely in sync: opening CHAT slides to the
+  // pot card; leaving chat slides back to the focused game. The deck's structure
+  // and height never change, so the tab bar stays cemented regardless.
+  useEffect(() => {
+    if (activeTab === 'chat') scrollToCard(potIndex)
+    else if (focusedCardIndex === potIndex) scrollToCard(focusedGameIndex)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab])
 
   const handleShare = () => {
     const url = `${window.location.origin}/?code=${room.code}`
@@ -665,68 +691,105 @@ export default function RoomHome({
       {/* Spacer for fixed header */}
       <div style={{ height: 72 }} />
 
-      {/* Score card + squad pot + tabs — all sticky together as one block */}
+      {/* Score cards + room pot + tabs — all sticky together as one block. The top
+          is ONE fixed-height swipe deck ([games…] then the pot card) shown the same
+          on every tab, so the SLIPS/STATS/CHAT bar below stays cemented in place. */}
       <div style={{ position: 'sticky', top: 72, zIndex: 50, background: C.bg }}>
-        {!isMultiGame ? (
-          <LiveGameCard match={focusedGame} showStats={false} squad={gameSquad(focusedGame)} pot={pot} onOpenStats={() => showGameStats(0)} />
-        ) : (
-          <>
-            <style>{`
-              .game-rail::-webkit-scrollbar{display:none}
-              /* Mobile: focused card fills the full content width (24px page gutter
-                 each side, lining up exactly like a single-game card); the gap then
-                 lets a slim sliver of the next card peek so it reads as scrollable.
-                 Desktop: fixed-width cards in a row. */
-              @media (min-width: 700px){ .game-rail-item{ flex: 0 0 340px !important; } }
-            `}</style>
-            <div
-              ref={railRef}
-              className="game-rail"
-              onScroll={handleRailScroll}
-              style={{ display: 'flex', gap: 12, overflowX: 'auto', scrollSnapType: 'x mandatory', WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none', paddingLeft: 24, paddingRight: 24, scrollPaddingInline: 24 }}
+        <style>{`
+          .game-rail::-webkit-scrollbar{display:none}
+          /* Each card fills the content width (24px page gutter each side); the gap
+             lets a sliver of the next card peek so the deck reads as swipeable.
+             Desktop: fixed-width cards in a row. */
+          @media (min-width: 700px){ .game-rail-item{ flex: 0 0 340px !important; } }
+        `}</style>
+        <div
+          ref={railRef}
+          className="game-rail"
+          onScroll={handleRailScroll}
+          style={{ display: 'flex', gap: 12, overflowX: 'auto', scrollSnapType: 'x mandatory', WebkitOverflowScrolling: 'touch', scrollbarWidth: 'none', paddingLeft: 24, paddingRight: 24, scrollPaddingInline: 24 }}
+        >
+          {games.map((g, i) => (
+            <div key={i} className="game-rail-item" style={{ flex: '0 0 100%', scrollSnapAlign: 'start' }}>
+              <LiveGameCard
+                match={g}
+                showStats={false}
+                flush
+                // Outline only on the STATS tab, where the deck is the game switcher.
+                active={activeTab === 'stats' && i === focusedGameIndex}
+                squad={gameSquad(g)}
+                onOpenStats={() => showGameStats(i)}
+              />
+            </div>
+          ))}
+          {/* Room-pot card — last in the deck. Two columns: room pot + my
+              investment stacked on the left (hairline between), my position on
+              the right, with a plain LIVE marker top-right. The pot total leads
+              but is given breathing room from the top edge. */}
+          <div className="game-rail-item" style={{ flex: '0 0 100%', scrollSnapAlign: 'start' }}>
+            <button
+              type="button"
+              onClick={() => handleSetActiveTab('chat')}
+              aria-label={`Room pot $${pot.total.toFixed(2)} — open chat`}
+              style={{ width: '100%', margin: '8px 0 0', boxSizing: 'border-box', minHeight: SCORE_CARD_MIN_H, background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '22px 16px 16px', textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'row', gap: 16 }}
             >
-              {games.map((g, i) => (
-                <div key={i} className="game-rail-item" style={{ flex: '0 0 100%', scrollSnapAlign: 'start' }}>
-                  <LiveGameCard
-                    match={g}
-                    showStats={false}
-                    flush
-                    // Outline only on the STATS tab, where the rail is the game
-                    // switcher and the outline marks the game shown below.
-                    active={activeTab === 'stats' && i === focusedGameIndex}
-                    squad={gameSquad(g)}
-                    // Tap takes you to the STATS tab for this game (selects it +
-                    // scrolls the rail); on STATS it just reselects/centers it.
-                    onOpenStats={() => showGameStats(i)}
-                  />
+              {/* Left column — room pot (hero) over my investment, hairline between */}
+              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                <div style={{ marginTop: 8 }}>
+                  <span style={{ display: 'block', fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.mutedAlt, letterSpacing: '0.7px', textTransform: 'uppercase', marginBottom: 5 }}>Room pot</span>
+                  <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 40, lineHeight: 0.9, color: C.lime, letterSpacing: '-1.6px', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden' }}>
+                    ${Math.floor(pot.total)}<span style={{ fontSize: 22, letterSpacing: '-0.8px' }}>.{(pot.total % 1).toFixed(2).slice(2)}</span>
+                  </span>
                 </div>
-              ))}
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 4, paddingTop: 4 }}>
-              {games.map((g, i) => {
-                const active = i === focusedGameIndex
-                // Active dot widens and takes its game's status colour; the rest stay neutral.
-                const status = getGameStatus(g)
-                const activeColor = status === 'final' ? C.mutedAlt : status === 'upcoming' ? '#8a8a8a' : C.lime
-                const dotStyle: React.CSSProperties = active
-                  ? { width: 18, height: 7, borderRadius: 4, background: activeColor }
-                  : { width: 7, height: 7, borderRadius: 4, background: C.borderAccent }
-                return (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() => scrollToGame(i)}
-                    aria-label={`View game ${i + 1} of ${games.length}: ${g.homeCode} versus ${g.awayCode}`}
-                    aria-current={active}
-                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: 20, height: 16, border: 'none', padding: 0, background: 'transparent', cursor: 'pointer' }}
-                  >
-                    <span style={{ ...dotStyle, transition: `width 220ms ${E.spring}, background 220ms ${E.spring}` }} />
-                  </button>
-                )
-              })}
-            </div>
-          </>
-        )}
+                <div style={{ borderTop: `1px solid ${C.border}`, paddingTop: 10 }}>
+                  <span style={{ display: 'block', fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.mutedAlt, letterSpacing: '0.7px', textTransform: 'uppercase', marginBottom: 3 }}>Your investment</span>
+                  <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 17, color: C.white, fontVariantNumeric: 'tabular-nums' }}>{myInvestmentLabel}</span>
+                </div>
+              </div>
+
+              {/* Right column — LIVE marker up top, my position at the bottom */}
+              <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'flex-end', textAlign: 'right', flexShrink: 0 }}>
+                <span style={{ fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.lime, letterSpacing: '0.9px', textTransform: 'uppercase' }}>Live</span>
+                <div>
+                  <span style={{ display: 'block', fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.mutedAlt, letterSpacing: '0.7px', textTransform: 'uppercase', marginBottom: 3 }}>Position</span>
+                  <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 32, color: C.white, letterSpacing: '-1px', fontVariantNumeric: 'tabular-nums' }}>{myPositionLabel}</span>
+                </div>
+              </div>
+            </button>
+          </div>
+        </div>
+        {/* Dot pager — one dot per deck card; the pot dot is a distinct lime pip. */}
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 4, paddingTop: 4 }}>
+          {games.map((g, i) => {
+            const active = i === focusedCardIndex
+            const status = getGameStatus(g)
+            const activeColor = status === 'final' ? C.mutedAlt : status === 'upcoming' ? '#8a8a8a' : C.lime
+            const dotStyle: React.CSSProperties = active
+              ? { width: 18, height: 7, borderRadius: 4, background: activeColor }
+              : { width: 7, height: 7, borderRadius: 4, background: C.borderAccent }
+            return (
+              <button
+                key={i}
+                type="button"
+                onClick={() => scrollToCard(i)}
+                aria-label={`View game ${i + 1} of ${games.length}: ${g.homeCode} versus ${g.awayCode}`}
+                aria-current={active}
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: 20, height: 16, border: 'none', padding: 0, background: 'transparent', cursor: 'pointer' }}
+              >
+                <span style={{ ...dotStyle, transition: `width 220ms ${E.spring}, background 220ms ${E.spring}` }} />
+              </button>
+            )
+          })}
+          {/* Pot pip — outlined lime when idle, filled when focused. */}
+          <button
+            type="button"
+            onClick={() => scrollToCard(potIndex)}
+            aria-label="View the room pot"
+            aria-current={focusedCardIndex === potIndex}
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minWidth: 20, height: 16, border: 'none', padding: 0, background: 'transparent', cursor: 'pointer' }}
+          >
+            <span style={{ width: focusedCardIndex === potIndex ? 18 : 7, height: 7, borderRadius: 4, background: focusedCardIndex === potIndex ? C.lime : C.limeOutline, transition: `width 220ms ${E.spring}, background 220ms ${E.spring}` }} />
+          </button>
+        </div>
         {/* Tab bar */}
         <div style={{ borderBottom: `1px solid ${C.border}`, padding: '12px 24px 8px' }}>
           <div style={{ display: 'flex', width: '100%', background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: 3, gap: 3 }}>
@@ -878,13 +941,6 @@ export default function RoomHome({
         {/* CHAT TAB */}
         {activeTab === 'chat' && (
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            {leaderboard.length > 0 && (
-              <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '10px 24px 0' }}>
-                <span style={{ fontFamily: SF, fontSize: 12, fontWeight: 700, letterSpacing: '0.8px', textTransform: 'uppercase', color: C.mutedAlt, whiteSpace: 'nowrap' }}>
-                  <span style={{ color: C.white }}>{activeRunners}</span>/{members.length} live
-                </span>
-              </div>
-            )}
             <GroupChat
               messages={chatProps.messages}
               reactions={chatProps.reactions}

@@ -39,14 +39,14 @@ export default function HomeClient({ initialCode }: { initialCode?: string }) {
           .eq('user_id', session.user.id)
           .order('created_at', { ascending: false })
           .limit(1)
-          .single()
+          .maybeSingle()
         if (membership?.room_id && membership.room_id !== leftRoomId) {
           const { data: room } = await supabase
             .from('rooms')
             .select('code, status')
             .eq('id', membership.room_id)
             .neq('status', 'settled')
-            .single()
+            .maybeSingle()
           if (room) {
             router.replace(`/room/${room.code}`)
             return

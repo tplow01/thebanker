@@ -639,7 +639,6 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
   const [wager, setWager] = useState('')
   const [finalOdds, setFinalOdds] = useState('')
   const [addingLeg, setAddingLeg] = useState(false)
-  const [inputMode, setInputMode] = useState<'upload' | 'manual'>('upload')
   const [comboParts, setComboParts] = useState<Record<string, string>>({})
   const [newLeg, setNewLeg] = useState({
     pickType: 'game' as LegPickType,
@@ -1036,57 +1035,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
         </div>
       )}
 
-      {/* Input-method toggle */}
-      <div style={{ margin: '16px 24px 0', display: 'flex', gap: 4, background: C.card, border: `1px solid ${C.border}`, borderRadius: 4, padding: 4 }}>
-        {([['upload', 'UPLOAD SCREENSHOT'], ['manual', 'ADD MANUALLY']] as const).map(([mode, label]) => {
-          const on = inputMode === mode
-          return (
-            <button
-              key={mode}
-              type="button"
-              onClick={() => {
-                if (mode === 'manual') {
-                  setNewLeg(p => ({
-                    ...p,
-                    pickType: 'game',
-                    market: isBasketball ? 'points' : 'shots',
-                    teamAction: isBasketball ? 'match_winner' : 'match_result',
-                    gameAction: isBasketball ? 'total_points' : 'total_goals',
-                    target: '',
-                    outcome: '',
-                    customAction: '',
-                  }))
-                  setComboParts({})
-                  setAddingLeg(true)
-                } else {
-                  setAddingLeg(false)
-                }
-                setInputMode(mode)
-              }}
-              style={{
-                flex: 1,
-                padding: '11px 0',
-                border: 'none',
-                borderRadius: 4,
-                background: on ? C.lime : 'transparent',
-                cursor: 'pointer',
-                fontFamily: SF,
-                fontWeight: 700,
-                fontSize: 11,
-                letterSpacing: '0.8px',
-                color: on ? C.limeDark : C.mutedAlt,
-                textTransform: 'uppercase',
-                transition: `background 150ms ${E.pop}, color 150ms ${E.pop}`,
-              }}
-            >
-              {label}
-            </button>
-          )
-        })}
-      </div>
-
       {/* Drop zone */}
-      {inputMode === 'upload' && (
       <div
         onClick={() => { if (phase === 'idle') { fileInputRef.current?.click() } }}
         style={{
@@ -1179,7 +1128,6 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
           </div>
         )}
       </div>
-      )}
 
       <input
         ref={fileInputRef}

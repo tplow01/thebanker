@@ -133,16 +133,18 @@ function StatsBody({ match, statRows, hideScoreHeader, customize }: StatsBodyPro
             </div>
             <Label>{match.homeCode} vs {match.awayCode}</Label>
           </div>
+          {/* Team codes are tinted to their stat-bar colours so the header doubles
+              as a legend for which colour is which team below. */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 12, alignItems: 'center' }}>
             <div>
-              <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 28, color: C.white }}>{match.homeCode}</div>
+              <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 28, color: TEAM_BAR_LEFT }}>{match.homeCode}</div>
               <div style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>{match.homeName}</div>
             </div>
             <div style={{ background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '8px 18px', fontFamily: SF, fontWeight: 700, fontSize: 28, color: C.white }}>
               {match.homeScore} - {match.awayScore}
             </div>
             <div style={{ textAlign: 'right' }}>
-              <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 28, color: C.white }}>{match.awayCode}</div>
+              <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 28, color: TEAM_BAR_RIGHT }}>{match.awayCode}</div>
               <div style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>{match.awayName}</div>
             </div>
           </div>

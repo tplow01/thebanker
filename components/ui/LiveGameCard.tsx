@@ -9,6 +9,10 @@ import type { Match } from '@/types'
 const EASE_OUT_SPRING = 'cubic-bezier(0.22, 1, 0.36, 1)' // smooth spring deceleration
 const EASE_OUT_FAST   = 'cubic-bezier(0, 0, 0.3, 1)'     // quick flash/pop, fast ease-out
 
+// Height of a score-only card. The chat-tab room-pot box matches this so the
+// SLIPS/STATS/CHAT tab bar sits at the same offset on every tab.
+export const SCORE_CARD_MIN_H = 160
+
 interface LiveGameCardProps {
   match: Match
   onOpenStats: () => void
@@ -180,9 +184,9 @@ export default function LiveGameCard({ match, onOpenStats, showStats = true, act
           border: `1px solid ${borderFlash || active ? C.lime : C.borderAccent}`,
           borderRadius: 4,
           padding: 16,
-          // Fixed floor only when the 4-stat grid shows, so those cards stay a
-          // uniform size. Score-only rail cards size to content (no trailing gap).
-          minHeight: showStats ? 196 : undefined,
+          // Fixed height so every score card is uniform AND the chat-tab pot box
+          // (which matches SCORE_CARD_MIN_H) leaves the tab bar in the same place.
+          minHeight: showStats ? 196 : SCORE_CARD_MIN_H,
           cursor: 'pointer',
           textAlign: 'left',
           display: 'flex',
