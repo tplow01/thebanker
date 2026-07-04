@@ -114,4 +114,4 @@ export function memberColor(memberId: string): string {
   return CHAT_MEMBER_COLORS[hash % CHAT_MEMBER_COLORS.length]
 }
 
-export const CHAT_EMOJIS = ['🔥', '💀', '🎉', '😭', '👀', '🤣'] as const
+export const CHAT_EMOJIS = ['🔥', '💀', '🎉', '😬', '🤝'] as const
