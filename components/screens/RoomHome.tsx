@@ -135,6 +135,33 @@ interface LeaderboardCardProps {
 function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onToggleSlipReaction, showGameBadge }: LeaderboardCardProps) {
   const isBusted = entry.status === 'busted'
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [animatingEmojis, setAnimatingEmojis] = useState<Set<string>>(new Set())
+  const prevReactionCountRef = useRef(0)
+
+  useEffect(() => {
+    // Get reactions for this specific slip
+    const thisSlipReactions = slipReactions.filter(r => r.slip_id === entry.slip.id)
+    const prevCount = prevReactionCountRef.current
+    prevReactionCountRef.current = thisSlipReactions.length
+
+    if (thisSlipReactions.length <= prevCount) return // no new reactions
+
+    // Find emoji(s) that are newly added (simple: just take the last one)
+    const newReaction = thisSlipReactions[thisSlipReactions.length - 1]
+    if (!newReaction) return
+
+    const emoji = newReaction.emoji
+    setAnimatingEmojis(prev => new Set([...prev, emoji]))
+    const t = setTimeout(() => {
+      setAnimatingEmojis(prev => {
+        const next = new Set(prev)
+        next.delete(emoji)
+        return next
+      })
+    }, 400)
+    return () => clearTimeout(t)
+  }, [slipReactions, entry.slip.id])
+
   const groups: Record<string, string[]> = {}
   for (const r of slipReactions.filter(r => r.slip_id === entry.slip.id)) {
     if (!groups[r.emoji]) groups[r.emoji] = []
@@ -231,10 +258,10 @@ function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onTogg
           const count = <span style={{ color: mine ? C.lime : C.muted, fontWeight: 700 }}>{memberIds.length}</span>
           // On your own slip, chips are read-only — you can't react to yourself.
           return entry.isMe ? (
-            <div key={emoji} style={chipStyle}>{emoji} {count}</div>
+            <div key={emoji} style={{ ...chipStyle, animation: animatingEmojis.has(emoji) ? 'reactionPop 0.4s ease-out' : 'none' }}>{emoji} {count}</div>
           ) : (
             <button key={emoji} type="button" onClick={() => onToggleSlipReaction(entry.slip.id, emoji)}
-              style={{ ...chipStyle, cursor: 'pointer', transition: 'border-color 120ms' }}>
+              style={{ ...chipStyle, cursor: 'pointer', transition: 'border-color 120ms', animation: animatingEmojis.has(emoji) ? 'reactionPop 0.4s ease-out' : 'none' }}>
               {emoji} {count}
             </button>
           )

@@ -51,6 +51,14 @@ select {
   60%        { transform: scale(1.18); box-shadow: 0 0 0 6px rgba(200, 255, 0, 0);    }
 }
 
+/* Reaction emoji burst animation */
+@keyframes reactionPop {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.35); }
+  70%  { transform: scale(0.92); }
+  100% { transform: scale(1); }
+}
+
 /* SelectSheet animations */
 @keyframes slideUpSheet { from { transform: translateY(100%) } to { transform: translateY(0) } }
 @keyframes slideDownSheet { from { transform: translateY(0) } to { transform: translateY(100%) } }
