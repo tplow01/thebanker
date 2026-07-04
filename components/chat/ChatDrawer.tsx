@@ -105,7 +105,7 @@ export default function ChatDrawer({
             <button
               type="button"
               onClick={onClose}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 11, color: C.mutedAlt, letterSpacing: '0.6px', textTransform: 'uppercase', padding: 0 }}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.mutedAlt, letterSpacing: '0.6px', textTransform: 'uppercase', padding: 0 }}
             >
               CLOSE
             </button>
@@ -113,7 +113,7 @@ export default function ChatDrawer({
               <button
                 type="button"
                 onClick={onShareCode}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 11, color: C.lime, letterSpacing: '0.6px', textTransform: 'uppercase', padding: 0 }}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.lime, letterSpacing: '0.6px', textTransform: 'uppercase', padding: 0 }}
               >
                 SHARE CODE →
               </button>
@@ -129,7 +129,7 @@ export default function ChatDrawer({
                 key={t}
                 type="button"
                 onClick={() => { setTab(t); setDmPartnerId(null) }}
-                style={{ background: 'none', border: 'none', borderBottom: `2px solid ${tab === t ? C.lime : 'transparent'}`, padding: '8px 16px 8px 0', marginRight: 8, cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 11, letterSpacing: '0.8px', color: tab === t ? C.white : C.mutedAlt, textTransform: 'uppercase', position: 'relative' }}
+                style={{ background: 'none', border: 'none', borderBottom: `2px solid ${tab === t ? C.lime : 'transparent'}`, padding: '8px 16px 8px 0', marginRight: 8, cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.8px', color: tab === t ? C.white : C.mutedAlt, textTransform: 'uppercase', position: 'relative' }}
               >
                 {t === 'group' ? 'GROUP' : 'DMS'}
                 {t === 'dms' && dmUnread > 0 && (

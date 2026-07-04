@@ -156,7 +156,7 @@ export default function PredictBuilder({ room, onSubmit, onBack, slips = [], mem
           </div>
         )}
         <div style={{ padding: embedded ? '12px 16px 12px' : '0 16px 14px' }}>
-          <p style={{ fontFamily: SF, fontSize: 13, color: C.muted, margin: 0, lineHeight: 1.4 }}>
+          <p style={{ fontFamily: SF, fontSize: 14, color: C.muted, margin: 0, lineHeight: 1.4 }}>
             Free picks, real odds. Build a shadow parlay and see the multiplier you could’ve hit.
           </p>
         </div>
@@ -181,8 +181,8 @@ export default function PredictBuilder({ room, onSubmit, onBack, slips = [], mem
         {!loading && !error && tailable.length > 0 && (
           <div style={{ marginBottom: 28 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-              <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 15, color: C.white }}>TAIL THE ROOM</span>
-              <span style={{ fontFamily: SF, fontSize: 11, color: C.limeOutline, letterSpacing: '0.8px' }}>RIDE WITH YOUR FRIENDS</span>
+              <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 16, color: C.white }}>TAIL THE ROOM</span>
+              <span style={{ fontFamily: SF, fontSize: 12, color: C.limeOutline, letterSpacing: '0.8px' }}>RIDE WITH YOUR FRIENDS</span>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
               {tailable.map(t => {
@@ -200,12 +200,12 @@ export default function PredictBuilder({ room, onSubmit, onBack, slips = [], mem
                     }}
                   >
                     <span style={{ flex: 1, minWidth: 0 }}>
-                      <span style={{ display: 'block', fontFamily: SF, fontWeight: 700, fontSize: 13, color: on ? C.lime : C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.label}</span>
+                      <span style={{ display: 'block', fontFamily: SF, fontWeight: 700, fontSize: 14, color: on ? C.lime : C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.label}</span>
                       {t.via.length > 0 && (
-                        <span style={{ display: 'block', fontFamily: SF, fontSize: 11, color: C.muted, marginTop: 2 }}>via {t.via.join(', ')}</span>
+                        <span style={{ display: 'block', fontFamily: SF, fontSize: 12, color: C.muted, marginTop: 2 }}>via {t.via.join(', ')}</span>
                       )}
                     </span>
-                    <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 13, color: on ? C.lime : C.mutedAlt, flexShrink: 0 }}>{t.odds}</span>
+                    <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: on ? C.lime : C.mutedAlt, flexShrink: 0 }}>{t.odds}</span>
                   </button>
                 )
               })}
@@ -235,10 +235,10 @@ export default function PredictBuilder({ room, onSubmit, onBack, slips = [], mem
           return (
             <div key={key} style={{ marginBottom: 28 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-                <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 15, color: C.white }}>
+                <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 16, color: C.white }}>
                   {m.homeCode} <span style={{ color: C.muted }}>vs</span> {m.awayCode}
                 </span>
-                <span style={{ fontFamily: SF, fontSize: 11, color: C.limeOutline, letterSpacing: '0.8px' }}>{m.competition.toUpperCase()}</span>
+                <span style={{ fontFamily: SF, fontSize: 12, color: C.limeOutline, letterSpacing: '0.8px' }}>{m.competition.toUpperCase()}</span>
               </div>
               {grouped.map(group => (
                 <div key={group.label} style={{ marginBottom: 14 }}>
@@ -260,8 +260,8 @@ export default function PredictBuilder({ room, onSubmit, onBack, slips = [], mem
                             transition: `background 0.15s ${E.pop}, border-color 0.15s ${E.pop}`,
                           }}
                         >
-                          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 13, color: on ? C.lime : C.text }}>{o.label}</span>
-                          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 13, color: on ? C.lime : C.mutedAlt }}>{o.odds}</span>
+                          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: on ? C.lime : C.text }}>{o.label}</span>
+                          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: on ? C.lime : C.mutedAlt }}>{o.odds}</span>
                         </button>
                       )
                     })}
@@ -291,10 +291,10 @@ export default function PredictBuilder({ room, onSubmit, onBack, slips = [], mem
             </div>
             <div style={{ flex: 1 }} />
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-              <span style={{ fontFamily: SF, fontSize: 11, color: C.muted, letterSpacing: '0.4px' }}>
+              <span style={{ fontFamily: SF, fontSize: 12, color: C.muted, letterSpacing: '0.4px' }}>
                 {legs.length} pick{legs.length > 1 ? 's' : ''} · x{mult.toFixed(2)}
               </span>
-              <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 22, color: C.lime, letterSpacing: '-0.4px' }}>
+              <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.lime, letterSpacing: '-0.4px' }}>
                 {stake > 0 ? `would return $${wouldReturn.toFixed(2)}` : `x${mult.toFixed(1)}`}
               </span>
             </div>

@@ -138,14 +138,14 @@ function StatsBody({ match, statRows, hideScoreHeader, customize }: StatsBodyPro
           <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 12, alignItems: 'center' }}>
             <div>
               <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 28, color: TEAM_BAR_LEFT }}>{match.homeCode}</div>
-              <div style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>{match.homeName}</div>
+              <div style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt }}>{match.homeName}</div>
             </div>
             <div style={{ background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '8px 18px', fontFamily: SF, fontWeight: 700, fontSize: 28, color: C.white }}>
               {match.homeScore} - {match.awayScore}
             </div>
             <div style={{ textAlign: 'right' }}>
               <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 28, color: TEAM_BAR_RIGHT }}>{match.awayCode}</div>
-              <div style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>{match.awayName}</div>
+              <div style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt }}>{match.awayName}</div>
             </div>
           </div>
         </div>
@@ -173,7 +173,7 @@ function StatsBody({ match, statRows, hideScoreHeader, customize }: StatsBodyPro
                   type="button"
                   onClick={() => customize.onToggle(stat.id)}
                   aria-pressed={on}
-                  style={{ background: on ? C.lime : 'transparent', border: `1px solid ${on ? C.lime : C.border}`, borderRadius: 4, padding: '6px 11px', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 11, letterSpacing: '0.3px', color: on ? C.limeDark : C.mutedAlt, transition: 'background 150ms cubic-bezier(0,0,0.3,1), color 150ms cubic-bezier(0,0,0.3,1)' }}
+                  style={{ background: on ? C.lime : 'transparent', border: `1px solid ${on ? C.lime : C.border}`, borderRadius: 4, padding: '6px 11px', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.3px', color: on ? C.limeDark : C.mutedAlt, transition: 'background 150ms cubic-bezier(0,0,0.3,1), color 150ms cubic-bezier(0,0,0.3,1)' }}
                 >
                   {stat.label}
                 </button>
@@ -183,7 +183,7 @@ function StatsBody({ match, statRows, hideScoreHeader, customize }: StatsBodyPro
         )}
         {statRows.length === 0 ? (
           <div style={{ padding: '24px 12px', textAlign: 'center', background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4 }}>
-            <span style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>No stats selected — tap Customise to add some.</span>
+            <span style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt }}>No stats selected — tap Customise to add some.</span>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -195,9 +195,9 @@ function StatsBody({ match, statRows, hideScoreHeader, customize }: StatsBodyPro
               return (
                 <div key={`${row.label}-${index}`} style={{ background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '11px 12px' }}>
                   <div style={{ display: 'grid', gridTemplateColumns: '56px 1fr 56px', gap: 8, alignItems: 'center' }}>
-                    <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 17, color: C.white, lineHeight: '20px' }}>{parsed.homeLabel}</span>
-                    <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 17, color: C.text, textAlign: 'center', lineHeight: '20px' }}>{row.label}</span>
-                    <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 17, color: C.white, lineHeight: '20px', textAlign: 'right' }}>{parsed.awayLabel}</span>
+                    <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white, lineHeight: '20px' }}>{parsed.homeLabel}</span>
+                    <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.text, textAlign: 'center', lineHeight: '20px' }}>{row.label}</span>
+                    <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white, lineHeight: '20px', textAlign: 'right' }}>{parsed.awayLabel}</span>
                   </div>
                   <div style={{ marginTop: 8, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, alignItems: 'center' }}>
                     <div style={{ height: 10, borderRadius: 999, background: C.surface2, overflow: 'hidden' }}>

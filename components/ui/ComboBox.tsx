@@ -90,7 +90,7 @@ export default function ComboBox({ value, onChange, options, placeholder, hint, 
           }}
         >
           {hint && (
-            <div style={{ padding: '6px 12px', fontSize: 11, color: C.placeholder, borderBottom: `1px solid ${C.border}`, fontFamily: SF }}>
+            <div style={{ padding: '6px 12px', fontSize: 12, color: C.placeholder, borderBottom: `1px solid ${C.border}`, fontFamily: SF }}>
               {hint}
             </div>
           )}

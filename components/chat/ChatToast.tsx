@@ -51,7 +51,7 @@ export default function ChatToast({ senderName, content, onTap, onDismiss }: Cha
           alignItems: 'center',
           justifyContent: 'center',
           fontFamily: SF,
-          fontSize: 11,
+          fontSize: 12,
           fontWeight: 700,
           color: C.limeDark,
           flexShrink: 0,
@@ -66,7 +66,7 @@ export default function ChatToast({ senderName, content, onTap, onDismiss }: Cha
         <div
           style={{
             fontFamily: SF,
-            fontSize: 11,
+            fontSize: 12,
             color: C.mutedAlt,
             whiteSpace: 'nowrap',
             overflow: 'hidden',

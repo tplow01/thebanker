@@ -55,7 +55,7 @@ export default function AddSlipShell({
                 onClick={() => setTab(key)}
                 style={{
                   flex: 1, height: 36, background: on ? C.lime : 'transparent', border: 'none', borderRadius: 4,
-                  cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 11, letterSpacing: '0.8px',
+                  cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.8px',
                   color: on ? C.limeDark : C.mutedAlt, textTransform: 'uppercase', transition: 'background 120ms',
                 }}
               >

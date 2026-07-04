@@ -154,7 +154,7 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
             <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.lime, letterSpacing: '0.96px', marginBottom: 4 }}>
               {myEntry.payout >= 0 ? 'YOUR RETURN' : 'YOUR P/L'}
             </div>
-            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 30, color: myEntry.payout >= 0 ? C.lime : C.red, fontVariantNumeric: 'tabular-nums' }}>
+            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 32, color: myEntry.payout >= 0 ? C.lime : C.red, fontVariantNumeric: 'tabular-nums' }}>
               {myEntry.payout >= 0 ? '+' : '−'}${myCount.toFixed(2)}
             </span>
           </div>

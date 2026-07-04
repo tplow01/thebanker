@@ -57,7 +57,7 @@ export default function LegResolvedPrompt({
           <span
             style={{
               fontFamily: SF,
-              fontSize: 8,
+              fontSize: 10,
               fontWeight: 700,
               textTransform: 'uppercase',
               color: accentColor,
@@ -73,7 +73,7 @@ export default function LegResolvedPrompt({
           <span
             style={{
               fontFamily: SF,
-              fontSize: 13,
+              fontSize: 14,
               fontWeight: 700,
               color: C.white,
               overflow: 'hidden',
@@ -89,7 +89,7 @@ export default function LegResolvedPrompt({
         <div
           style={{
             fontFamily: SF,
-            fontSize: 11,
+            fontSize: 12,
             color: C.mutedAlt,
           }}
         >

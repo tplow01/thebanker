@@ -67,7 +67,7 @@ function TrackingProgress({ leg }: { leg: Leg }) {
         <span style={{ fontFamily: SF, fontSize: 10, color: C.mutedAlt, letterSpacing: '0.6px', textTransform: 'uppercase' }}>
           {label} {target} {marketLabel}
         </span>
-        <span style={{ fontFamily: SF, fontSize: 11, fontWeight: 700, color: barColor }}>{current} / {target}</span>
+        <span style={{ fontFamily: SF, fontSize: 12, fontWeight: 700, color: barColor }}>{current} / {target}</span>
       </div>
       <div style={{ height: 3, background: C.border, borderRadius: 2, overflow: 'hidden' }}>
         <div style={{ height: '100%', width: `${fraction * 100}%`, background: barColor, borderRadius: 2, transition: 'width 0.4s ease' }} />
@@ -110,7 +110,7 @@ function LegRow({ leg, showGameBadge }: { leg: Leg; showGameBadge?: boolean }) {
         </div>
         {badge && (
           <div style={{ marginTop: 3 }}>
-            <span style={{ fontFamily: SF, fontSize: 9, fontWeight: 700, letterSpacing: '0.5px', color: C.mutedAlt, background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '2px 5px' }}>
+            <span style={{ fontFamily: SF, fontSize: 10, fontWeight: 700, letterSpacing: '0.5px', color: C.mutedAlt, background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '2px 5px' }}>
               {badge}
             </span>
           </div>
@@ -387,7 +387,7 @@ function PlayerStatsView({ slips, members, players, sport, rosterPlayers, fixtur
       <div style={{ padding: '32px 24px', textAlign: 'center' }}>
         <div style={{ fontFamily: SF, fontSize: 28, marginBottom: 8 }}>📊</div>
         <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white, marginBottom: 4 }}>No player props yet</div>
-        <div style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>Player tracking shows here when squad submits prop bets.</div>
+        <div style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt }}>Player tracking shows here when squad submits prop bets.</div>
       </div>
     )
   }
@@ -434,7 +434,7 @@ function PlayerStatsView({ slips, members, players, sport, rosterPlayers, fixtur
               <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
                 {Array.from(membersSeen.values()).map(m => (
                   <div key={m.id} title={m.name} style={{ width: 24, height: 24, borderRadius: '50%', background: memberColor(m.id), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 11, color: '#000' }}>{m.name.charAt(0).toUpperCase()}</span>
+                    <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: '#000' }}>{m.name.charAt(0).toUpperCase()}</span>
                   </div>
                 ))}
               </div>
@@ -453,7 +453,7 @@ function PlayerStatsView({ slips, members, players, sport, rosterPlayers, fixtur
                     return (
                       <div key={key} style={{ flex: 1, background: bg, border: `1px solid ${highlight === 'hit' ? C.lime : highlight === 'miss' ? C.red : C.borderAccent}`, borderRadius: 4, padding: '5px 8px', textAlign: 'center', transition: 'background 0.3s ease' }}>
                         <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: valColor }}>{val ?? 0}</div>
-                        <div style={{ fontFamily: SF, fontSize: 9, letterSpacing: '0.5px', color: textColor, textTransform: 'uppercase', marginTop: 1 }}>{label}</div>
+                        <div style={{ fontFamily: SF, fontSize: 10, letterSpacing: '0.5px', color: textColor, textTransform: 'uppercase', marginTop: 1 }}>{label}</div>
                       </div>
                     )
                   })}
@@ -463,7 +463,7 @@ function PlayerStatsView({ slips, members, players, sport, rosterPlayers, fixtur
                   {STAT_COLS.map(({ label }) => (
                     <div key={label} style={{ flex: 1, background: 'transparent', border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '5px 8px', textAlign: 'center' }}>
                       <div style={{ height: 14, background: C.borderAccent, borderRadius: 2, marginBottom: 3, animation: 'pulse 1.5s ease-in-out infinite' }} />
-                      <div style={{ fontFamily: SF, fontSize: 9, letterSpacing: '0.5px', color: C.mutedAlt, textTransform: 'uppercase' }}>{label}</div>
+                      <div style={{ fontFamily: SF, fontSize: 10, letterSpacing: '0.5px', color: C.mutedAlt, textTransform: 'uppercase' }}>{label}</div>
                     </div>
                   ))}
                 </div>
@@ -760,12 +760,12 @@ export default function RoomHome({
                 <div style={{ marginTop: 8 }}>
                   <span style={{ display: 'block', fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.mutedAlt, letterSpacing: '0.7px', textTransform: 'uppercase', marginBottom: 5 }}>Room pot</span>
                   <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 40, lineHeight: 0.9, color: C.lime, letterSpacing: '-1.6px', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden' }}>
-                    ${Math.floor(pot.total)}<span style={{ fontSize: 22, letterSpacing: '-0.8px' }}>.{(pot.total % 1).toFixed(2).slice(2)}</span>
+                    ${Math.floor(pot.total)}<span style={{ fontSize: 24, letterSpacing: '-0.8px' }}>.{(pot.total % 1).toFixed(2).slice(2)}</span>
                   </span>
                 </div>
                 <div style={{ borderTop: `1px solid ${C.border}`, paddingTop: 10 }}>
                   <span style={{ display: 'block', fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.mutedAlt, letterSpacing: '0.7px', textTransform: 'uppercase', marginBottom: 3 }}>Your investment</span>
-                  <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 17, color: C.white, fontVariantNumeric: 'tabular-nums' }}>{myInvestmentLabel}</span>
+                  <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white, fontVariantNumeric: 'tabular-nums' }}>{myInvestmentLabel}</span>
                 </div>
               </div>
 
@@ -858,7 +858,7 @@ export default function RoomHome({
                   <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white }}>
                     All games final · ready to settle
                   </span>
-                  <span style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt, display: 'block', marginTop: 2 }}>
+                  <span style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt, display: 'block', marginTop: 2 }}>
                     Close the session to reveal the payouts.
                   </span>
                 </div>
@@ -880,8 +880,8 @@ export default function RoomHome({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {predictorLadder.map(({ entry, pnl, settled }, i) => (
                     <div key={entry.slip.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 11, color: C.muted, width: 14 }}>{i + 1}</span>
-                      <span style={{ fontFamily: SF, fontWeight: entry.isMe ? 700 : 500, fontSize: 13, color: entry.isMe ? C.lime : C.text, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.muted, width: 14 }}>{i + 1}</span>
+                      <span style={{ fontFamily: SF, fontWeight: entry.isMe ? 700 : 500, fontSize: 14, color: entry.isMe ? C.lime : C.text, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {entry.member.name}
                       </span>
                       <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: settled ? ((pnl ?? 0) >= 0 ? C.lime : C.red) : C.mutedAlt }}>
@@ -898,7 +898,7 @@ export default function RoomHome({
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, textAlign: 'center', padding: '48px 24px' }}>
                 <div style={{ fontFamily: SF, fontSize: 32 }}>👀</div>
                 <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 16, color: C.white }}>You&apos;re watching empty-handed</div>
-                <div style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>Add your slip — or predict for free to see what you&apos;d have won.</div>
+                <div style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt }}>Add your slip — or predict for free to see what you&apos;d have won.</div>
                 <button type="button" onClick={onPredict}
                   style={{ marginTop: 8, background: 'transparent', border: 'none', padding: '4px 6px', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.4px', color: C.lime, borderBottom: `1.5px dashed ${C.borderAccent}` }}>
                   Predict free →
@@ -912,7 +912,7 @@ export default function RoomHome({
 
             {feed.length > 0 && hasMySlip && !hasMyPrediction && (
               <button type="button" onClick={onPredict}
-                style={{ width: '100%', background: 'transparent', border: `1.5px dashed ${C.borderAccent}`, borderRadius: 4, padding: '14px 16px', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 13, color: C.lime, letterSpacing: '0.4px', marginTop: 8 }}>
+                style={{ width: '100%', background: 'transparent', border: `1.5px dashed ${C.borderAccent}`, borderRadius: 4, padding: '14px 16px', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 14, color: C.lime, letterSpacing: '0.4px', marginTop: 8 }}>
                 + Add a free prediction
               </button>
             )}
@@ -999,7 +999,7 @@ export default function RoomHome({
                   background: statsView === v ? C.lime : 'transparent',
                   border: `1px solid ${statsView === v ? C.lime : C.border}`,
                   borderRadius: 4, cursor: 'pointer',
-                  fontFamily: SF, fontWeight: 700, fontSize: 11,
+                  fontFamily: SF, fontWeight: 700, fontSize: 12,
                   letterSpacing: '0.8px',
                   color: statsView === v ? C.limeDark : C.mutedAlt,
                   textTransform: 'uppercase',
@@ -1069,13 +1069,13 @@ export default function RoomHome({
                   const statusColor = leg.status === 'hit' ? C.lime : leg.status === 'miss' ? C.red : C.mutedAlt
                   return (
                     <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: i < mySlipEntry.slip.legs.length - 1 ? `1px solid ${C.border}` : 'none' }}>
-                      <span style={{ fontFamily: SF, fontSize: 13, color: C.text }}>{leg.text}</span>
+                      <span style={{ fontFamily: SF, fontSize: 14, color: C.text }}>{leg.text}</span>
                       <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, letterSpacing: '0.96px', color: statusColor }}>{statusLabel}</span>
                     </div>
                   )
                 })}
               </div>
-              <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 13, color: C.lime, marginTop: 12 }}>
+              <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: C.lime, marginTop: 12 }}>
                 {formatMult(mySlipEntry.mult)} · ${mySlipEntry.slip.wager.toFixed(2)} → +${(mySlipEntry.slip.wager * mySlipEntry.mult).toFixed(2)} if hits
               </div>
             </div>
@@ -1095,7 +1095,7 @@ export default function RoomHome({
             {isHost && leaderboard.length > 0 && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 4, borderTop: `1px solid ${C.border}`, marginTop: 4 }}>
                 {livePending && (
-                  <span style={{ fontFamily: SF, fontSize: 13, color: C.warning, lineHeight: 1.5 }}>
+                  <span style={{ fontFamily: SF, fontSize: 14, color: C.warning, lineHeight: 1.5 }}>
                     {slips.filter(s => calcStatus(s.legs) === 'active').length} {slips.filter(s => calcStatus(s.legs) === 'active').length === 1 ? 'parlay is' : 'parlays are'} still live — settling now locks them as-is.
                   </span>
                 )}

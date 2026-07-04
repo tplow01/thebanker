@@ -62,7 +62,7 @@ export default function ReactionToast({ reactorName, emoji, onTap, onDismiss }: 
         <div
           style={{
             fontFamily: SF,
-            fontSize: 11,
+            fontSize: 12,
             color: C.mutedAlt,
             whiteSpace: 'nowrap',
             overflow: 'hidden',

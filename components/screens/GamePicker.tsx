@@ -301,7 +301,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                   background: C.lime,
                   color: C.limeDark,
                   borderRadius: 999,
-                  fontSize: 9,
+                  fontSize: 10,
                   fontWeight: 700,
                   padding: '1px 5px',
                   lineHeight: 1.4,
@@ -326,7 +326,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
           <div style={{ textAlign: 'center', padding: '48px 24px' }}>
             <div style={{ fontFamily: SF, fontSize: 32, marginBottom: 8 }}>📡</div>
             <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 16, color: C.white, marginBottom: 4 }}>Couldn&apos;t load games</div>
-            <div style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt, marginBottom: 16 }}>Check your connection and try again.</div>
+            <div style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt, marginBottom: 16 }}>Check your connection and try again.</div>
             <button
               onClick={loadGames}
               style={{ background: C.lime, border: 'none', borderRadius: 4, cursor: 'pointer', padding: '12px 24px', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.96px', color: C.limeDark, textTransform: 'uppercase', transition: `background 150ms ${E.pop}` }}
@@ -341,7 +341,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
             <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 16, color: C.white }}>
               {filterCount > 0 ? 'Nothing matches those filters' : 'No games on right now'}
             </div>
-            <div style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt, marginTop: 4 }}>
+            <div style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt, marginTop: 4 }}>
               {filterCount > 0 ? 'Try widening your search.' : 'Check back closer to kickoff.'}
             </div>
             {filterCount > 0 && (
@@ -383,10 +383,10 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                     {game.live ? (
                       <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                         <div style={{ width: 5, height: 5, borderRadius: '50%', background: C.red }} />
-                        <span style={{ fontFamily: SF, fontSize: 11, fontWeight: 700, color: C.lime }}>{game.time}</span>
+                        <span style={{ fontFamily: SF, fontSize: 12, fontWeight: 700, color: C.lime }}>{game.time}</span>
                       </div>
                     ) : (
-                      <span style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt }}>{formatLocalTime(game)}</span>
+                      <span style={{ fontFamily: SF, fontSize: 12, color: C.mutedAlt }}>{formatLocalTime(game)}</span>
                     )}
                   </div>
                 </div>
@@ -395,17 +395,17 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                 <div style={{ display: 'flex', alignItems: 'center', marginBottom: hasOdds ? 10 : 0 }}>
                   <div style={{ flex: 1 }}>
                     <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.white, lineHeight: 1.1 }}>{game.homeCode}</div>
-                    <div style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, marginTop: 3 }}>{game.homeName}</div>
+                    <div style={{ fontFamily: SF, fontSize: 12, color: C.mutedAlt, marginTop: 3 }}>{game.homeName}</div>
                   </div>
                   <div style={{ flexShrink: 0, background: C.card, border: `1px solid ${sel ? C.limeDark : C.borderAccent}`, borderRadius: 4, padding: game.live ? '5px 12px' : '4px 11px', minWidth: 40, textAlign: 'center' }}>
                     {game.live
-                      ? <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 17, color: C.white }}>{game.homeScore} – {game.awayScore}</span>
-                      : <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 11, color: C.mutedAlt, letterSpacing: '0.5px' }}>VS</span>
+                      ? <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white }}>{game.homeScore} – {game.awayScore}</span>
+                      : <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.mutedAlt, letterSpacing: '0.5px' }}>VS</span>
                     }
                   </div>
                   <div style={{ flex: 1, textAlign: 'right' }}>
                     <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.white, lineHeight: 1.1 }}>{game.awayCode}</div>
-                    <div style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, marginTop: 3 }}>{game.awayName}</div>
+                    <div style={{ fontFamily: SF, fontSize: 12, color: C.mutedAlt, marginTop: 3 }}>{game.awayName}</div>
                   </div>
                 </div>
 
@@ -438,8 +438,8 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                           textAlign: 'center',
                         }}
                       >
-                        <div style={{ fontFamily: SF, fontSize: 9, color: C.mutedAlt, letterSpacing: '0.4px', marginBottom: 2 }}>{label}</div>
-                        <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 13, color: val === '—' ? C.mutedAlt : C.text }}>{val}</div>
+                        <div style={{ fontFamily: SF, fontSize: 10, color: C.mutedAlt, letterSpacing: '0.4px', marginBottom: 2 }}>{label}</div>
+                        <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: val === '—' ? C.mutedAlt : C.text }}>{val}</div>
                       </div>
                     ))}
                   </div>
@@ -463,7 +463,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
         }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontFamily: SF, fontSize: 10, color: C.mutedAlt, letterSpacing: '0.5px', marginBottom: 3 }}>SELECTED</div>
-            <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 13, color: C.white, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: C.white, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {selectedGame.homeName} vs {selectedGame.awayName}
             </div>
           </div>
@@ -577,7 +577,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                         cursor: 'pointer',
                         fontFamily: SF,
                         fontWeight: 700,
-                        fontSize: 11,
+                        fontSize: 12,
                         letterSpacing: '0.5px',
                         color: active ? C.lime : C.mutedAlt,
                       }}
@@ -612,7 +612,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                         textAlign: 'left',
                       }}
                     >
-                      <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 13, color: active ? C.lime : C.white }}>
+                      <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: active ? C.lime : C.white }}>
                         {comp}
                       </span>
                       <span style={{
@@ -645,7 +645,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                   cursor: 'pointer',
                   fontFamily: SF,
                   fontWeight: 700,
-                  fontSize: 13,
+                  fontSize: 14,
                   letterSpacing: '0.8px',
                   color: C.limeDark,
                 }}

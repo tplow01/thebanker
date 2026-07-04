@@ -51,8 +51,8 @@ export default function DMInbox({ members, myMemberId, messages, lastReadAt, onO
               {member.name[0].toUpperCase()}
             </div>
             <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
-              <div style={{ fontFamily: SF, fontSize: 13, fontWeight: 700, color: C.text }}>{member.name}</div>
-              <div style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 2, opacity: last ? 1 : 0.5 }}>
+              <div style={{ fontFamily: SF, fontSize: 14, fontWeight: 700, color: C.text }}>{member.name}</div>
+              <div style={{ fontFamily: SF, fontSize: 12, color: C.mutedAlt, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 2, opacity: last ? 1 : 0.5 }}>
                 {last ? last.content : 'No messages yet'}
               </div>
             </div>
