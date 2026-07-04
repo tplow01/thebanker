@@ -271,7 +271,7 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
                 <div style={{
                   background: m.is_host ? C.lime : C.surface2,
                   border: m.is_host ? 'none' : `1px solid ${C.borderAccent}`,
-                  borderRadius: 3,
+                  borderRadius: 4,
                   padding: '4px 8px',
                 }}>
                   <span style={{

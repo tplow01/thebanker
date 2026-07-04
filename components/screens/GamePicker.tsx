@@ -45,7 +45,7 @@ function formatLocalTime(game: Game): string {
 /** Shimmer placeholder matching the real game-card shape. */
 function GameCardSkeleton() {
   const bar = (w: string | number, h: number, extra?: CSSProperties): CSSProperties => ({
-    width: w, height: h, borderRadius: 3, background: C.surface, ...extra,
+    width: w, height: h, borderRadius: 4, background: C.surface, ...extra,
   })
   return (
     <div className="gp-skeleton" style={{ width: '100%', background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '12px 14px' }}>
@@ -433,7 +433,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                         style={{
                           flex: 1,
                           background: C.card,
-                          borderRadius: 3,
+                          borderRadius: 4,
                           padding: '5px 0',
                           textAlign: 'center',
                         }}
@@ -524,7 +524,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
           >
             {/* Handle */}
             <div style={{ padding: '12px 0 0', display: 'flex', justifyContent: 'center' }}>
-              <div style={{ width: 42, height: 4, borderRadius: 8, background: C.borderAccent }} />
+              <div style={{ width: 42, height: 4, borderRadius: 4, background: C.borderAccent }} />
             </div>
 
             {/* Header */}

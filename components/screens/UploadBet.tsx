@@ -1245,7 +1245,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
             margin: '0 24px 8px',
             background: C.surface,
             border: `1px solid ${C.borderAccent}`,
-            borderRadius: 8,
+            borderRadius: 4,
             padding: 16,
             display: 'flex',
             flexDirection: 'column',

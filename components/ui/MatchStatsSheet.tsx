@@ -164,7 +164,7 @@ function StatsBody({ match, statRows, hideScoreHeader, customize }: StatsBodyPro
           )}
         </div>
         {customize && customize.editing && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12, padding: 12, background: C.card, border: `1px solid ${C.border}`, borderRadius: 6 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12, padding: 12, background: C.card, border: `1px solid ${C.border}`, borderRadius: 4 }}>
             {customize.catalog.map(stat => {
               const on = customize.activeIds.includes(stat.id)
               return (
