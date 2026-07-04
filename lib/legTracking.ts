@@ -7,7 +7,8 @@ function legsEqual(a: Leg[], b: Leg[]): boolean {
     const other = b[i]
     return (
       leg.status === other.status &&
-      leg.tracking?.current === other.tracking?.current
+      leg.tracking?.current === other.tracking?.current &&
+      leg.liveCurrent === other.liveCurrent
     )
   })
 }
@@ -244,7 +245,7 @@ function buildGameResolver(game: GameLive): (leg: Leg) => Leg {
           if (totalPoints >= leg.target) status = 'hit'
           else if (isFinal) status = 'miss'
         }
-        return status === leg.status ? leg : { ...leg, status }
+        return { ...leg, status, liveCurrent: totalPoints }
       }
       if (leg.action === 'team_total_points') {
         const current = leg.teamSide === 'home' ? (match?.homeScore ?? 0) : (match?.awayScore ?? 0)
@@ -256,7 +257,7 @@ function buildGameResolver(game: GameLive): (leg: Leg) => Leg {
           if (current >= leg.target) status = 'hit'
           else if (isFinal) status = 'miss'
         }
-        return status === leg.status ? leg : { ...leg, status }
+        return { ...leg, status, liveCurrent: current }
       }
     }
 
@@ -287,7 +288,7 @@ function buildGameResolver(game: GameLive): (leg: Leg) => Leg {
           if (current >= leg.target) status = 'hit'
           else if (isFinal) status = 'miss'
         }
-        return status === leg.status ? leg : { ...leg, status }
+        return { ...leg, status, liveCurrent: current }
       }
     }
 

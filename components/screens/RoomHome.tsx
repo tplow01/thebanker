@@ -51,13 +51,20 @@ interface RoomHomeProps {
 }
 
 function TrackingProgress({ leg }: { leg: Leg }) {
+  // A leg shows the 0→target bar from one of two sources: a player prop
+  // (leg.tracking) or a match-level over/under (leg.overUnder + liveCurrent).
   const t = leg.tracking
-  if (!t) return null
-  const current = t.current ?? 0
-  const { target, overUnder, market } = t
+  let target: number, overUnder: string | undefined, current: number, market: string
+  if (t) {
+    target = t.target; overUnder = t.overUnder; current = t.current ?? 0; market = t.market
+  } else if (leg.overUnder && typeof leg.target === 'number' && leg.liveCurrent != null) {
+    target = leg.target; overUnder = leg.overUnder; current = leg.liveCurrent; market = leg.action ?? ''
+  } else {
+    return null
+  }
   const label = overUnder === 'under' ? 'Under' : 'Over'
   const marketLabel = market.replace(/_/g, ' ')
-  const fraction = Math.min(current / target, 1)
+  const fraction = target > 0 ? Math.min(current / target, 1) : 0
   const isHit = leg.status === 'hit'
   const isMiss = leg.status === 'miss'
   const barColor = isHit ? C.lime : isMiss ? C.red : C.mutedAlt
@@ -115,7 +122,7 @@ function LegRow({ leg, showGameBadge }: { leg: Leg; showGameBadge?: boolean }) {
             </span>
           </div>
         )}
-        {leg.tracking && <TrackingProgress leg={leg} />}
+        <TrackingProgress leg={leg} />
       </div>
       <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: leg.status === 'miss' ? C.mutedAlt : C.text, flexShrink: 0, paddingTop: 1, letterSpacing: '-0.2px' }}>{multLabel}</span>
     </div>

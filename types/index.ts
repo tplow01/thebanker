@@ -109,6 +109,9 @@ export interface Leg {
   customMarket?: string
   parseConfidence?: ParseConfidence
   tracking?: LegTracking | null
+  /** Live running total for a match-level over/under leg (goals, corners, cards…),
+   *  so every numeric leg can show the same 0→target progress bar as player props. */
+  liveCurrent?: number | null
 }
 
 export interface ParseLegDiagnostic {
