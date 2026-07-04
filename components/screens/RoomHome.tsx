@@ -252,36 +252,32 @@ function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onTogg
         </div>
       )}
 
-      {/* Reaction area */}
-      <div style={{ marginTop: 10 }}>
-        {/* Count chips — read-only for both isMe and !isMe */}
-        {Object.keys(groups).length > 0 && (
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: entry.isMe ? 0 : 8 }}>
-            {Object.entries(groups).map(([emoji, memberIds]) => {
-              const mine = memberIds.includes(myMemberId)
-              return (
-                <span key={emoji} style={{ background: mine ? C.limeDarker : C.surface2, border: `1px solid ${mine ? C.lime : C.border}`, borderRadius: 999, padding: '3px 8px', fontFamily: SF, fontSize: 12, color: C.text, display: 'inline-flex', alignItems: 'center', gap: 4, lineHeight: 1 }}>
-                  {emoji} <span style={{ color: mine ? C.lime : C.muted, fontWeight: 700 }}>{memberIds.length}</span>
-                </span>
-              )
-            })}
-          </div>
-        )}
-        {/* Inline quick-react strip — opponent cards only */}
-        {!entry.isMe && (
-          <div style={{ display: 'flex', gap: 6 }}>
-            {CHAT_EMOJIS.map(emoji => {
-              const mine = (groups[emoji] ?? []).includes(myMemberId)
-              return (
-                <button key={emoji} type="button" onClick={() => onToggleSlipReaction(entry.slip.id, emoji)}
-                  style={{ width: 32, height: 32, borderRadius: 8, fontSize: 16, background: mine ? C.limeDarker : 'transparent', border: `1px solid ${mine ? C.lime : C.border}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background 100ms, border-color 100ms', animation: animatingEmojis.has(emoji) ? 'reactionPop 0.4s ease-out' : 'none' }}>
-                  {emoji}
-                </button>
-              )
-            })}
-          </div>
-        )}
-      </div>
+      {/* Reaction area — strip shows count inline, no separate chips */}
+      {!entry.isMe && (
+        <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
+          {CHAT_EMOJIS.map(emoji => {
+            const mine = (groups[emoji] ?? []).includes(myMemberId)
+            const count = (groups[emoji] ?? []).length
+            return (
+              <button key={emoji} type="button" onClick={() => onToggleSlipReaction(entry.slip.id, emoji)}
+                style={{ minWidth: 32, height: 32, borderRadius: 8, fontSize: 15, background: mine ? C.limeDarker : 'transparent', border: `1px solid ${mine ? C.lime : C.border}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3, padding: count > 0 ? '0 8px' : '0', transition: 'background 100ms, border-color 100ms', animation: animatingEmojis.has(emoji) ? 'reactionPop 0.4s ease-out' : 'none' }}>
+                {emoji}
+                {count > 0 && <span style={{ fontFamily: SF, fontSize: 11, fontWeight: 700, color: mine ? C.lime : C.mutedAlt, lineHeight: 1 }}>{count}</span>}
+              </button>
+            )
+          })}
+        </div>
+      )}
+      {/* Own slip — others' reactions shown as read-only chips */}
+      {entry.isMe && Object.keys(groups).length > 0 && (
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
+          {Object.entries(groups).map(([emoji, memberIds]) => (
+            <span key={emoji} style={{ background: C.surface2, border: `1px solid ${C.border}`, borderRadius: 999, padding: '3px 8px', fontFamily: SF, fontSize: 12, color: C.text, display: 'inline-flex', alignItems: 'center', gap: 4, lineHeight: 1 }}>
+              {emoji} <span style={{ color: C.muted, fontWeight: 700 }}>{memberIds.length}</span>
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

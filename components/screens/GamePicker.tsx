@@ -388,7 +388,6 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                     ) : (
                       <span style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt }}>{formatLocalTime(game)}</span>
                     )}
-                    {sel && <span style={{ color: C.lime, fontSize: 13, lineHeight: 1 }}>✓</span>}
                   </div>
                 </div>
 
