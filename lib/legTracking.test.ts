@@ -116,6 +116,63 @@ test('a not-yet-final game leaves an unresolved leg pending (no premature bust)'
   assert.equal(resolved[0].status, 'pending', 'live game must not bust an unresolved leg')
 })
 
+// ── Match-market resolvers ────────────────────────────────────────────────
+function finalGame(homeScore: number, awayScore: number, htHome?: number, htAway?: number): GameLive {
+  return {
+    isFinal: true,
+    match: { homeScore, awayScore, halfTimeHomeScore: htHome, halfTimeAwayScore: htAway, stats: [] },
+    players: [],
+  }
+}
+function matchLeg(fixture: string, action: string, extra: Partial<Leg> = {}): Leg {
+  return { text: action, odds: '+100', status: 'pending', fixtureId: fixture, action, ...extra }
+}
+
+test('double chance (home or draw) hits on a draw and misses when away wins', () => {
+  const draw = resolveTrackedLegs(
+    [matchLeg('dc', 'double_chance', { teamSide: 'home', text: 'Morocco or Draw' })],
+    new Map([['dc', finalGame(1, 1)]]), 'dc').legs
+  assert.equal(draw[0].status, 'hit', 'home-or-draw covers a draw')
+
+  const awayWin = resolveTrackedLegs(
+    [matchLeg('dc', 'double_chance', { teamSide: 'home', text: 'Morocco or Draw' })],
+    new Map([['dc', finalGame(0, 2)]]), 'dc').legs
+  assert.equal(awayWin[0].status, 'miss', 'home-or-draw loses when away wins')
+})
+
+test('double chance "12" (home or away) misses on a draw', () => {
+  const legs = resolveTrackedLegs(
+    [matchLeg('dc', 'double_chance', { text: 'Double Chance 12' })],
+    new Map([['dc', finalGame(1, 1)]]), 'dc').legs
+  assert.equal(legs[0].status, 'miss')
+})
+
+test('half-time result resolves from HT scores before full-time', () => {
+  const liveWithHT: GameLive = {
+    isFinal: false,
+    match: { homeScore: 1, awayScore: 1, halfTimeHomeScore: 1, halfTimeAwayScore: 0, stats: [] },
+    players: [],
+  }
+  const legs = resolveTrackedLegs(
+    [matchLeg('ht', 'half_time_result', { teamSide: 'home', text: 'HT Home' })],
+    new Map([['ht', liveWithHT]]), 'ht').legs
+  assert.equal(legs[0].status, 'hit', 'home led at half-time')
+})
+
+test('european handicap -1 hits when the team wins by two', () => {
+  const legs = resolveTrackedLegs(
+    [matchLeg('eh', 'european_handicap', { teamSide: 'home', target: -1 })],
+    new Map([['eh', finalGame(2, 0)]]), 'eh').legs
+  assert.equal(legs[0].status, 'hit')
+})
+
+test('team goals odd/even resolves on the team score parity', () => {
+  const odd = resolveTrackedLegs(
+    [matchLeg('oe', 'team_goals_odd_even', { teamSide: 'home', outcome: 'odd' })],
+    new Map([['oe', finalGame(3, 0)]]), 'oe').legs
+  assert.equal(odd[0].status, 'hit', '3 goals is odd')
+})
+
 test('a stamped leg whose game is absent is left untouched even with one game live', () => {
   // Regression: previously the lone live game would resolve EVERY leg via the
   // single-game fallback, ticking off legs that belong to an un-started game.

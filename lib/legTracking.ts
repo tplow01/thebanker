@@ -75,6 +75,76 @@ function buildGameResolver(game: GameLive): (leg: Leg) => Leg {
       return status === leg.status ? leg : { ...leg, status }
     }
 
+    if (leg.action === 'double_chance') {
+      if (!isFinal) return leg
+      const home = match?.homeScore ?? 0
+      const away = match?.awayScore ?? 0
+      const result: 'home' | 'away' | 'draw' = home > away ? 'home' : away > home ? 'away' : 'draw'
+      const hay = `${leg.outcome ?? ''} ${leg.text ?? ''}`.toLowerCase()
+      // Two of the three outcomes are covered. Order matters: match the no-draw
+      // "12" first, then away-or-draw, then home-or-draw (the manual default).
+      let covered: Set<'home' | 'away' | 'draw'> | null = null
+      if (/\b12\b|home or away|home\/away/.test(hay)) covered = new Set(['home', 'away'])
+      else if (/\bx2\b|away or draw|draw or away/.test(hay) || leg.teamSide === 'away') covered = new Set(['away', 'draw'])
+      else if (/\b1x\b|home or draw|draw or home/.test(hay) || leg.teamSide === 'home') covered = new Set(['home', 'draw'])
+      if (!covered) return leg
+      const status = covered.has(result) ? 'hit' : 'miss'
+      return status === leg.status ? leg : { ...leg, status }
+    }
+
+    if (leg.action === 'half_time_result') {
+      const htHome = match?.halfTimeHomeScore
+      const htAway = match?.halfTimeAwayScore
+      if (htHome == null || htAway == null) return leg
+      const outcome = (leg.outcome ?? '').toLowerCase()
+      const pick = outcome.includes('draw')
+        ? 'draw'
+        : outcome.includes('home') || leg.teamSide === 'home'
+          ? 'home'
+          : outcome.includes('away') || leg.teamSide === 'away'
+            ? 'away'
+            : null
+      if (!pick) return leg
+      const htResult = htHome === htAway ? 'draw' : htHome > htAway ? 'home' : 'away'
+      // HT result is known once we have HT scores — resolve immediately.
+      const status = htResult === pick ? 'hit' : 'miss'
+      return status === leg.status ? leg : { ...leg, status }
+    }
+
+    if (leg.action === 'european_handicap' && typeof leg.target === 'number') {
+      if (!isFinal) return leg
+      const home = match?.homeScore ?? 0
+      const away = match?.awayScore ?? 0
+      const pick = leg.teamSide === 'home' ? 'home' : leg.teamSide === 'away' ? 'away' : null
+      if (!pick) return leg
+      // Whole-number handicap: apply to the picked side, then compare. Equal is a
+      // push — treated as non-losing (hit), matching the asian_handicap model.
+      const adjusted = pick === 'home' ? home + leg.target : away + leg.target
+      const opponent = pick === 'home' ? away : home
+      const status = adjusted >= opponent ? 'hit' : 'miss'
+      return status === leg.status ? leg : { ...leg, status }
+    }
+
+    if (leg.action === 'team_goals_odd_even') {
+      if (!isFinal) return leg
+      const goals = leg.teamSide === 'home' ? (match?.homeScore ?? 0) : leg.teamSide === 'away' ? (match?.awayScore ?? 0) : null
+      if (goals == null) return leg
+      // Prefer the explicit outcome; only trust the free text if it says exactly
+      // one of odd/even (the market name "odd_even" contains "even", so a naive
+      // text scan mis-reads).
+      const oc = (leg.outcome ?? '').toLowerCase()
+      let wantEven: boolean | null = /even/.test(oc) ? true : /odd/.test(oc) ? false : null
+      if (wantEven == null) {
+        const txt = (leg.text ?? '').toLowerCase()
+        const hasEven = /even/.test(txt), hasOdd = /odd/.test(txt)
+        if (hasEven !== hasOdd) wantEven = hasEven
+      }
+      if (wantEven == null) return leg
+      const isEven = goals % 2 === 0
+      const status = isEven === wantEven ? 'hit' : 'miss'
+      return status === leg.status ? leg : { ...leg, status }
+    }
+
     if (leg.action === 'draw_no_bet') {
       if (!isFinal) return leg
       const home = match?.homeScore ?? 0
