@@ -11,6 +11,7 @@ import AddSlipShell from '@/components/screens/AddSlipShell'
 import { C, SF } from '@/lib/tokens'
 import ChatToast from '@/components/chat/ChatToast'
 import ReactionToast from '@/components/chat/ReactionToast'
+import LegResolvedPrompt from '@/components/ui/LegResolvedPrompt'
 import type { Room, Member, Slip, Leg, Match, Message, MessageReaction, SlipReaction } from '@/types'
 import type { PlayerMatchStats } from '@/lib/sportmonks'
 import { resolveTrackedLegs, type GameLive } from '@/lib/legTracking'
@@ -105,6 +106,13 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
   const [lastReadAt, setLastReadAt] = useState<Date>(new Date(0))
   const [toastMessage, setToastMessage] = useState<{ id: string; senderName: string; content: string } | null>(null)
   const [reactionToast, setReactionToast] = useState<{ reactorName: string; emoji: string } | null>(null)
+  const [legPrompt, setLegPrompt] = useState<{
+    slipId: string
+    legText: string
+    status: 'hit' | 'miss'
+    ownerName: string
+    isMe: boolean
+  } | null>(null)
   const chatOpenRef = useRef(chatOpen)
   useEffect(() => { chatOpenRef.current = chatOpen }, [chatOpen])
 
@@ -115,6 +123,37 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
   useEffect(() => { membersRef.current = members }, [members])
   const myUserIdRef = useRef(myUserId)
   useEffect(() => { myUserIdRef.current = myUserId }, [myUserId])
+
+  const prevSlipsForPromptRef = useRef<Slip[]>([])
+
+  useEffect(() => {
+    const prev = prevSlipsForPromptRef.current
+    prevSlipsForPromptRef.current = slips
+    if (!prev.length) return // skip initial load
+
+    for (const slip of slips) {
+      if (slip.is_prediction) continue
+      const prevSlip = prev.find(s => s.id === slip.id)
+      if (!prevSlip) continue
+      for (let i = 0; i < slip.legs.length; i++) {
+        const prevLeg = prevSlip.legs[i]
+        const curLeg = slip.legs[i]
+        if (!prevLeg || prevLeg.status === curLeg.status) continue
+        if (curLeg.status === 'pending') continue
+        // Leg just transitioned to hit or miss
+        const myMember = membersRef.current.find(m => m.user_id === myUserIdRef.current)
+        const owner = membersRef.current.find(m => m.id === slip.member_id)
+        setLegPrompt({
+          slipId: slip.id,
+          legText: curLeg.text ?? '',
+          status: curLeg.status as 'hit' | 'miss',
+          ownerName: owner?.name ?? '',
+          isMe: slip.member_id === myMember?.id,
+        })
+        return // one prompt at a time
+      }
+    }
+  }, [slips])
 
   useEffect(() => {
     const supabase = createClient()
@@ -858,6 +897,19 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
             emoji={reactionToast.emoji}
             onTap={() => {/* no navigation needed — they're already on slips view */}}
             onDismiss={() => setReactionToast(null)}
+          />
+        )}
+        {legPrompt && (
+          <LegResolvedPrompt
+            legText={legPrompt.legText}
+            status={legPrompt.status}
+            ownerName={legPrompt.ownerName}
+            isMe={legPrompt.isMe}
+            onReact={(emoji) => {
+              void handleToggleSlipReaction(legPrompt.slipId, emoji)
+              setLegPrompt(null)
+            }}
+            onDismiss={() => setLegPrompt(null)}
           />
         )}
       </>
