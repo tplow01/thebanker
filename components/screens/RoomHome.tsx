@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useRef, useCallback, useEffect } from 'react'
-import { C, SF, E } from '@/lib/tokens'
+import { C, SF, E, CHAT_EMOJIS } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
 import LiveGameCard, { SCORE_CARD_MIN_H } from '@/components/ui/LiveGameCard'
 import MatchStatsSheet from '@/components/ui/MatchStatsSheet'
@@ -13,7 +13,6 @@ import { findPlayerMatchStats } from '@/lib/thestatsapi'
 import type { PlayerMatchStats } from '@/lib/thestatsapi'
 import type { Room, Member, Slip, Leg, SlipReaction, MatchPlayer, Match } from '@/types'
 import type { ChatDrawerProps } from '@/components/chat/ChatDrawer'
-import ReactionPicker from '@/components/chat/ReactionPicker'
 
 type ActiveTab = 'slips' | 'stats' | 'chat'
 type StatsView = 'game' | 'player'
@@ -134,7 +133,6 @@ interface LeaderboardCardProps {
 
 function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onToggleSlipReaction, showGameBadge }: LeaderboardCardProps) {
   const isBusted = entry.status === 'busted'
-  const [pickerOpen, setPickerOpen] = useState(false)
   const groups: Record<string, string[]> = {}
   for (const r of slipReactions.filter(r => r.slip_id === entry.slip.id)) {
     if (!groups[r.emoji]) groups[r.emoji] = []
@@ -224,33 +222,33 @@ function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onTogg
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10, position: 'relative', alignItems: 'center' }}>
-        {Object.entries(groups).map(([emoji, memberIds]) => {
-          const mine = memberIds.includes(myMemberId)
-          const chipStyle = { background: mine ? C.limeDarker : C.surface2, border: `1px solid ${mine ? C.lime : C.border}`, borderRadius: 999, padding: '5px 10px', fontFamily: SF, fontSize: 13, color: C.text, display: 'flex', alignItems: 'center', gap: 5, lineHeight: 1 } as const
-          const count = <span style={{ color: mine ? C.lime : C.muted, fontWeight: 700 }}>{memberIds.length}</span>
-          // On your own slip, chips are read-only — you can't react to yourself.
-          return entry.isMe ? (
-            <div key={emoji} style={chipStyle}>{emoji} {count}</div>
-          ) : (
-            <button key={emoji} type="button" onClick={() => onToggleSlipReaction(entry.slip.id, emoji)}
-              style={{ ...chipStyle, cursor: 'pointer', transition: 'border-color 120ms' }}>
-              {emoji} {count}
-            </button>
-          )
-        })}
+      {/* Reaction area */}
+      <div style={{ marginTop: 10 }}>
+        {/* Count chips — read-only for both isMe and !isMe */}
+        {Object.keys(groups).length > 0 && (
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: entry.isMe ? 0 : 8 }}>
+            {Object.entries(groups).map(([emoji, memberIds]) => {
+              const mine = memberIds.includes(myMemberId)
+              return (
+                <span key={emoji} style={{ background: mine ? C.limeDarker : C.surface2, border: `1px solid ${mine ? C.lime : C.border}`, borderRadius: 999, padding: '3px 8px', fontFamily: SF, fontSize: 12, color: C.text, display: 'inline-flex', alignItems: 'center', gap: 4, lineHeight: 1 }}>
+                  {emoji} <span style={{ color: mine ? C.lime : C.muted, fontWeight: 700 }}>{memberIds.length}</span>
+                </span>
+              )
+            })}
+          </div>
+        )}
+        {/* Inline quick-react strip — opponent cards only */}
         {!entry.isMe && (
-          <div style={{ position: 'relative' }}>
-            <button type="button" onClick={() => setPickerOpen(v => !v)} aria-label="Add reaction"
-              style={{ background: pickerOpen ? C.card : C.surface2, border: `1px solid ${pickerOpen ? C.lime : C.border}`, borderRadius: 999, width: 34, height: 32, cursor: 'pointer', fontFamily: SF, fontSize: 17, color: C.mutedAlt, lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'border-color 120ms, background 120ms' }}>
-              ☺
-            </button>
-            {pickerOpen && (
-              <ReactionPicker
-                onPick={emoji => { onToggleSlipReaction(entry.slip.id, emoji); setPickerOpen(false) }}
-                onDismiss={() => setPickerOpen(false)}
-              />
-            )}
+          <div style={{ display: 'flex', gap: 6 }}>
+            {CHAT_EMOJIS.map(emoji => {
+              const mine = (groups[emoji] ?? []).includes(myMemberId)
+              return (
+                <button key={emoji} type="button" onClick={() => onToggleSlipReaction(entry.slip.id, emoji)}
+                  style={{ width: 32, height: 32, borderRadius: 8, fontSize: 16, background: mine ? C.limeDarker : 'transparent', border: `1px solid ${mine ? C.lime : C.border}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background 100ms, border-color 100ms' }}>
+                  {emoji}
+                </button>
+              )
+            })}
           </div>
         )}
       </div>
