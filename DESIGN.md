@@ -12,14 +12,24 @@ colors:
   lime-dark: "#556d00"
   lime-darker: "#263500"
   lime-outline: "#8e9379"
+  accent2: "#6a9df0"
   white: "#ffffff"
   text: "#e5e2e1"
   muted: "#c8c6c5"
   muted-alt: "#d4c9ac"
+  placeholder: "#656464"
   red: "#ffb4ab"
+  red-border: "#7a2a2a"
   red-dark: "#2a1515"
   warning: "#f4d17a"
+  warning-border: "#8a6b1f"
 typography:
+  display:
+    fontFamily: "Space Grotesk, sans-serif"
+    fontSize: "40px"
+    fontWeight: 700
+    lineHeight: 1
+    letterSpacing: "-1.6px"
   data-hero:
     fontFamily: "Space Grotesk, sans-serif"
     fontSize: "32px"
@@ -38,6 +48,12 @@ typography:
     fontWeight: 700
     lineHeight: 1.2
     letterSpacing: "normal"
+  stat:
+    fontFamily: "Space Grotesk, sans-serif"
+    fontSize: "20px"
+    fontWeight: 700
+    lineHeight: 1.2
+    letterSpacing: "normal"
   body:
     fontFamily: "Space Grotesk, sans-serif"
     fontSize: "16px"
@@ -53,6 +69,12 @@ typography:
   label:
     fontFamily: "Space Grotesk, sans-serif"
     fontSize: "12px"
+    fontWeight: 700
+    lineHeight: 1
+    letterSpacing: "0.8px"
+  micro:
+    fontFamily: "Space Grotesk, sans-serif"
+    fontSize: "10px"
     fontWeight: 700
     lineHeight: 1
     letterSpacing: "0.8px"
@@ -125,7 +147,7 @@ This system explicitly rejects three things, carried verbatim from the product's
 **Key Characteristics:**
 - Dark tonal layering, zero shadows — depth is built from surface steps, not elevation.
 - One accent (lime `#c3f400`), used on ≤10% of any screen. Its rarity is its meaning.
-- One geometric sans, five type roles, snapped to a strict scale.
+- One geometric sans, nine type roles, snapped to the Terminal, Expanded ladder.
 - Tabular, numbers-first density. The data is the hero; the UI is the stage.
 - 4px geometry, 4/8px spacing grid — consistency reads as financial trust.
 
@@ -137,16 +159,21 @@ A near-black tonal ramp carries every surface and every neutral; a single high-v
 - **Signal Lime** (`#c3f400`): The one accent. It marks exactly what matters — a leg that hit, an active/live state, the leader, and the single primary CTA on a screen. Never decorative. Lime on a dark surface uses `lime-dark` (`#556d00`) or `lime-darker` (`#263500`) for text *on* a lime fill, never white.
 - **Lime Outline** (`#8e9379`): Muted lime-gray for the stroke on secondary (outline) buttons — present, on-brand, but clearly subordinate to the solid-lime primary.
 
+### Secondary Accent
+- **Accent 2** (`#6a9df0`): The *one* sanctioned second hue, and only for **dual-series** data where two things must be told apart at a glance — the two team stat bars being the canonical case (home stays lime, opponent is accent2). It is never a second CTA, never decoration, and never competes with lime for "the signal". If a screen isn't distinguishing two co-equal series, accent2 doesn't appear.
+
 ### Neutral
 - **Terminal Black** (`#131313`): The app background — the desk surface.
 - **Surface** (`#1e1e1e`) / **Surface Raised** (`#2a2a2a`): Tonal steps up from the background for cards and raised controls.
 - **Card Inset** (`#0e0e0e`): A step *down* from the background, for wells that hold data inside a card (leg lists, the session code).
 - **Border** (`#2a2a2a`): Structural hairlines and dividers. **Border Accent** (`#444933`): a faintly lime-tinted hairline, used only inside lime-adjacent contexts (data wells, chips).
-- **Text ramp**: `white #ffffff` (primary numbers/headings), `text #e5e2e1` (body), `muted #c8c6c5` and `muted-alt #d4c9ac` (captions, labels). Muted-alt carries a warm tint reserved for tabular stat labels.
+- **Text ramp**: `white #ffffff` (primary numbers/headings), `text #e5e2e1` (body), `muted #c8c6c5` and `muted-alt #d4c9ac` (captions, labels). Muted-alt carries a warm tint reserved for tabular stat labels. **Placeholder** (`#656464`): the one gray for input placeholders and empty-state text — dimmer than muted, never used for real content.
 
 ### Semantic
-- **Miss Red** (`#ffb4ab` on `red-dark #2a1515`): A leg that missed, a busted slip, the destructive action. Always paired with an icon or text — never color alone.
-- **Warning** (`#f4d17a`): "Parlays still live" cautions before an irreversible settle.
+- **Miss Red** (`#ffb4ab` on `red-dark #2a1515`, hairline `red-border #7a2a2a`): A leg that missed, a busted slip, the destructive action, an inline send error. Always paired with an icon or text — never color alone.
+- **Warning** (`#f4d17a` on `warning-dark #2b220e`, hairline `warning-border #8a6b1f`): "Parlays still live" cautions before an irreversible settle, and unresolved-leg flags.
+
+Each semantic color is a three-part set — fill, deep fill, and tinted hairline — so error/warning surfaces never reach for an off-ramp hex.
 
 ### Named Rules
 **The One Signal Rule.** Lime appears on ≤10% of any screen and carries exactly one primary job per view: the single most important action or live state. If a screen has two lime elements competing (e.g. a lime CTA *and* a lime info panel), the less important one drops to outline or neutral. When everything is lime, nothing is. **Sanctioned exception — the Fork screen:** a screen whose entire job is a binary either/or choice (Join *or* Create) may carry two equal lime CTAs separated by an `OR` divider. They are not competing hierarchy; they are one decision with two doors. This exception applies only when the two actions are genuinely co-equal entry points, never to a primary + secondary pair.
@@ -157,21 +184,28 @@ A near-black tonal ramp carries every surface and every neutral; a single high-v
 
 **Display / Body / Label Font:** Space Grotesk (with `sans-serif` fallback). One family throughout.
 
-**Character:** Space Grotesk is a geometric sans with just enough quirk in its numerals to feel like an instrument rather than a system font. Worked across two weights (400 / 700) and five sizes, it does all hierarchy work alone — true to Bauhaus, the type *is* the design, never decorated.
+**Character:** Space Grotesk is a geometric sans with just enough quirk in its numerals to feel like an instrument rather than a system font. Worked across two weights (400 / 700) and a snapped size ladder, it does all hierarchy work alone — true to Bauhaus, the type *is* the design, never decorated.
 
 ### Hierarchy
-A strict six-step scale. Every text element snaps to one of these — no off-scale 17/15/13/11 values.
-- **Data Hero** (700, 32px, lh 1, -0.96px): The number that *is* the screen — the session code, a settled payout. One per view, maximum. (The standalone session-code input renders larger, 44–48px, as a deliberate special case.)
+The **Terminal, Expanded** scale — nine text steps, each with exactly one job. Every text element snaps to one of these; the 1px-apart values (9/11/13/15/17) are drift, not steps.
+- **Display** (700, 40px, lh 1, -1.6px): Live score lines — the biggest moving number on the screen.
+- **Data Hero** (700, 32px, lh 1, -0.96px): The number that *is* the screen — the session code, a settled payout. (The standalone session-code input renders larger, 44–48px, as a deliberate special case.)
 - **Heading** (700, 24px, lh 1.2): Team codes, slip multipliers, score lines. The ranked numbers that matter most.
+- **Stat** (700, 20px, lh 1.2): Payout rows and stat values — a number tier below Heading, above Title. Earns its place in the data-dense tables.
 - **Title** (700, 18px, lh 1.2): Player names, room name, member-list names, section titles. The mid-tier labels that name a row without being its number.
 - **Body** (400/700, 16px, lh 1.4): Leg text, inputs, descriptive lines. 700 for names inline, 400 for prose. The iOS-safe input floor (≥16px to avoid focus-zoom).
 - **Caption** (400, 14px, lh 1.4): Secondary lines, odds, helper text, sportsbook tags.
-- **Label** (700, 12px, +0.8px, UPPERCASE): The single eyebrow style — section labels, button text, status chips, stat headings. Replaces every ad-hoc 9/10/11px caps treatment.
+- **Label** (700, 12px, +0.8px, UPPERCASE): The primary eyebrow — section labels, button text, status chips, stat headings.
+- **Micro** (700, 10px, +0.8px, UPPERCASE): The dense-table eyebrow — tabular sublabels, timestamps, meta counts. One step below Label, never smaller.
+
+Emoji glyphs (reaction/chat, 28–36px) size for touch, not text hierarchy, and sit outside this ladder.
 
 ### Named Rules
-**The Type Scale Rule.** Font sizes come only from {32, 24, 18, 16, 14, 12}. The session-code input (44–48px) and its wide `letterSpacing` (~9.6px) are the one sanctioned exception. Any other size or tracking is drift to be corrected.
+**The Type Scale Rule.** Font sizes come only from {40, 32, 24, 20, 18, 16, 14, 12, 10}. The session-code input (44–48px), emoji glyphs, and the code input's wide `letterSpacing` (~9.6px) are the sanctioned exceptions. Any other size — the 9/11/13/15/17/22/30 in-betweens — is drift to be corrected.
 
-**The One Label Rule.** All uppercase eyebrows/labels are 12px / 700 / +0.8px. No 9px, 10px, or 11px caps variants — they read as "slightly different" instead of "clearly ranked".
+**The Two-Weight Rule.** Only 400 (regular) and 700 (bold). No 500/600/800. Names, codes, values and interactive labels take 700; body prose and muted secondary text take 400.
+
+**The One Label Rule.** Uppercase eyebrows are 12px (Label) or 10px (Micro), both 700 / +0.8px. No 9px or 11px caps variants, and no per-label tracking — every uppercase run is +0.8px so they read as "clearly ranked", not "slightly different".
 
 ## 4. Elevation
 
@@ -180,7 +214,7 @@ theBanker is **flat by doctrine — there are no drop shadows anywhere.** Depth 
 The only "glow" in the system is functional, not decorative: a lime focus ring (`outline: 2px solid rgba(195,244,0,0.4)`) on keyboard focus, and a faint lime box-shadow on *your own* slip card to locate you in the leaderboard. Both communicate state; neither is ambient styling.
 
 ### Named Rules
-**The No-Shadow Rule.** Surfaces never use `box-shadow` for elevation. If something needs to feel raised, step it up the tonal ramp or add a hairline border. Glow is permitted only to signal focus or "this is you".
+**The No-Shadow Rule.** Surfaces never use `box-shadow` for elevation — and this includes **floating overlays**: dropdowns, bottom sheets, the reaction popover, and toasts all separate from the content beneath them with a 1px hairline border (and a tonal step), never a drop shadow. If something needs to feel raised, step it up the tonal ramp or add a hairline. Glow is permitted only to signal focus or "this is you".
 
 ## 5. Components
 
@@ -221,16 +255,20 @@ The live room leads with the **betslip leaderboard** the moment you enter — no
 
 ### Do:
 - **Do** keep lime to one primary job per view (`The One Signal Rule`). A second important-but-not-primary element drops to outline or neutral.
-- **Do** snap every font size to {32, 24, 18, 16, 14, 12} and every uppercase label to 12/700/+0.8px.
-- **Do** build depth with the tonal ramp (`card → bg → surface → surface-raised`) and 1px hairlines — never shadow.
+- **Do** snap every font size to {40, 32, 24, 20, 18, 16, 14, 12, 10}, every weight to 400/700, and every uppercase label (12 or 10px) to 700/+0.8px.
+- **Do** reach for the tokens in `lib/tokens.ts` and the `components/ds/` primitives (`Text`, `Button`, `Card`, `Input`, `Badge`, `Stack`) before hand-rolling a style — they *are* this system in code.
+- **Do** build depth with the tonal ramp (`card → bg → surface → surface-raised`) and 1px hairlines — never shadow, including on floating overlays.
 - **Do** use 4px radius and 4/8/12/16/24px spacing everywhere; consistency is the financial-confidence cue.
+- **Do** use `accent2` only to separate two co-equal data series (e.g. team stat bars); everywhere else, lime is the only accent.
 - **Do** pair every lime/red state with an icon or text label.
 - **Do** lead the live room with the betslip leaderboard — no pot or stat block between the score card and the slips. Runner count, if shown, is a caption-scale header detail only.
 
 ### Don't:
 - **Don't** reintroduce a filled squad-pot block, or let info panels and multiple buttons all wear lime at once — that's the inverted-hierarchy failure the redesign fixes. (The Fork screen's two equal CTAs are the one sanctioned exception.)
-- **Don't** use off-scale type (17, 15, 13, 12.5) or ad-hoc caps sizes (9, 10, 11). Snap to {32, 24, 18, 16, 14, 12}. They read as drift, not hierarchy.
+- **Don't** use off-scale type — the 1px-apart in-betweens (9, 11, 13, 15, 17, 22, 30) are drift, not hierarchy. Snap to {40, 32, 24, 20, 18, 16, 14, 12, 10}. (10px is the Micro step, 700/caps — the one sanctioned use of a sub-12 size.)
 - **Don't** add drop shadows, glassmorphism, or gradient text. Flat tonal layering only; the one glow is functional (focus / "this is you").
 - **Don't** drift toward the anti-references: no pastel social-app warmth or gradient avatars, no Bet365 orange-on-dark density, no sterile over-charted fintech-dashboard emptiness.
 - **Don't** use `border-left`/`border-right` colored stripes as accents. Use full hairlines, a tonal fill, or a leading chip.
 - **Don't** introduce a second typeface. Space Grotesk does all hierarchy in weight and size.
+- **Don't** hardcode an off-ramp hex (a stray green, blue, or gray). Every color is a token; a "positive" state is lime, not green — lime is the only signal. New series colors go through `accent2`, new grays through the neutral ramp or `placeholder`.
+- **Don't** use font-weight 500/600/800. Two weights only: 400 and 700.
