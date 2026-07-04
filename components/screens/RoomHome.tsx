@@ -260,9 +260,9 @@ function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onTogg
             const count = (groups[emoji] ?? []).length
             return (
               <button key={emoji} type="button" onClick={() => onToggleSlipReaction(entry.slip.id, emoji)}
-                style={{ minWidth: 32, height: 32, borderRadius: 8, fontSize: 15, background: mine ? C.limeDarker : 'transparent', border: `1px solid ${mine ? C.lime : C.border}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3, padding: count > 0 ? '0 8px' : '0', transition: 'background 100ms, border-color 100ms', animation: animatingEmojis.has(emoji) ? 'reactionPop 0.4s ease-out' : 'none' }}>
+                style={{ minWidth: 32, height: 32, borderRadius: 4, fontSize: 16, background: mine ? C.limeDarker : 'transparent', border: `1px solid ${mine ? C.lime : C.border}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3, padding: count > 0 ? '0 8px' : '0', transition: 'background 100ms, border-color 100ms', animation: animatingEmojis.has(emoji) ? 'reactionPop 0.4s ease-out' : 'none' }}>
                 {emoji}
-                {count > 0 && <span style={{ fontFamily: SF, fontSize: 11, fontWeight: 700, color: mine ? C.lime : C.mutedAlt, lineHeight: 1 }}>{count}</span>}
+                {count > 0 && <span style={{ fontFamily: SF, fontSize: 12, fontWeight: 700, color: mine ? C.lime : C.mutedAlt, lineHeight: 1 }}>{count}</span>}
               </button>
             )
           })}

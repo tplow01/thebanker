@@ -85,7 +85,7 @@ export default function GroupChat({ messages, reactions, members, myMemberId, on
             const sender = membersById.get(msg.sender_member_id)
             return (
               <div key={msg.id} style={{ textAlign: 'center', padding: '2px 0' }}>
-                <span style={{ fontFamily: SF, fontSize: 12, color: C.mutedAlt, background: C.surface, borderRadius: 20, padding: '3px 10px', display: 'inline-block' }}>
+                <span style={{ fontFamily: SF, fontSize: 12, color: C.mutedAlt, background: C.surface, borderRadius: 4, padding: '3px 10px', display: 'inline-block' }}>
                   {sender?.name ?? 'Someone'} {msg.content}
                 </span>
               </div>

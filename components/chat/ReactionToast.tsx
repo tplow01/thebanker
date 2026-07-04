@@ -29,12 +29,11 @@ export default function ReactionToast({ reactorName, emoji, onTap, onDismiss }: 
         right: 12,
         background: C.card,
         border: `1px solid ${C.lime}`,
-        borderRadius: 12,
+        borderRadius: 4,
         padding: '10px 12px',
         display: 'flex',
         alignItems: 'center',
         gap: 10,
-        boxShadow: '0 4px 20px rgba(0,0,0,0.7)',
         cursor: 'pointer',
         zIndex: 300,
         animation: leaving
