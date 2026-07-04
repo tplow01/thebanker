@@ -133,11 +133,38 @@ interface LeaderboardCardProps {
 
 function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onToggleSlipReaction, showGameBadge }: LeaderboardCardProps) {
   const isBusted = entry.status === 'busted'
+  const [animatingEmojis, setAnimatingEmojis] = useState<Set<string>>(new Set())
+  const prevReactionCountRef = useRef(0)
+
   const groups: Record<string, string[]> = {}
   for (const r of slipReactions.filter(r => r.slip_id === entry.slip.id)) {
     if (!groups[r.emoji]) groups[r.emoji] = []
     groups[r.emoji].push(r.member_id)
   }
+
+  // Detect new reactions arriving and trigger animation
+  useEffect(() => {
+    const thisSlipReactions = slipReactions.filter(r => r.slip_id === entry.slip.id)
+    const prevCount = prevReactionCountRef.current
+    prevReactionCountRef.current = thisSlipReactions.length
+
+    if (thisSlipReactions.length <= prevCount) return // no new reactions
+
+    // Find emoji(s) that are newly added (simple: just take the last one)
+    const newReaction = thisSlipReactions[thisSlipReactions.length - 1]
+    if (!newReaction) return
+
+    const emoji = newReaction.emoji
+    setAnimatingEmojis(prev => new Set([...prev, emoji]))
+    const t = setTimeout(() => {
+      setAnimatingEmojis(prev => {
+        const next = new Set(prev)
+        next.delete(emoji)
+        return next
+      })
+    }, 400)
+    return () => clearTimeout(t)
+  }, [slipReactions, entry.slip.id])
   return (
     <div
       style={{
@@ -244,7 +271,7 @@ function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onTogg
               const mine = (groups[emoji] ?? []).includes(myMemberId)
               return (
                 <button key={emoji} type="button" onClick={() => onToggleSlipReaction(entry.slip.id, emoji)}
-                  style={{ width: 32, height: 32, borderRadius: 8, fontSize: 16, background: mine ? C.limeDarker : 'transparent', border: `1px solid ${mine ? C.lime : C.border}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background 100ms, border-color 100ms' }}>
+                  style={{ width: 32, height: 32, borderRadius: 8, fontSize: 16, background: mine ? C.limeDarker : 'transparent', border: `1px solid ${mine ? C.lime : C.border}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background 100ms, border-color 100ms', animation: animatingEmojis.has(emoji) ? 'reactionPop 0.4s ease-out' : 'none' }}>
                   {emoji}
                 </button>
               )

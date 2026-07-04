@@ -57,6 +57,14 @@ select {
 @keyframes fadeInBackdrop { from { opacity: 0 } to { opacity: 1 } }
 @keyframes fadeOutBackdrop { from { opacity: 1 } to { opacity: 0 } }
 
+/* Reaction pop animation — burst when new emoji reaction lands */
+@keyframes reactionPop {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.35); }
+  70%  { transform: scale(0.92); }
+  100% { transform: scale(1); }
+}
+
 /* iOS Safari: inputs <16px trigger auto-zoom on focus — set per-input rather than !important to avoid overriding large display inputs */
 
 /* dvh = dynamic viewport height — excludes browser chrome on iOS Safari.
