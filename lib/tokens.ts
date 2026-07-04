@@ -77,16 +77,24 @@ export const T = {
 
 // ─── Spacing ──────────────────────────────────────────────────────────────────
 
+// The "Terminal, Expanded" 2px ladder. 2px steps carry the dense/tabular
+// rhythm up to 16, then 4px steps to 24, then larger jumps. Keys are the px
+// value so intent reads at the call site (S[6], S[10], S[14] are first-class).
 export const S = {
-  1:  4,
-  2:  8,
-  3:  12,
-  4:  16,
-  5:  20,
-  6:  24,
-  8:  32,
-  10: 40,
-  12: 48,
+  1:  1,   // hairline nudge (sub-grid)
+  2:  2,
+  4:  4,
+  6:  6,
+  8:  8,
+  10: 10,
+  12: 12,
+  14: 14,
+  16: 16,
+  20: 20,
+  24: 24,
+  32: 32,
+  40: 40,
+  48: 48,
 } as const
 
 // ─── Radii ────────────────────────────────────────────────────────────────────

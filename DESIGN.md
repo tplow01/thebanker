@@ -83,12 +83,20 @@ rounded:
   base: "4px"
   full: "9999px"
 spacing:
+  hairline: "1px"
+  0.5: "2px"
   1: "4px"
+  1.5: "6px"
   2: "8px"
+  2.5: "10px"
   3: "12px"
+  3.5: "14px"
   4: "16px"
+  5: "20px"
   6: "24px"
   8: "32px"
+  10: "40px"
+  12: "48px"
 components:
   button-primary:
     backgroundColor: "{colors.lime}"
@@ -149,7 +157,7 @@ This system explicitly rejects three things, carried verbatim from the product's
 - One accent (lime `#c3f400`), used on ≤10% of any screen. Its rarity is its meaning.
 - One geometric sans, nine type roles, snapped to the Terminal, Expanded ladder.
 - Tabular, numbers-first density. The data is the hero; the UI is the stage.
-- 4px geometry, 4/8px spacing grid — consistency reads as financial trust.
+- 4px geometry on a 2px spacing ladder — dense but rhythmic; consistency reads as financial trust.
 
 ## 2. Colors
 
@@ -236,7 +244,7 @@ The only "glow" in the system is functional, not decorative: a lime focus ring (
 - **Background:** `surface` (base), `surface-raised` (raised), `card` (inset data wells). Tonal layering only.
 - **Shadow Strategy:** none — see Elevation. Lime glow only to mark "this is your slip".
 - **Border:** 1px `border` for structure; `border-accent` only inside lime-adjacent data wells.
-- **Internal Padding:** 14–16px on the 4/8 grid. Nested data wells: ~9–10px.
+- **Internal Padding:** 14–16px on the ladder. Nested data wells: 8–10px.
 
 ### Inputs / Fields
 - **Style:** `card` (`#0e0e0e`) fill, 1px `border` stroke, 4px radius, body 16px (the iOS-safe floor). The big session-code input is the one Data-Hero-scale field (lime, 32–48px, wide tracking).
@@ -258,7 +266,7 @@ The live room leads with the **betslip leaderboard** the moment you enter — no
 - **Do** snap every font size to {40, 32, 24, 20, 18, 16, 14, 12, 10}, every weight to 400/700, and every uppercase label (12 or 10px) to 700/+0.8px.
 - **Do** reach for the tokens in `lib/tokens.ts` and the `components/ds/` primitives (`Text`, `Button`, `Card`, `Input`, `Badge`, `Stack`) before hand-rolling a style — they *are* this system in code.
 - **Do** build depth with the tonal ramp (`card → bg → surface → surface-raised`) and 1px hairlines — never shadow, including on floating overlays.
-- **Do** use 4px radius and 4/8/12/16/24px spacing everywhere; consistency is the financial-confidence cue.
+- **Do** use 4px radius and the 2px spacing ladder {2,4,6,8,10,12,14,16,20,24,32,40,48} everywhere; consistency is the financial-confidence cue. The odd in-betweens (3,5,7,9,11,13,15,17) are drift — snap to the ladder.
 - **Do** use `accent2` only to separate two co-equal data series (e.g. team stat bars); everywhere else, lime is the only accent.
 - **Do** pair every lime/red state with an icon or text label.
 - **Do** lead the live room with the betslip leaderboard — no pot or stat block between the score card and the slips. Runner count, if shown, is a caption-scale header detail only.
@@ -272,3 +280,4 @@ The live room leads with the **betslip leaderboard** the moment you enter — no
 - **Don't** introduce a second typeface. Space Grotesk does all hierarchy in weight and size.
 - **Don't** hardcode an off-ramp hex (a stray green, blue, or gray). Every color is a token; a "positive" state is lime, not green — lime is the only signal. New series colors go through `accent2`, new grays through the neutral ramp or `placeholder`.
 - **Don't** use font-weight 500/600/800. Two weights only: 400 and 700.
+- **Don't** reach for an odd spacing value (3, 5, 7, 9, 11, 13, 15, 17px). Snap to the 2px ladder — 6/10/14 are legitimate steps, the odds are drift. 1px is allowed only as a hairline nudge.
