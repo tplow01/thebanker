@@ -63,7 +63,7 @@ function TrackingProgress({ leg }: { leg: Leg }) {
   const barColor = isHit ? C.lime : isMiss ? C.red : C.mutedAlt
   return (
     <div style={{ marginTop: 6 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
         <span style={{ fontFamily: SF, fontSize: 10, color: C.mutedAlt, letterSpacing: '0.6px', textTransform: 'uppercase' }}>
           {label} {target} {marketLabel}
         </span>
@@ -103,14 +103,14 @@ function LegRow({ leg, showGameBadge }: { leg: Leg; showGameBadge?: boolean }) {
   const multLabel = legMultiplierLabel(leg)
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-      <span style={{ color: st.color, fontSize: 10, fontWeight: 700, letterSpacing: '0.6px', width: 32, flexShrink: 0, paddingTop: 3 }}>{st.label}</span>
+      <span style={{ color: st.color, fontSize: 10, fontWeight: 700, letterSpacing: '0.6px', width: 32, flexShrink: 0, paddingTop: 4 }}>{st.label}</span>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontFamily: SF, fontSize: 14, color: leg.status === 'miss' ? C.red : leg.status === 'pending' ? C.mutedAlt : C.white }}>
           {leg.text}
         </div>
         {badge && (
-          <div style={{ marginTop: 3 }}>
-            <span style={{ fontFamily: SF, fontSize: 10, fontWeight: 700, letterSpacing: '0.5px', color: C.mutedAlt, background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '2px 5px' }}>
+          <div style={{ marginTop: 4 }}>
+            <span style={{ fontFamily: SF, fontSize: 10, fontWeight: 700, letterSpacing: '0.5px', color: C.mutedAlt, background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '2px 6px' }}>
               {badge}
             </span>
           </div>
@@ -187,13 +187,13 @@ function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onTogg
           {entry.member.name}
         </span>
         {entry.isMe && !isBusted && (
-          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.limeDarker, background: C.lime, borderRadius: 2, padding: '2px 5px', letterSpacing: '0.8px', flexShrink: 0 }}>YOU</span>
+          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.limeDarker, background: C.lime, borderRadius: 2, padding: '2px 6px', letterSpacing: '0.8px', flexShrink: 0 }}>YOU</span>
         )}
         {entry.isPrediction && (
-          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, color: C.mutedAlt, background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 2, padding: '2px 5px', letterSpacing: '0.8px', flexShrink: 0 }}>PREDICTION</span>
+          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, color: C.mutedAlt, background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 2, padding: '2px 6px', letterSpacing: '0.8px', flexShrink: 0 }}>PREDICTION</span>
         )}
         {entry.rank === 1 && !isBusted && (
-          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.limeDarker, background: C.lime, borderRadius: 2, padding: '2px 5px', letterSpacing: '0.8px', flexShrink: 0 }}>LEADER</span>
+          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.limeDarker, background: C.lime, borderRadius: 2, padding: '2px 6px', letterSpacing: '0.8px', flexShrink: 0 }}>LEADER</span>
         )}
         {(() => {
           const legs = entry.slip.legs
@@ -204,13 +204,13 @@ function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onTogg
             <div key={i} style={{ width: dashW, height: 7, borderRadius: 2, background: l.status === 'hit' ? C.lime : l.status === 'miss' ? C.red : C.card, border: l.status === 'pending' ? `1px solid ${C.borderAccent}` : 'none' }} />
           )
           if (!twoRows) {
-            return <div style={{ display: 'flex', gap: 3, flexShrink: 0 }}>{legs.map(Dash)}</div>
+            return <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>{legs.map(Dash)}</div>
           }
           const half = Math.ceil(legs.length / 2)
           return (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 3, flexShrink: 1 }}>
-              <div style={{ display: 'flex', gap: 3 }}>{legs.slice(0, half).map(Dash)}</div>
-              <div style={{ display: 'flex', gap: 3 }}>{legs.slice(half).map(Dash)}</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flexShrink: 1 }}>
+              <div style={{ display: 'flex', gap: 4 }}>{legs.slice(0, half).map(Dash)}</div>
+              <div style={{ display: 'flex', gap: 4 }}>{legs.slice(half).map(Dash)}</div>
             </div>
           )
         })()}
@@ -220,7 +220,7 @@ function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onTogg
       </div>
 
       {/* Legs — always expanded */}
-      <div style={{ background: C.card, border: `1px solid ${C.borderAccent}`, padding: 9, display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <div style={{ background: C.card, border: `1px solid ${C.borderAccent}`, padding: 8, display: 'flex', flexDirection: 'column', gap: 4 }}>
         {entry.slip.legs.map((leg, i) =>
           entry.isMe ? (
             <button key={i} onClick={() => onLegToggle(entry.slip.id, i)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', width: '100%' }}>
@@ -260,7 +260,7 @@ function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onTogg
             const count = (groups[emoji] ?? []).length
             return (
               <button key={emoji} type="button" onClick={() => onToggleSlipReaction(entry.slip.id, emoji)}
-                style={{ minWidth: 32, height: 32, borderRadius: 4, fontSize: 16, background: mine ? C.limeDarker : 'transparent', border: `1px solid ${mine ? C.lime : C.border}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3, padding: count > 0 ? '0 8px' : '0', transition: 'background 100ms, border-color 100ms', animation: animatingEmojis.has(emoji) ? 'reactionPop 0.4s ease-out' : 'none' }}>
+                style={{ minWidth: 32, height: 32, borderRadius: 4, fontSize: 16, background: mine ? C.limeDarker : 'transparent', border: `1px solid ${mine ? C.lime : C.border}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, padding: count > 0 ? '0 8px' : '0', transition: 'background 100ms, border-color 100ms', animation: animatingEmojis.has(emoji) ? 'reactionPop 0.4s ease-out' : 'none' }}>
                 {emoji}
                 {count > 0 && <span style={{ fontFamily: SF, fontSize: 12, fontWeight: 700, color: mine ? C.lime : C.mutedAlt, lineHeight: 1 }}>{count}</span>}
               </button>
@@ -272,7 +272,7 @@ function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onTogg
       {entry.isMe && Object.keys(groups).length > 0 && (
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
           {Object.entries(groups).map(([emoji, memberIds]) => (
-            <span key={emoji} style={{ background: C.surface2, border: `1px solid ${C.border}`, borderRadius: 999, padding: '3px 8px', fontFamily: SF, fontSize: 12, color: C.text, display: 'inline-flex', alignItems: 'center', gap: 4, lineHeight: 1 }}>
+            <span key={emoji} style={{ background: C.surface2, border: `1px solid ${C.border}`, borderRadius: 999, padding: '4px 8px', fontFamily: SF, fontSize: 12, color: C.text, display: 'inline-flex', alignItems: 'center', gap: 4, lineHeight: 1 }}>
               {emoji} <span style={{ color: C.muted, fontWeight: 700 }}>{memberIds.length}</span>
             </span>
           ))}
@@ -451,7 +451,7 @@ function PlayerStatsView({ slips, members, players, sport, rosterPlayers, fixtur
                     const textColor = highlight === 'hit' ? C.lime : highlight === 'miss' ? C.red : C.mutedAlt
                     const valColor = highlight === 'hit' ? C.lime : highlight === 'miss' ? C.red : C.white
                     return (
-                      <div key={key} style={{ flex: 1, background: bg, border: `1px solid ${highlight === 'hit' ? C.lime : highlight === 'miss' ? C.red : C.borderAccent}`, borderRadius: 4, padding: '5px 8px', textAlign: 'center', transition: 'background 0.3s ease' }}>
+                      <div key={key} style={{ flex: 1, background: bg, border: `1px solid ${highlight === 'hit' ? C.lime : highlight === 'miss' ? C.red : C.borderAccent}`, borderRadius: 4, padding: '6px 8px', textAlign: 'center', transition: 'background 0.3s ease' }}>
                         <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: valColor }}>{val ?? 0}</div>
                         <div style={{ fontFamily: SF, fontSize: 10, letterSpacing: '0.5px', color: textColor, textTransform: 'uppercase', marginTop: 1 }}>{label}</div>
                       </div>
@@ -461,8 +461,8 @@ function PlayerStatsView({ slips, members, players, sport, rosterPlayers, fixtur
               ) : (
                 <div style={{ display: 'flex', gap: 6 }}>
                   {STAT_COLS.map(({ label }) => (
-                    <div key={label} style={{ flex: 1, background: 'transparent', border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '5px 8px', textAlign: 'center' }}>
-                      <div style={{ height: 14, background: C.borderAccent, borderRadius: 2, marginBottom: 3, animation: 'pulse 1.5s ease-in-out infinite' }} />
+                    <div key={label} style={{ flex: 1, background: 'transparent', border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '6px 8px', textAlign: 'center' }}>
+                      <div style={{ height: 14, background: C.borderAccent, borderRadius: 2, marginBottom: 4, animation: 'pulse 1.5s ease-in-out infinite' }} />
                       <div style={{ fontFamily: SF, fontSize: 10, letterSpacing: '0.5px', color: C.mutedAlt, textTransform: 'uppercase' }}>{label}</div>
                     </div>
                   ))}
@@ -753,18 +753,18 @@ export default function RoomHome({
               type="button"
               onClick={() => handleSetActiveTab('chat')}
               aria-label={`Room pot $${pot.total.toFixed(2)} — open chat`}
-              style={{ width: '100%', margin: '8px 0 0', boxSizing: 'border-box', minHeight: SCORE_CARD_MIN_H, background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '22px 16px 16px', textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'row', gap: 16 }}
+              style={{ width: '100%', margin: '8px 0 0', boxSizing: 'border-box', minHeight: SCORE_CARD_MIN_H, background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '24px 16px 16px', textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'row', gap: 16 }}
             >
               {/* Left column — room pot (hero) over my investment, hairline between */}
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                 <div style={{ marginTop: 8 }}>
-                  <span style={{ display: 'block', fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.mutedAlt, letterSpacing: '0.7px', textTransform: 'uppercase', marginBottom: 5 }}>Room pot</span>
+                  <span style={{ display: 'block', fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.mutedAlt, letterSpacing: '0.7px', textTransform: 'uppercase', marginBottom: 6 }}>Room pot</span>
                   <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 40, lineHeight: 0.9, color: C.lime, letterSpacing: '-1.6px', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden' }}>
                     ${Math.floor(pot.total)}<span style={{ fontSize: 24, letterSpacing: '-0.8px' }}>.{(pot.total % 1).toFixed(2).slice(2)}</span>
                   </span>
                 </div>
                 <div style={{ borderTop: `1px solid ${C.border}`, paddingTop: 10 }}>
-                  <span style={{ display: 'block', fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.mutedAlt, letterSpacing: '0.7px', textTransform: 'uppercase', marginBottom: 3 }}>Your investment</span>
+                  <span style={{ display: 'block', fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.mutedAlt, letterSpacing: '0.7px', textTransform: 'uppercase', marginBottom: 4 }}>Your investment</span>
                   <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white, fontVariantNumeric: 'tabular-nums' }}>{myInvestmentLabel}</span>
                 </div>
               </div>
@@ -773,7 +773,7 @@ export default function RoomHome({
               <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'flex-end', textAlign: 'right', flexShrink: 0 }}>
                 <span style={{ fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.lime, letterSpacing: '0.9px', textTransform: 'uppercase' }}>Live</span>
                 <div>
-                  <span style={{ display: 'block', fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.mutedAlt, letterSpacing: '0.7px', textTransform: 'uppercase', marginBottom: 3 }}>Position</span>
+                  <span style={{ display: 'block', fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.mutedAlt, letterSpacing: '0.7px', textTransform: 'uppercase', marginBottom: 4 }}>Position</span>
                   <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 32, color: C.white, letterSpacing: '-1px', fontVariantNumeric: 'tabular-nums' }}>{myPositionLabel}</span>
                 </div>
               </div>
@@ -815,7 +815,7 @@ export default function RoomHome({
         </div>
         {/* Tab bar */}
         <div style={{ borderBottom: `1px solid ${C.border}`, padding: '12px 24px 8px' }}>
-          <div style={{ display: 'flex', width: '100%', background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: 3, gap: 3 }}>
+          <div style={{ display: 'flex', width: '100%', background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: 4, gap: 4 }}>
             {TABS.map(tab => {
               const isActive = activeTab === tab
               const labels = { slips: 'SLIPS', stats: 'STATS', chat: 'CHAT' }

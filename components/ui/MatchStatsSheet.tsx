@@ -123,7 +123,7 @@ function StatsBody({ match, statRows, hideScoreHeader, customize }: StatsBodyPro
             background: C.surface2,
             border: `1px solid ${C.borderAccent}`,
             borderRadius: 4,
-            padding: 17,
+            padding: 16,
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
@@ -140,7 +140,7 @@ function StatsBody({ match, statRows, hideScoreHeader, customize }: StatsBodyPro
               <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 28, color: TEAM_BAR_LEFT }}>{match.homeCode}</div>
               <div style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt }}>{match.homeName}</div>
             </div>
-            <div style={{ background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '8px 18px', fontFamily: SF, fontWeight: 700, fontSize: 28, color: C.white }}>
+            <div style={{ background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '8px 16px', fontFamily: SF, fontWeight: 700, fontSize: 28, color: C.white }}>
               {match.homeScore} - {match.awayScore}
             </div>
             <div style={{ textAlign: 'right' }}>
@@ -157,7 +157,7 @@ function StatsBody({ match, statRows, hideScoreHeader, customize }: StatsBodyPro
             <button
               type="button"
               onClick={customize.onToggleEdit}
-              style={{ background: customize.editing ? C.lime : 'transparent', border: `1px solid ${customize.editing ? C.lime : C.border}`, borderRadius: 4, padding: '5px 10px', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 10, letterSpacing: '0.6px', textTransform: 'uppercase', color: customize.editing ? C.limeDark : C.mutedAlt }}
+              style={{ background: customize.editing ? C.lime : 'transparent', border: `1px solid ${customize.editing ? C.lime : C.border}`, borderRadius: 4, padding: '6px 10px', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 10, letterSpacing: '0.6px', textTransform: 'uppercase', color: customize.editing ? C.limeDark : C.mutedAlt }}
             >
               {customize.editing ? 'Done' : 'Customise'}
             </button>
@@ -173,7 +173,7 @@ function StatsBody({ match, statRows, hideScoreHeader, customize }: StatsBodyPro
                   type="button"
                   onClick={() => customize.onToggle(stat.id)}
                   aria-pressed={on}
-                  style={{ background: on ? C.lime : 'transparent', border: `1px solid ${on ? C.lime : C.border}`, borderRadius: 4, padding: '6px 11px', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.3px', color: on ? C.limeDark : C.mutedAlt, transition: 'background 150ms cubic-bezier(0,0,0.3,1), color 150ms cubic-bezier(0,0,0.3,1)' }}
+                  style={{ background: on ? C.lime : 'transparent', border: `1px solid ${on ? C.lime : C.border}`, borderRadius: 4, padding: '6px 12px', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.3px', color: on ? C.limeDark : C.mutedAlt, transition: 'background 150ms cubic-bezier(0,0,0.3,1), color 150ms cubic-bezier(0,0,0.3,1)' }}
                 >
                   {stat.label}
                 </button>
@@ -193,7 +193,7 @@ function StatsBody({ match, statRows, hideScoreHeader, customize }: StatsBodyPro
               const leftWidth = getBarWidth(parsed.homeValue, total)
               const rightWidth = getBarWidth(parsed.awayValue, total)
               return (
-                <div key={`${row.label}-${index}`} style={{ background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '11px 12px' }}>
+                <div key={`${row.label}-${index}`} style={{ background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '12px 12px' }}>
                   <div style={{ display: 'grid', gridTemplateColumns: '56px 1fr 56px', gap: 8, alignItems: 'center' }}>
                     <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white, lineHeight: '20px' }}>{parsed.homeLabel}</span>
                     <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.text, textAlign: 'center', lineHeight: '20px' }}>{row.label}</span>
@@ -310,7 +310,7 @@ export default function MatchStatsSheet({ match, open, onClose, inline, inlineSc
             background: C.bg,
             borderTop: `1px solid ${C.borderAccent}`,
             borderRadius: '4px 4px 0 0',
-            padding: '0 0 28px',
+            padding: '0 0 24px',
             animation: 'match-stats-sheet-up 320ms cubic-bezier(0.32, 0.72, 0, 1)',
           }}
         >

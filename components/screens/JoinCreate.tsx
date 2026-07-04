@@ -41,7 +41,7 @@ export default function JoinCreate({ defaultName, initialCode, onJoin, onCreate 
         padding: 'max(40px, env(safe-area-inset-top)) 24px calc(32px + env(safe-area-inset-bottom))',
       }}
     >
-      <div style={{ width: '100%', maxWidth: 448, display: 'flex', flexDirection: 'column', gap: 22 }}>
+      <div style={{ width: '100%', maxWidth: 448, display: 'flex', flexDirection: 'column', gap: 24 }}>
         {/* Brand zone — top-anchored so the screen reads as a front door, not a floating form.
             Logo drops in above the tagline later; reserved slot keeps spacing stable. */}
         <div style={{ marginBottom: 6 }}>

@@ -312,7 +312,7 @@ function BasketballMarketPicker({ value, onChange }: { value: TrackableMarket; o
                     background: selected ? C.lime : C.surface2,
                     border: `1px solid ${selected ? C.lime : C.borderAccent}`,
                     borderRadius: 4,
-                    padding: '7px 10px',
+                    padding: '8px 10px',
                     fontFamily: SF,
                     fontSize: 10,
                     fontWeight: 700,
@@ -1262,7 +1262,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
                 background: C.surface2,
                 border: `1px solid ${C.border}`,
                 borderRadius: 4,
-                padding: '5px 10px',
+                padding: '6px 10px',
                 cursor: 'pointer',
                 fontFamily: SF,
                 fontSize: 12,
@@ -1473,7 +1473,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
                     {COMBINED_PARTS[newLeg.market]!.map((part, idx) => (
                       <div key={part.key} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                         {idx > 0 && <span style={{ fontFamily: SF, fontSize: 12, color: C.mutedAlt }}>+</span>}
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
                           <span style={{ fontFamily: SF, fontSize: 10, fontWeight: 700, letterSpacing: '0.6px', color: C.mutedAlt }}>{part.label}</span>
                           <input
                             type="number"
@@ -1539,7 +1539,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
                             type="button"
                             onClick={() => setNewLeg(p => ({ ...p, overUnder: dir }))}
                             style={{
-                              padding: '9px 12px',
+                              padding: '8px 12px',
                               background: active ? C.lime : 'transparent',
                               border: 'none',
                               borderRight: idx === 0 ? `1px solid ${C.border}` : 'none',
@@ -1655,7 +1655,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
                           type="button"
                           onClick={() => setNewLeg(p => ({ ...p, overUnder: dir }))}
                           style={{
-                            padding: '9px 12px',
+                            padding: '8px 12px',
                             background: active ? C.lime : 'transparent',
                             border: 'none',
                             borderRight: idx === 0 ? `1px solid ${C.border}` : 'none',
@@ -1814,7 +1814,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
                           type="button"
                           onClick={() => setNewLeg(p => ({ ...p, overUnder: dir }))}
                           style={{
-                            padding: '9px 12px',
+                            padding: '8px 12px',
                             background: active ? C.lime : 'transparent',
                             border: 'none',
                             borderRight: idx === 0 ? `1px solid ${C.border}` : 'none',
@@ -2029,10 +2029,10 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
               </div>
             ) : (
             <div style={{ flex: 1 }}>
-              <div style={{ fontFamily: SF, fontSize: 12, color: C.mutedAlt, letterSpacing: '0.3px', marginBottom: 3 }}>
+              <div style={{ fontFamily: SF, fontSize: 12, color: C.mutedAlt, letterSpacing: '0.3px', marginBottom: 4 }}>
                 {(leg.pickType ?? (leg.tracking ? 'player' : 'team')).charAt(0).toUpperCase() + (leg.pickType ?? (leg.tracking ? 'player' : 'team')).slice(1)}
               </div>
-              <div style={{ fontFamily: SF, fontSize: 16, color: C.white, fontWeight: 400, marginBottom: 3 }}>{leg.text}</div>
+              <div style={{ fontFamily: SF, fontSize: 16, color: C.white, fontWeight: 400, marginBottom: 4 }}>{leg.text}</div>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
                 {(() => {
                   const detail = formatLegPreviewDetail(leg)
@@ -2151,7 +2151,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
             background: C.card,
             border: `1px solid ${wager ? C.borderAccent : C.border}`,
             borderRadius: 4,
-            padding: '11px 16px',
+            padding: '12px 16px',
             display: 'flex',
             alignItems: 'center',
             gap: 8,

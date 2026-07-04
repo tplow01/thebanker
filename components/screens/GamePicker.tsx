@@ -182,7 +182,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
               />
             </div>
             {nameError && (
-              <p style={{ fontFamily: SF, fontSize: 12, color: C.red, margin: '5px 0 0' }}>
+              <p style={{ fontFamily: SF, fontSize: 12, color: C.red, margin: '6px 0 0' }}>
                 Name your session first
               </p>
             )}
@@ -204,7 +204,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                   onClick={() => { setActiveSport(sport); setActiveCompetitions(new Set()) }}
                   style={{
                     flex: 1,
-                    padding: '9px 0',
+                    padding: '8px 0',
                     borderRadius: 4,
                     border: `1px solid ${active ? C.lime : C.borderAccent}`,
                     background: active ? C.limeDarker : C.surface2,
@@ -292,7 +292,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: 5,
+                gap: 6,
               }}
             >
               FILTERS
@@ -303,7 +303,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                   borderRadius: 999,
                   fontSize: 10,
                   fontWeight: 700,
-                  padding: '1px 5px',
+                  padding: '1px 6px',
                   lineHeight: 1.4,
                 }}>
                   {activeCompetitions.size}
@@ -381,7 +381,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                   <Label style={{ fontSize: 10 }}>{game.competition}</Label>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     {game.live ? (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                         <div style={{ width: 5, height: 5, borderRadius: '50%', background: C.red }} />
                         <span style={{ fontFamily: SF, fontSize: 12, fontWeight: 700, color: C.lime }}>{game.time}</span>
                       </div>
@@ -395,7 +395,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                 <div style={{ display: 'flex', alignItems: 'center', marginBottom: hasOdds ? 10 : 0 }}>
                   <div style={{ flex: 1 }}>
                     <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.white, lineHeight: 1.1 }}>{game.homeCode}</div>
-                    <div style={{ fontFamily: SF, fontSize: 12, color: C.mutedAlt, marginTop: 3 }}>{game.homeName}</div>
+                    <div style={{ fontFamily: SF, fontSize: 12, color: C.mutedAlt, marginTop: 4 }}>{game.homeName}</div>
                   </div>
                   <div style={{ flexShrink: 0, background: C.card, border: `1px solid ${sel ? C.limeDark : C.borderAccent}`, borderRadius: 4, padding: game.live ? '5px 12px' : '4px 11px', minWidth: 40, textAlign: 'center' }}>
                     {game.live
@@ -405,7 +405,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                   </div>
                   <div style={{ flex: 1, textAlign: 'right' }}>
                     <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.white, lineHeight: 1.1 }}>{game.awayCode}</div>
-                    <div style={{ fontFamily: SF, fontSize: 12, color: C.mutedAlt, marginTop: 3 }}>{game.awayName}</div>
+                    <div style={{ fontFamily: SF, fontSize: 12, color: C.mutedAlt, marginTop: 4 }}>{game.awayName}</div>
                   </div>
                 </div>
 
@@ -434,7 +434,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                           flex: 1,
                           background: C.card,
                           borderRadius: 4,
-                          padding: '5px 0',
+                          padding: '6px 0',
                           textAlign: 'center',
                         }}
                       >
@@ -462,7 +462,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
           gap: 12,
         }}>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontFamily: SF, fontSize: 10, color: C.mutedAlt, letterSpacing: '0.5px', marginBottom: 3 }}>SELECTED</div>
+            <div style={{ fontFamily: SF, fontSize: 10, color: C.mutedAlt, letterSpacing: '0.5px', marginBottom: 4 }}>SELECTED</div>
             <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: C.white, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {selectedGame.homeName} vs {selectedGame.awayName}
             </div>
@@ -471,7 +471,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
             onClick={handleCreate}
             style={{
               flexShrink: 0,
-              padding: '13px 20px',
+              padding: '12px 20px',
               background: C.lime,
               border: 'none',
               borderRadius: 4,
@@ -518,7 +518,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
               background: C.bg,
               borderTop: `1px solid ${C.borderAccent}`,
               borderRadius: '4px 4px 0 0',
-              paddingBottom: 28,
+              paddingBottom: 24,
             }}
           >
             {/* Handle */}
@@ -569,7 +569,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                       key={day}
                       onClick={() => setActiveDay(day)}
                       style={{
-                        padding: '9px 16px',
+                        padding: '8px 16px',
                         borderRadius: 4,
                         border: `1px solid ${active ? C.lime : C.border}`,
                         background: active ? C.limeDarker : C.surface2,

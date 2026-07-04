@@ -142,7 +142,7 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
             background: C.surface2,
             border: `1px solid ${C.lime}`,
             borderRadius: 4,
-            padding: '14px 17px',
+            padding: '14px 16px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -173,7 +173,7 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
             background: C.surface2,
             border: `1px solid ${C.borderAccent}`,
             borderRadius: 4,
-            padding: 17,
+            padding: 16,
             display: 'flex',
             gap: 16,
             alignItems: 'center',
@@ -186,7 +186,7 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
           {!reduce && (
             <div style={{ position: 'absolute', left: 28, top: '50%', width: 60, height: 60, marginTop: -30, borderRadius: '50%', background: 'radial-gradient(circle, rgba(195,244,0,0.55), transparent 70%)', animation: `rsBurst 550ms ${E.pop} both`, animationDelay: `${mvpDelay + 60}ms`, pointerEvents: 'none' }} />
           )}
-          <div style={{ background: C.card, border: `1px solid ${C.lime}`, borderRadius: 4, padding: 9, flexShrink: 0, position: 'relative', fontSize: 24 }}>
+          <div style={{ background: C.card, border: `1px solid ${C.lime}`, borderRadius: 4, padding: 8, flexShrink: 0, position: 'relative', fontSize: 24 }}>
             🏆
           </div>
           <div style={{ flex: 1, position: 'relative' }}>

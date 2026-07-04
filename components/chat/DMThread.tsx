@@ -105,7 +105,7 @@ export default function DMThread({ partner, messages, reactions, myMemberId, onS
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend() } }}
           placeholder={`Reply to ${partner.name}…`}
           maxLength={500}
-          style={{ flex: 1, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 4, padding: '9px 12px', fontFamily: SF, fontSize: 16, color: C.text, outline: 'none' }}
+          style={{ flex: 1, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 4, padding: '8px 12px', fontFamily: SF, fontSize: 16, color: C.text, outline: 'none' }}
         />
         <button
           type="button"

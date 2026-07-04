@@ -85,7 +85,7 @@ export default function GroupChat({ messages, reactions, members, myMemberId, on
             const sender = membersById.get(msg.sender_member_id)
             return (
               <div key={msg.id} style={{ textAlign: 'center', padding: '2px 0' }}>
-                <span style={{ fontFamily: SF, fontSize: 12, color: C.mutedAlt, background: C.surface, borderRadius: 4, padding: '3px 10px', display: 'inline-block' }}>
+                <span style={{ fontFamily: SF, fontSize: 12, color: C.mutedAlt, background: C.surface, borderRadius: 4, padding: '4px 10px', display: 'inline-block' }}>
                   {sender?.name ?? 'Someone'} {msg.content}
                 </span>
               </div>
@@ -119,7 +119,7 @@ export default function GroupChat({ messages, reactions, members, myMemberId, on
             onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void (handleSend as () => void)() } }}
             placeholder="Message group…"
             maxLength={500}
-            style={{ flex: 1, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 4, padding: '9px 12px', fontFamily: SF, fontSize: 16, color: C.text, outline: 'none' }}
+            style={{ flex: 1, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 4, padding: '8px 12px', fontFamily: SF, fontSize: 16, color: C.text, outline: 'none' }}
           />
           <button type="button" onClick={() => void (handleSend as () => void)()} disabled={!input.trim() || sending} aria-label="Send message"
             style={{ width: 36, height: 36, background: (input.trim() && !sending) ? C.lime : C.surface, border: 'none', borderRadius: 4, cursor: (input.trim() && !sending) ? 'pointer' : 'default', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, flexShrink: 0, transition: 'background 120ms' }}>

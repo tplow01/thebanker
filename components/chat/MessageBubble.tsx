@@ -86,7 +86,7 @@ export default function MessageBubble({ message, sender, isMe, reactions, myMemb
                   color: C.text,
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 3,
+                  gap: 4,
                   transition: 'border-color 120ms',
                 }}
               >

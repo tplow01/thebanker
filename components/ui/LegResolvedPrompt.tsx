@@ -63,7 +63,7 @@ export default function LegResolvedPrompt({
               color: accentColor,
               background: badgeBg,
               borderRadius: 4,
-              padding: '2px 5px',
+              padding: '2px 6px',
               flexShrink: 0,
               letterSpacing: '0.5px',
             }}

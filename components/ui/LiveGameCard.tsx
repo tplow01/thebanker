@@ -199,7 +199,7 @@ export default function LiveGameCard({ match, onOpenStats, showStats = true, act
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 4, background: C.card, border: `1px solid ${C.borderAccent}`, padding: '5px 9px', fontVariantNumeric: 'tabular-nums' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4, background: C.card, border: `1px solid ${C.borderAccent}`, padding: '6px 8px', fontVariantNumeric: 'tabular-nums' }}>
             <div
               className={isLive ? 'live-dot-animate' : undefined}
               style={{ width: 7, height: 7, borderRadius: '50%', background: isLive ? C.red : C.mutedAlt, flexShrink: 0 }}

@@ -95,7 +95,7 @@ export default function ComboBox({ value, onChange, options, placeholder, hint, 
           )}
           <div style={{ maxHeight: 240, overflowY: 'auto' }}>
             {filtered.length === 0 ? (
-              <div style={{ padding: '13px 14px', fontSize: 14, color: C.placeholder, fontFamily: SF }}>No players found</div>
+              <div style={{ padding: '12px 14px', fontSize: 14, color: C.placeholder, fontFamily: SF }}>No players found</div>
             ) : (
               filtered.map((opt, idx) => {
                 const isSelected = opt.value === value
@@ -108,7 +108,7 @@ export default function ComboBox({ value, onChange, options, placeholder, hint, 
                     onClick={() => { try { onChange(opt.value) } finally { setOpen(false); setQuery('') } }}
                     style={{
                       width: '100%',
-                      padding: '13px 14px',
+                      padding: '12px 14px',
                       background: isSelected ? C.limeDarker : 'transparent',
                       border: 'none',
                       borderBottom: isLast ? 'none' : `1px solid ${C.border}`,

@@ -179,12 +179,12 @@ export default function PredictBuilder({ room, onSubmit, onBack, slips = [], mem
         )}
 
         {!loading && !error && tailable.length > 0 && (
-          <div style={{ marginBottom: 28 }}>
+          <div style={{ marginBottom: 24 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
               <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 16, color: C.white }}>TAIL THE ROOM</span>
               <span style={{ fontFamily: SF, fontSize: 12, color: C.limeOutline, letterSpacing: '0.8px' }}>RIDE WITH YOUR FRIENDS</span>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {tailable.map(t => {
                 const on = Boolean(selected[t.id])
                 return (
@@ -233,7 +233,7 @@ export default function PredictBuilder({ room, onSubmit, onBack, slips = [], mem
           })).filter(g => g.outcomes.length > 0)
 
           return (
-            <div key={key} style={{ marginBottom: 28 }}>
+            <div key={key} style={{ marginBottom: 24 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
                 <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 16, color: C.white }}>
                   {m.homeCode} <span style={{ color: C.muted }}>vs</span> {m.awayCode}
@@ -242,10 +242,10 @@ export default function PredictBuilder({ room, onSubmit, onBack, slips = [], mem
               </div>
               {grouped.map(group => (
                 <div key={group.label} style={{ marginBottom: 14 }}>
-                  <div style={{ fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.muted, letterSpacing: '1px', marginBottom: 7 }}>
+                  <div style={{ fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.muted, letterSpacing: '1px', marginBottom: 8 }}>
                     {group.label}
                   </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                     {group.outcomes.map(o => {
                       const on = Boolean(selected[o.id])
                       return (
