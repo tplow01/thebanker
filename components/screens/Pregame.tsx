@@ -447,7 +447,7 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
               maxWidth: 430,
               background: C.surface,
               borderTop: `1px solid ${C.border}`,
-              borderRadius: '8px 8px 0 0',
+              borderRadius: '4px 4px 0 0',
               padding: 24,
               display: 'flex',
               flexDirection: 'column',

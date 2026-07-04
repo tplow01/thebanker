@@ -84,8 +84,7 @@ export default function ComboBox({ value, onChange, options, placeholder, hint, 
             background: C.surface,
             border: `1px solid ${C.border}`,
             borderTop: 'none',
-            borderRadius: '0 0 8px 8px',
-            boxShadow: '0 8px 28px rgba(0,0,0,0.7)',
+            borderRadius: '0 0 4px 4px',
             overflow: 'hidden',
           }}
         >

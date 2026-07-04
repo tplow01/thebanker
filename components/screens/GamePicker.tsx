@@ -517,9 +517,8 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
               overflowY: 'auto',
               background: C.bg,
               borderTop: `1px solid ${C.borderAccent}`,
-              borderRadius: '16px 16px 0 0',
+              borderRadius: '4px 4px 0 0',
               paddingBottom: 28,
-              boxShadow: '0 -18px 45px rgba(0,0,0,0.42)',
             }}
           >
             {/* Handle */}

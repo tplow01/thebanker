@@ -309,9 +309,8 @@ export default function MatchStatsSheet({ match, open, onClose, inline, inlineSc
             overflowY: 'auto',
             background: C.bg,
             borderTop: `1px solid ${C.borderAccent}`,
-            borderRadius: '16px 16px 0 0',
+            borderRadius: '4px 4px 0 0',
             padding: '0 0 28px',
-            boxShadow: '0 -18px 45px rgba(0,0,0,0.42)',
             animation: 'match-stats-sheet-up 320ms cubic-bezier(0.32, 0.72, 0, 1)',
           }}
         >

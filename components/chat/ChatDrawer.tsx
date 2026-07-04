@@ -78,7 +78,7 @@ export default function ChatDrawer({
           bottom: kbOffset, left: 0, right: 0,
           height: drawerHeight,
           background: C.surface,
-          borderRadius: '16px 16px 0 0',
+          borderRadius: '4px 4px 0 0',
           borderTop: `1px solid ${C.border}`,
           zIndex: 201,
           display: 'flex',
