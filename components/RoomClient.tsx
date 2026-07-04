@@ -852,7 +852,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
             key={`${reactionToast.reactorName}-${reactionToast.emoji}-${reactionToast.ts}`}
             reactorName={reactionToast.reactorName}
             emoji={reactionToast.emoji}
-            onTap={() => {/* no navigation needed — they're already on slips view */}}
+            onTap={() => { /* tab state is in RoomHome — no cross-component tab switching without prop threading */ }}
             onDismiss={() => setReactionToast(null)}
           />
         )}
