@@ -1345,7 +1345,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
                     fontFamily: SF,
                     fontWeight: 700,
                     fontSize: 12,
-                    letterSpacing: '0.96px',
+                    letterSpacing: '0.8px',
                     color: active ? C.limeDark : C.mutedAlt,
                     textTransform: 'uppercase',
                   }}
@@ -1548,7 +1548,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
                               fontFamily: SF,
                               fontWeight: 700,
                               fontSize: 12,
-                              letterSpacing: '0.96px',
+                              letterSpacing: '0.8px',
                               color: active ? C.limeDark : C.mutedAlt,
                               textTransform: 'uppercase',
                             }}
@@ -1664,7 +1664,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
                             fontFamily: SF,
                             fontWeight: 700,
                             fontSize: 12,
-                            letterSpacing: '0.96px',
+                            letterSpacing: '0.8px',
                             color: active ? C.limeDark : C.mutedAlt,
                             textTransform: 'uppercase',
                           }}
@@ -1823,7 +1823,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
                             fontFamily: SF,
                             fontWeight: 700,
                             fontSize: 12,
-                            letterSpacing: '0.96px',
+                            letterSpacing: '0.8px',
                             color: active ? C.limeDark : C.mutedAlt,
                             textTransform: 'uppercase',
                           }}
@@ -1908,7 +1908,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
                 fontWeight: 700,
                 fontSize: 12,
                 color: playerPickBlocked ? C.mutedAlt : C.limeDark,
-                letterSpacing: '0.96px',
+                letterSpacing: '0.8px',
               }}
             >
               ADD
@@ -2228,7 +2228,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
               fontFamily: SF,
               fontWeight: 700,
               fontSize: 12,
-              letterSpacing: '0.96px',
+              letterSpacing: '0.8px',
               color: canSubmit ? C.limeDark : C.mutedAlt,
               textTransform: 'uppercase',
               opacity: submitting ? 0.6 : 1,

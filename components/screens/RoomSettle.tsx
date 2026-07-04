@@ -151,7 +151,7 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
           }}
         >
           <div>
-            <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.lime, letterSpacing: '0.96px', marginBottom: 4 }}>
+            <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.lime, letterSpacing: '0.8px', marginBottom: 4 }}>
               {myEntry.payout >= 0 ? 'YOUR RETURN' : 'YOUR P/L'}
             </div>
             <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 32, color: myEntry.payout >= 0 ? C.lime : C.red, fontVariantNumeric: 'tabular-nums' }}>
@@ -190,7 +190,7 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
             🏆
           </div>
           <div style={{ flex: 1, position: 'relative' }}>
-            <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.lime, letterSpacing: '0.96px', marginBottom: 4 }}>
+            <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.lime, letterSpacing: '0.8px', marginBottom: 4 }}>
               Session MVP
             </div>
             <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: C.text }}>{mvp.member.name}</div>
@@ -253,7 +253,7 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
               fontFamily: SF,
               fontWeight: 700,
               fontSize: 12,
-              letterSpacing: '0.96px',
+              letterSpacing: '0.8px',
               color: C.text,
               textTransform: 'uppercase',
               transition: `background 150ms ${E.pop}, color 150ms ${E.pop}`,
@@ -273,7 +273,7 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
               fontFamily: SF,
               fontWeight: 700,
               fontSize: 12,
-              letterSpacing: '0.96px',
+              letterSpacing: '0.8px',
               color: C.limeDark,
               textTransform: 'uppercase',
               transition: `background 150ms ${E.pop}, color 150ms ${E.pop}`,

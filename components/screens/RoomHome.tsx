@@ -864,7 +864,7 @@ export default function RoomHome({
                 </div>
                 {isHost ? (
                   <button onClick={onSettle} disabled={settling}
-                    style={{ width: '100%', height: 48, background: settling ? C.surface2 : C.lime, border: `1px solid ${settling ? C.borderAccent : C.lime}`, borderRadius: 4, cursor: settling ? 'default' : 'pointer', opacity: settling ? 0.6 : 1, fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.96px', color: settling ? C.mutedAlt : C.limeDark, textTransform: 'uppercase', transition: `background 150ms ${E.pop}, color 150ms ${E.pop}` }}>
+                    style={{ width: '100%', height: 48, background: settling ? C.surface2 : C.lime, border: `1px solid ${settling ? C.borderAccent : C.lime}`, borderRadius: 4, cursor: settling ? 'default' : 'pointer', opacity: settling ? 0.6 : 1, fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.8px', color: settling ? C.mutedAlt : C.limeDark, textTransform: 'uppercase', transition: `background 150ms ${E.pop}, color 150ms ${E.pop}` }}>
                     {settling ? 'CLOSING…' : 'CONFIRM & CLOSE →'}
                   </button>
                 ) : (
@@ -874,7 +874,7 @@ export default function RoomHome({
             )}
             {predictorLadder.length >= 2 && (
               <div style={{ background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '10px 12px', marginBottom: 4 }}>
-                <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, letterSpacing: '0.96px', textTransform: 'uppercase', color: C.limeOutline, marginBottom: 8 }}>
+                <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, letterSpacing: '0.8px', textTransform: 'uppercase', color: C.limeOutline, marginBottom: 8 }}>
                   PREDICTORS · VIRTUAL P/L
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -985,7 +985,7 @@ export default function RoomHome({
       <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, background: 'rgba(19,19,19,0.96)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)', borderTop: `1px solid ${C.border}`, padding: '12px 24px 24px', zIndex: 100 }}>
         {activeTab === 'slips' && !hasMySlip && (
           <button type="button" onClick={onAddSlip}
-            style={{ width: '100%', height: 48, background: C.lime, border: 'none', borderRadius: 4, cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.96px', color: C.limeDark, textTransform: 'uppercase' }}>
+            style={{ width: '100%', height: 48, background: C.lime, border: 'none', borderRadius: 4, cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.8px', color: C.limeDark, textTransform: 'uppercase' }}>
             + ADD SLIP
           </button>
         )}
@@ -1039,14 +1039,14 @@ export default function RoomHome({
             <button
               type="button"
               onClick={() => setSlipSheetOpen(o => !o)}
-              style={{ flex: 3, height: 48, background: C.lime, border: 'none', borderRadius: 4, cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.96px', color: C.limeDark, textTransform: 'uppercase' }}
+              style={{ flex: 3, height: 48, background: C.lime, border: 'none', borderRadius: 4, cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.8px', color: C.limeDark, textTransform: 'uppercase' }}
             >
               YOUR SLIP
             </button>
             <button
               type="button"
               onClick={onAddSlip}
-              style={{ flex: 1, height: 48, background: 'transparent', border: `1px solid ${C.borderAccent}`, borderRadius: 4, cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.96px', color: C.text, textTransform: 'uppercase' }}
+              style={{ flex: 1, height: 48, background: 'transparent', border: `1px solid ${C.borderAccent}`, borderRadius: 4, cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.8px', color: C.text, textTransform: 'uppercase' }}
             >
               EDIT
             </button>
@@ -1060,7 +1060,7 @@ export default function RoomHome({
           <div onClick={() => setSlipSheetOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 98 }} />
           <div style={{ position: 'fixed', bottom: 84, left: 0, right: 0, zIndex: 99, padding: '0 24px' }}>
             <div style={{ background: C.surface, border: `1px solid ${C.borderAccent}`, borderRadius: '4px 4px 0 0', padding: '16px' }}>
-              <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, letterSpacing: '0.96px', textTransform: 'uppercase', color: C.lime, marginBottom: 12 }}>
+              <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, letterSpacing: '0.8px', textTransform: 'uppercase', color: C.lime, marginBottom: 12 }}>
                 YOUR SLIP
               </div>
               <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -1070,7 +1070,7 @@ export default function RoomHome({
                   return (
                     <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: i < mySlipEntry.slip.legs.length - 1 ? `1px solid ${C.border}` : 'none' }}>
                       <span style={{ fontFamily: SF, fontSize: 14, color: C.text }}>{leg.text}</span>
-                      <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, letterSpacing: '0.96px', color: statusColor }}>{statusLabel}</span>
+                      <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, letterSpacing: '0.8px', color: statusColor }}>{statusLabel}</span>
                     </div>
                   )
                 })}

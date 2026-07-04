@@ -186,7 +186,7 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
                 fontFamily: SF,
                 fontWeight: 700,
                 fontSize: 12,
-                letterSpacing: '0.96px',
+                letterSpacing: '0.8px',
                 color: C.white,
                 textTransform: 'uppercase',
               }}
@@ -407,7 +407,7 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
               fontFamily: SF,
               fontWeight: 700,
               fontSize: 12,
-              letterSpacing: '0.96px',
+              letterSpacing: '0.8px',
               color: canStart ? C.limeDark : C.mutedAlt,
               textTransform: 'uppercase',
               opacity: starting ? 0.6 : 1,

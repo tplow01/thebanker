@@ -59,7 +59,7 @@ function getKickoffLabel(match: Match): string {
 function StatCell({ label, value }: { label: string; value: string }) {
   return (
     <div style={{ minWidth: 0, textAlign: 'center' }}>
-      <Label style={{ display: 'block', marginBottom: 4, fontSize: 12, letterSpacing: '0.96px' }}>{label}</Label>
+      <Label style={{ display: 'block', marginBottom: 4, fontSize: 12, letterSpacing: '0.8px' }}>{label}</Label>
       <span style={{ display: 'block', fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.white, letterSpacing: '0.4px', lineHeight: '15px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
         {value}
       </span>
@@ -204,11 +204,11 @@ export default function LiveGameCard({ match, onOpenStats, showStats = true, act
               className={isLive ? 'live-dot-animate' : undefined}
               style={{ width: 7, height: 7, borderRadius: '50%', background: isLive ? C.red : C.mutedAlt, flexShrink: 0 }}
             />
-            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.96px', color: C.text, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', lineHeight: '12px' }}>
+            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.8px', color: C.text, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', lineHeight: '12px' }}>
               {isUpcoming ? getKickoffLabel(match) : liveText}
             </span>
           </div>
-          <Label style={{ color: C.mutedAlt, textAlign: 'right', fontSize: 12, letterSpacing: '0.96px' }}>
+          <Label style={{ color: C.mutedAlt, textAlign: 'right', fontSize: 12, letterSpacing: '0.8px' }}>
             {match.competition}
           </Label>
         </div>

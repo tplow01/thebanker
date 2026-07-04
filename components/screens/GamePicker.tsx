@@ -329,7 +329,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
             <div style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt, marginBottom: 16 }}>Check your connection and try again.</div>
             <button
               onClick={loadGames}
-              style={{ background: C.lime, border: 'none', borderRadius: 4, cursor: 'pointer', padding: '12px 24px', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.96px', color: C.limeDark, textTransform: 'uppercase', transition: `background 150ms ${E.pop}` }}
+              style={{ background: C.lime, border: 'none', borderRadius: 4, cursor: 'pointer', padding: '12px 24px', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.8px', color: C.limeDark, textTransform: 'uppercase', transition: `background 150ms ${E.pop}` }}
             >
               RETRY
             </button>

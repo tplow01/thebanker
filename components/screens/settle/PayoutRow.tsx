@@ -71,7 +71,7 @@ export default function PayoutRow({ entry: r, rank, isTop, revealDelay, reduce }
               <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.white }}>{r.member.name}</span>
               {isTop && (
                 <div style={{ background: C.lime, borderRadius: 2, padding: '2px 8px' }}>
-                  <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.limeDarker, letterSpacing: '0.96px' }}>MVP</span>
+                  <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.limeDarker, letterSpacing: '0.8px' }}>MVP</span>
                 </div>
               )}
             </div>

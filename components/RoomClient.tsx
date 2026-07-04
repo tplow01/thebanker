@@ -73,7 +73,7 @@ function MissingMatchScreen({ onGoHome }: { onGoHome: () => void }) {
           fontWeight: 700,
           color: C.limeDark,
           textTransform: 'uppercase',
-          letterSpacing: '0.96px',
+          letterSpacing: '0.8px',
         }}
       >
         Create new room
