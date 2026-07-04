@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, type ReactNode } from 'react'
 import { C, SF, E } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
 import SelectDropdown from '@/components/ui/SelectDropdown'
@@ -642,6 +642,10 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
   const [parsed, setParsed] = useState<ParsedSlip | null>(null)
   const isPrizePicks = parsed?.sportsbook === 'PrizePicks'
   const [legs, setLegs] = useState<Leg[]>(initialLegs ?? [])
+  // Legs already committed on the slip being edited (by reference). You can add
+  // and delete freely, but a committed leg can't be removed once its game is
+  // underway or it has settled — only newly-added, not-yet-started legs go.
+  const committedLegsRef = useRef<Set<Leg>>(new Set(initialLegs ?? []))
   const [wager, setWager] = useState(initialWager != null ? String(initialWager) : '')
   const [finalOdds, setFinalOdds] = useState('')
   const [addingLeg, setAddingLeg] = useState(false)
@@ -682,6 +686,15 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
     }
     return Array.from(byFx.values())
   })()
+
+  // A committed leg is locked (can't be edited/removed) once its game has kicked
+  // off or it has settled. Newly-added legs are always free to remove.
+  const legLocked = (leg: Leg): boolean => {
+    if (!committedLegsRef.current.has(leg)) return false
+    if (leg.status === 'hit' || leg.status === 'miss') return true
+    const g = availableGames.find(gm => String(gm.fixtureId ?? '') === String(leg.fixtureId ?? ''))
+    return !!g && g.time !== 0
+  }
 
   // Fetch the league game list once so legs can reference games not yet in the room.
   useEffect(() => {
@@ -1960,7 +1973,39 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
           </div>
         )}
 
-        {legs.map((leg, i) => (
+        {(() => {
+          // Group legs by game with one header each (multi-game rooms only), so
+          // the game is assigned once per group instead of a dropdown on every leg.
+          const isMulti = availableGames.length > 1
+          const items = legs.map((leg, i) => ({ leg, i }))
+          if (isMulti) items.sort((a, b) => String(a.leg.fixtureId ?? '~').localeCompare(String(b.leg.fixtureId ?? '~')))
+          const rows: ReactNode[] = []
+          let lastKey: string | null = null
+          for (const { leg, i } of items) {
+            const grpKey = String(leg.fixtureId ?? '')
+            if (isMulti && grpKey !== lastKey) {
+              lastKey = grpKey
+              const g = availableGames.find(gm => String(gm.fixtureId ?? '') === grpKey)
+              rows.push(
+                <div key={`hdr-${grpKey || 'none'}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 4 }}>
+                  <Label style={{ color: g ? C.limeOutline : C.red }}>{g ? `${g.homeCode || g.homeName} v ${g.awayCode || g.awayName}` : 'UNASSIGNED'}</Label>
+                  {!g && (
+                    <div style={{ minWidth: 150 }}>
+                      <SelectDropdown
+                        value=""
+                        onChange={(fx) => {
+                          const gm = availableGames.find(x => String(x.fixtureId ?? '') === fx)
+                          if (!gm) return
+                          setLegs(prev => prev.map(l => l.fixtureId ? l : stampLegGame(l, gm)))
+                        }}
+                        options={[{ value: '', label: 'Assign game…' }, ...availableGames.map(x => ({ value: String(x.fixtureId ?? ''), label: `${x.homeCode || x.homeName} v ${x.awayCode || x.awayName}` }))]}
+                      />
+                    </div>
+                  )}
+                </div>
+              )
+            }
+            rows.push(
           <div
             key={i}
             style={{
@@ -2067,29 +2112,14 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
                   <Label style={{ color: C.mutedAlt, borderBottom: `1px dashed ${C.border}` }}>Keep as untracked</Label>
                 </button>
               )}
-              {availableGames.length > 1 && (
-                <div style={{ marginTop: 8 }}>
-                  <Label style={{ color: C.mutedAlt, marginBottom: 4, display: 'block' }}>GAME</Label>
-                  <SelectDropdown
-                    value={leg.fixtureId ?? ''}
-                    onChange={(fx) => {
-                      const g = availableGames.find(gm => String(gm.fixtureId ?? '') === fx)
-                      if (!g) return
-                      setLegs(prev => prev.map((l, idx) => idx === i ? stampLegGame(l, g) : l))
-                    }}
-                    options={[
-                      { value: '', label: 'Assign game…' },
-                      ...availableGames.map(g => ({
-                        value: String(g.fixtureId ?? ''),
-                        label: `${g.homeCode || g.homeName} v ${g.awayCode || g.awayName}`,
-                      })),
-                    ]}
-                  />
-                </div>
-              )}
             </div>
             )}
             {editingLeg !== i && (
+              legLocked(leg) ? (
+                <div title="Underway or settled — can't be changed" style={{ display: 'flex', alignItems: 'center' }}>
+                  <Label style={{ color: C.mutedAlt }}>LOCKED</Label>
+                </div>
+              ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'flex-end' }}>
                 <button
                   onClick={() => setLegs(prev => prev.filter((_, idx) => idx !== i))}
@@ -2112,9 +2142,13 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
                   <Label style={{ color: C.lime }}>EDIT</Label>
                 </button>
               </div>
+              )
             )}
           </div>
-        ))}
+            )
+          }
+          return rows
+        })()}
 
         {legs.length > 0 && (
           <div
