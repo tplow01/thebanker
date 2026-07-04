@@ -177,7 +177,6 @@ function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onTogg
         borderRadius: 4,
         padding: 14,
         opacity: isBusted ? 0.6 : 1,
-        boxShadow: entry.isMe ? '0 0 15px rgba(195,244,0,0.15)' : 'none',
         transition: 'opacity 300ms ease',
       }}
     >
@@ -753,7 +752,7 @@ export default function RoomHome({
               type="button"
               onClick={() => handleSetActiveTab('chat')}
               aria-label={`Room pot $${pot.total.toFixed(2)} — open chat`}
-              style={{ width: '100%', margin: '8px 0 0', boxSizing: 'border-box', minHeight: SCORE_CARD_MIN_H, background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '24px 16px 16px', textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'row', gap: 16 }}
+              style={{ width: '100%', margin: '8px 0 0', boxSizing: 'border-box', height: SCORE_CARD_MIN_H, background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: 16, textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'row', gap: 16 }}
             >
               {/* Left column — room pot (hero) over my investment, hairline between */}
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
