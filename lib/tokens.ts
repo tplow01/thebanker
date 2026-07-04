@@ -11,22 +11,29 @@ export const C = {
   border:       '#2a2a2a',
   borderAccent: '#444933',
 
-  // Accent — lime
+  // Accent — lime (the one signal)
   lime:        '#c3f400',
   limeDark:    '#556d00',
   limeDarker:  '#263500',
   limeOutline: '#8e9379',
 
+  // Secondary accent — the ONE sanctioned second hue, for dual-series only
+  // (e.g. the two team stat bars). Home stays lime; the opponent is accent2.
+  accent2:     '#6a9df0',
+
   // Text
-  white:    '#ffffff',
-  text:     '#e5e2e1',
-  muted:    '#c8c6c5',
-  mutedAlt: '#d4c9ac',
+  white:       '#ffffff',
+  text:        '#e5e2e1',
+  muted:       '#c8c6c5',
+  mutedAlt:    '#d4c9ac',
+  placeholder: '#656464',
 
   // Semantic
   red:         '#ffb4ab',
+  redBorder:   '#7a2a2a',
   redDark:     '#2a1515',
   warning:     '#f4d17a',
+  warningBorder: '#8a6b1f',
   warningDark: '#2b220e',
   successDark: '#0f1a00',
 } as const
@@ -38,22 +45,28 @@ export type Color = typeof C[keyof typeof C]
 export const SF = "'Space Grotesk', sans-serif"
 
 export const T = {
-  // font sizes
+  // font sizes — "Terminal, Expanded" scale. Every text element snaps to one
+  // of these; each step has one job. Emoji glyphs and the session-code input
+  // (44/48) are the sanctioned exceptions.
+  micro: 10,   // tabular sublabels, timestamps, meta
+  sm:    12,   // caps labels, chips, buttons        (alias: label)
+  base:  14,   // captions, odds, helper             (alias: caption)
+  md:    16,   // body, inputs, leg text             (alias: body)
+  lg:    18,   // titles, names, section titles       (alias: title)
+  stat:  20,   // payout / stat numbers
+  xl:    24,   // headings, team codes, multipliers
+  '2xl': 32,   // data hero
+  '3xl': 40,   // display / live scores
+  '4xl': 48,   // session-code input (exception)
+
+  // back-compat alias — `xs` was the old name for the 10px micro step
   xs:   10,
-  sm:   12,
-  base: 14,
-  md:   16,
-  lg:   18,
-  xl:   24,
-  '2xl': 32,
-  '3xl': 40,
-  '4xl': 48,
 
   // tracking (letter-spacing px → string)
   trackingTight:  '-0.96px',
   trackingNormal:  '0.4px',
   trackingWide:    '0.56px',
-  trackingCaps:    '0.96px',
+  trackingCaps:    '0.8px',
 
   // line heights
   none:   1,
