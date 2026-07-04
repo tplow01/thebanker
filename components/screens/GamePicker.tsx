@@ -212,7 +212,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                     fontFamily: SF,
                     fontWeight: 700,
                     fontSize: 10,
-                    letterSpacing: '0.6px',
+                    letterSpacing: '0.8px',
                     color: active ? C.lime : C.mutedAlt,
                     textTransform: 'uppercase',
                   }}
@@ -265,7 +265,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                 fontFamily: SF,
                 fontWeight: 700,
                 fontSize: 10,
-                letterSpacing: '0.6px',
+                letterSpacing: '0.8px',
                 color: activeDay === 'Today' ? C.lime : C.mutedAlt,
                 display: 'flex',
                 alignItems: 'center',
@@ -287,7 +287,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                 fontFamily: SF,
                 fontWeight: 700,
                 fontSize: 10,
-                letterSpacing: '0.6px',
+                letterSpacing: '0.8px',
                 color: activeCompetitions.size > 0 ? C.lime : C.mutedAlt,
                 display: 'flex',
                 alignItems: 'center',
@@ -347,7 +347,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
             {filterCount > 0 && (
               <button
                 onClick={clearFilters}
-                style={{ display: 'block', margin: '14px auto 0', background: 'transparent', border: `1px solid ${C.limeOutline}`, borderRadius: 4, cursor: 'pointer', padding: '10px 20px', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.6px', color: C.lime, textTransform: 'uppercase' }}
+                style={{ display: 'block', margin: '14px auto 0', background: 'transparent', border: `1px solid ${C.limeOutline}`, borderRadius: 4, cursor: 'pointer', padding: '10px 20px', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.8px', color: C.lime, textTransform: 'uppercase' }}
               >
                 Clear filters
               </button>
@@ -400,7 +400,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                   <div style={{ flexShrink: 0, background: C.card, border: `1px solid ${sel ? C.limeDark : C.borderAccent}`, borderRadius: 4, padding: game.live ? '5px 12px' : '4px 11px', minWidth: 40, textAlign: 'center' }}>
                     {game.live
                       ? <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white }}>{game.homeScore} – {game.awayScore}</span>
-                      : <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.mutedAlt, letterSpacing: '0.5px' }}>VS</span>
+                      : <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.mutedAlt, letterSpacing: '0.8px' }}>VS</span>
                     }
                   </div>
                   <div style={{ flex: 1, textAlign: 'right' }}>
@@ -462,7 +462,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
           gap: 12,
         }}>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontFamily: SF, fontSize: 10, color: C.mutedAlt, letterSpacing: '0.5px', marginBottom: 4 }}>SELECTED</div>
+            <div style={{ fontFamily: SF, fontSize: 10, color: C.mutedAlt, letterSpacing: '0.8px', marginBottom: 4 }}>SELECTED</div>
             <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: C.white, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {selectedGame.homeName} vs {selectedGame.awayName}
             </div>
@@ -577,7 +577,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                         fontFamily: SF,
                         fontWeight: 700,
                         fontSize: 12,
-                        letterSpacing: '0.5px',
+                        letterSpacing: '0.8px',
                         color: active ? C.lime : C.mutedAlt,
                       }}
                     >

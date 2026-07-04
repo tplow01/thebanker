@@ -316,7 +316,7 @@ function BasketballMarketPicker({ value, onChange }: { value: TrackableMarket; o
                     fontFamily: SF,
                     fontSize: 10,
                     fontWeight: 700,
-                    letterSpacing: '0.5px',
+                    letterSpacing: '0.8px',
                     color: selected ? C.limeDark : C.mutedAlt,
                     cursor: 'pointer',
                     transition: 'background 120ms, border-color 120ms, color 120ms',
@@ -1119,7 +1119,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
                 fontFamily: SF,
                 fontSize: 12,
                 color: C.muted,
-                letterSpacing: '0.5px',
+                letterSpacing: '0.8px',
               }}
             >
               RE-UPLOAD
@@ -1267,7 +1267,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
                 fontFamily: SF,
                 fontSize: 12,
                 fontWeight: 700,
-                letterSpacing: '0.5px',
+                letterSpacing: '0.8px',
                 color: C.mutedAlt,
                 textTransform: 'uppercase',
               }}
@@ -1474,7 +1474,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
                       <div key={part.key} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                         {idx > 0 && <span style={{ fontFamily: SF, fontSize: 12, color: C.mutedAlt }}>+</span>}
                         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                          <span style={{ fontFamily: SF, fontSize: 10, fontWeight: 700, letterSpacing: '0.6px', color: C.mutedAlt }}>{part.label}</span>
+                          <span style={{ fontFamily: SF, fontSize: 10, fontWeight: 700, letterSpacing: '0.8px', color: C.mutedAlt }}>{part.label}</span>
                           <input
                             type="number"
                             min={0}
@@ -2029,7 +2029,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
               </div>
             ) : (
             <div style={{ flex: 1 }}>
-              <div style={{ fontFamily: SF, fontSize: 12, color: C.mutedAlt, letterSpacing: '0.3px', marginBottom: 4 }}>
+              <div style={{ fontFamily: SF, fontSize: 12, color: C.mutedAlt, letterSpacing: '0.4px', marginBottom: 4 }}>
                 {(leg.pickType ?? (leg.tracking ? 'player' : 'team')).charAt(0).toUpperCase() + (leg.pickType ?? (leg.tracking ? 'player' : 'team')).slice(1)}
               </div>
               <div style={{ fontFamily: SF, fontSize: 16, color: C.white, fontWeight: 400, marginBottom: 4 }}>{leg.text}</div>

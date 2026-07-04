@@ -225,7 +225,7 @@ export default function LiveGameCard({ match, onOpenStats, showStats = true, act
 
           <div style={{ background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: isUpcoming ? '5px 14px' : '5px 16px', display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, justifyContent: 'center', minWidth: 56 }}>
             {isUpcoming ? (
-              <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.mutedAlt, letterSpacing: '0.5px', lineHeight: '28px' }}>VS</span>
+              <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.mutedAlt, letterSpacing: '0.8px', lineHeight: '28px' }}>VS</span>
             ) : (
               <>
                 <AnimatedScore value={match.homeScore} />

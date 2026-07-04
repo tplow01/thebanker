@@ -157,7 +157,7 @@ function StatsBody({ match, statRows, hideScoreHeader, customize }: StatsBodyPro
             <button
               type="button"
               onClick={customize.onToggleEdit}
-              style={{ background: customize.editing ? C.lime : 'transparent', border: `1px solid ${customize.editing ? C.lime : C.border}`, borderRadius: 4, padding: '6px 10px', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 10, letterSpacing: '0.6px', textTransform: 'uppercase', color: customize.editing ? C.limeDark : C.mutedAlt }}
+              style={{ background: customize.editing ? C.lime : 'transparent', border: `1px solid ${customize.editing ? C.lime : C.border}`, borderRadius: 4, padding: '6px 10px', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 10, letterSpacing: '0.8px', textTransform: 'uppercase', color: customize.editing ? C.limeDark : C.mutedAlt }}
             >
               {customize.editing ? 'Done' : 'Customise'}
             </button>
@@ -173,7 +173,7 @@ function StatsBody({ match, statRows, hideScoreHeader, customize }: StatsBodyPro
                   type="button"
                   onClick={() => customize.onToggle(stat.id)}
                   aria-pressed={on}
-                  style={{ background: on ? C.lime : 'transparent', border: `1px solid ${on ? C.lime : C.border}`, borderRadius: 4, padding: '6px 12px', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.3px', color: on ? C.limeDark : C.mutedAlt, transition: 'background 150ms cubic-bezier(0,0,0.3,1), color 150ms cubic-bezier(0,0,0.3,1)' }}
+                  style={{ background: on ? C.lime : 'transparent', border: `1px solid ${on ? C.lime : C.border}`, borderRadius: 4, padding: '6px 12px', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.4px', color: on ? C.limeDark : C.mutedAlt, transition: 'background 150ms cubic-bezier(0,0,0.3,1), color 150ms cubic-bezier(0,0,0.3,1)' }}
                 >
                   {stat.label}
                 </button>

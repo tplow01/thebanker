@@ -242,7 +242,7 @@ export default function PredictBuilder({ room, onSubmit, onBack, slips = [], mem
               </div>
               {grouped.map(group => (
                 <div key={group.label} style={{ marginBottom: 14 }}>
-                  <div style={{ fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.muted, letterSpacing: '1px', marginBottom: 8 }}>
+                  <div style={{ fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.muted, letterSpacing: '0.8px', marginBottom: 8 }}>
                     {group.label}
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>

@@ -64,7 +64,7 @@ function TrackingProgress({ leg }: { leg: Leg }) {
   return (
     <div style={{ marginTop: 6 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-        <span style={{ fontFamily: SF, fontSize: 10, color: C.mutedAlt, letterSpacing: '0.6px', textTransform: 'uppercase' }}>
+        <span style={{ fontFamily: SF, fontSize: 10, color: C.mutedAlt, letterSpacing: '0.8px', textTransform: 'uppercase' }}>
           {label} {target} {marketLabel}
         </span>
         <span style={{ fontFamily: SF, fontSize: 12, fontWeight: 700, color: barColor }}>{current} / {target}</span>
@@ -103,14 +103,14 @@ function LegRow({ leg, showGameBadge }: { leg: Leg; showGameBadge?: boolean }) {
   const multLabel = legMultiplierLabel(leg)
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-      <span style={{ color: st.color, fontSize: 10, fontWeight: 700, letterSpacing: '0.6px', width: 32, flexShrink: 0, paddingTop: 4 }}>{st.label}</span>
+      <span style={{ color: st.color, fontSize: 10, fontWeight: 700, letterSpacing: '0.8px', width: 32, flexShrink: 0, paddingTop: 4 }}>{st.label}</span>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontFamily: SF, fontSize: 14, color: leg.status === 'miss' ? C.red : leg.status === 'pending' ? C.mutedAlt : C.white }}>
           {leg.text}
         </div>
         {badge && (
           <div style={{ marginTop: 4 }}>
-            <span style={{ fontFamily: SF, fontSize: 10, fontWeight: 700, letterSpacing: '0.5px', color: C.mutedAlt, background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '2px 6px' }}>
+            <span style={{ fontFamily: SF, fontSize: 10, fontWeight: 700, letterSpacing: '0.8px', color: C.mutedAlt, background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '2px 6px' }}>
               {badge}
             </span>
           </div>
@@ -452,7 +452,7 @@ function PlayerStatsView({ slips, members, players, sport, rosterPlayers, fixtur
                     return (
                       <div key={key} style={{ flex: 1, background: bg, border: `1px solid ${highlight === 'hit' ? C.lime : highlight === 'miss' ? C.red : C.borderAccent}`, borderRadius: 4, padding: '6px 8px', textAlign: 'center', transition: 'background 0.3s ease' }}>
                         <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: valColor }}>{val ?? 0}</div>
-                        <div style={{ fontFamily: SF, fontSize: 10, letterSpacing: '0.5px', color: textColor, textTransform: 'uppercase', marginTop: 1 }}>{label}</div>
+                        <div style={{ fontFamily: SF, fontSize: 10, letterSpacing: '0.8px', color: textColor, textTransform: 'uppercase', marginTop: 1 }}>{label}</div>
                       </div>
                     )
                   })}
@@ -462,7 +462,7 @@ function PlayerStatsView({ slips, members, players, sport, rosterPlayers, fixtur
                   {STAT_COLS.map(({ label }) => (
                     <div key={label} style={{ flex: 1, background: 'transparent', border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '6px 8px', textAlign: 'center' }}>
                       <div style={{ height: 14, background: C.borderAccent, borderRadius: 2, marginBottom: 4, animation: 'pulse 1.5s ease-in-out infinite' }} />
-                      <div style={{ fontFamily: SF, fontSize: 10, letterSpacing: '0.5px', color: C.mutedAlt, textTransform: 'uppercase' }}>{label}</div>
+                      <div style={{ fontFamily: SF, fontSize: 10, letterSpacing: '0.8px', color: C.mutedAlt, textTransform: 'uppercase' }}>{label}</div>
                     </div>
                   ))}
                 </div>
@@ -692,7 +692,7 @@ export default function RoomHome({
       {/* Header — fixed */}
       <div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 60, height: 72, display: 'flex', alignItems: 'center', padding: '0 24px', borderBottom: `1px solid ${C.border}`, background: C.bg, gap: 12 }}>
         <button type="button" onClick={() => setLeaveOpen(true)}
-          style={{ flexShrink: 0, background: 'transparent', border: `1px solid ${C.border}`, borderRadius: 4, padding: '10px 12px', cursor: 'pointer', fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.red, letterSpacing: '0.6px', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
+          style={{ flexShrink: 0, background: 'transparent', border: `1px solid ${C.border}`, borderRadius: 4, padding: '10px 12px', cursor: 'pointer', fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.red, letterSpacing: '0.8px', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
           LEAVE
         </button>
         <span style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)', fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 'calc(100% - 200px)', pointerEvents: 'none' }}>
@@ -704,7 +704,7 @@ export default function RoomHome({
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
             <path d="M6 1v7M3 4l3-3 3 3M2 9h8" stroke={C.mutedAlt} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          <span style={{ fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.mutedAlt, letterSpacing: '0.6px', textTransform: 'uppercase', whiteSpace: 'nowrap', flexShrink: 0 }}>
+          <span style={{ fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.mutedAlt, letterSpacing: '0.8px', textTransform: 'uppercase', whiteSpace: 'nowrap', flexShrink: 0 }}>
             {String(room.code)}
           </span>
         </button>
@@ -757,22 +757,22 @@ export default function RoomHome({
               {/* Left column — room pot (hero) over my investment, hairline between */}
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                 <div style={{ marginTop: 8 }}>
-                  <span style={{ display: 'block', fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.mutedAlt, letterSpacing: '0.7px', textTransform: 'uppercase', marginBottom: 6 }}>Room pot</span>
+                  <span style={{ display: 'block', fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.mutedAlt, letterSpacing: '0.8px', textTransform: 'uppercase', marginBottom: 6 }}>Room pot</span>
                   <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 40, lineHeight: 0.9, color: C.lime, letterSpacing: '-1.6px', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', overflow: 'hidden' }}>
                     ${Math.floor(pot.total)}<span style={{ fontSize: 24, letterSpacing: '-0.8px' }}>.{(pot.total % 1).toFixed(2).slice(2)}</span>
                   </span>
                 </div>
                 <div style={{ borderTop: `1px solid ${C.border}`, paddingTop: 10 }}>
-                  <span style={{ display: 'block', fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.mutedAlt, letterSpacing: '0.7px', textTransform: 'uppercase', marginBottom: 4 }}>Your investment</span>
+                  <span style={{ display: 'block', fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.mutedAlt, letterSpacing: '0.8px', textTransform: 'uppercase', marginBottom: 4 }}>Your investment</span>
                   <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white, fontVariantNumeric: 'tabular-nums' }}>{myInvestmentLabel}</span>
                 </div>
               </div>
 
               {/* Right column — LIVE marker up top, my position at the bottom */}
               <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'flex-end', textAlign: 'right', flexShrink: 0 }}>
-                <span style={{ fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.lime, letterSpacing: '0.9px', textTransform: 'uppercase' }}>Live</span>
+                <span style={{ fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.lime, letterSpacing: '0.8px', textTransform: 'uppercase' }}>Live</span>
                 <div>
-                  <span style={{ display: 'block', fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.mutedAlt, letterSpacing: '0.7px', textTransform: 'uppercase', marginBottom: 4 }}>Position</span>
+                  <span style={{ display: 'block', fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.mutedAlt, letterSpacing: '0.8px', textTransform: 'uppercase', marginBottom: 4 }}>Position</span>
                   <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 32, color: C.white, letterSpacing: '-1px', fontVariantNumeric: 'tabular-nums' }}>{myPositionLabel}</span>
                 </div>
               </div>

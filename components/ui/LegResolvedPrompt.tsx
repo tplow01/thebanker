@@ -65,7 +65,7 @@ export default function LegResolvedPrompt({
               borderRadius: 4,
               padding: '2px 6px',
               flexShrink: 0,
-              letterSpacing: '0.5px',
+              letterSpacing: '0.8px',
             }}
           >
             {badgeText}

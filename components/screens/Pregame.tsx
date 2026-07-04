@@ -84,7 +84,7 @@ function FixtureCard({ match }: { match: Match }) {
           )}
         </div>
         <div style={{ flexShrink: 0, marginTop: 2, background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '4px 12px', minWidth: 40, textAlign: 'center' }}>
-          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.mutedAlt, letterSpacing: '0.5px' }}>VS</span>
+          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.mutedAlt, letterSpacing: '0.8px' }}>VS</span>
         </div>
         <div style={{ flex: 1, textAlign: 'right' }}>
           <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.white, lineHeight: 1.1 }}>{match.awayCode}</div>
@@ -141,7 +141,7 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
         <button
           type="button"
           onClick={() => setLeaveOpen(true)}
-          style={{ background: 'transparent', border: `1px solid ${C.border}`, borderRadius: 4, padding: '8px 12px', cursor: 'pointer', fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.red, letterSpacing: '0.6px', textTransform: 'uppercase', flexShrink: 0 }}
+          style={{ background: 'transparent', border: `1px solid ${C.border}`, borderRadius: 4, padding: '8px 12px', cursor: 'pointer', fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.red, letterSpacing: '0.8px', textTransform: 'uppercase', flexShrink: 0 }}
         >
           LEAVE
         </button>
@@ -206,7 +206,7 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
                 fontWeight: 700,
                 fontSize: 12,
                 color: copied ? C.lime : C.mutedAlt,
-                letterSpacing: '0.6px',
+                letterSpacing: '0.8px',
                 transition: `background 150ms ${E.pop}, border-color 150ms ${E.pop}, color 150ms ${E.pop}`,
               }}
             >

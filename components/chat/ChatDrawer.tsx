@@ -105,7 +105,7 @@ export default function ChatDrawer({
             <button
               type="button"
               onClick={onClose}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.mutedAlt, letterSpacing: '0.6px', textTransform: 'uppercase', padding: 0 }}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.mutedAlt, letterSpacing: '0.8px', textTransform: 'uppercase', padding: 0 }}
             >
               CLOSE
             </button>
@@ -113,7 +113,7 @@ export default function ChatDrawer({
               <button
                 type="button"
                 onClick={onShareCode}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.lime, letterSpacing: '0.6px', textTransform: 'uppercase', padding: 0 }}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.lime, letterSpacing: '0.8px', textTransform: 'uppercase', padding: 0 }}
               >
                 SHARE CODE →
               </button>
