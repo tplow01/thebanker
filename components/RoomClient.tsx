@@ -10,6 +10,7 @@ import SettleLoader from '@/components/screens/SettleLoader'
 import AddSlipShell from '@/components/screens/AddSlipShell'
 import { C, SF } from '@/lib/tokens'
 import ChatToast from '@/components/chat/ChatToast'
+import ReactionToast from '@/components/chat/ReactionToast'
 import type { Room, Member, Slip, Leg, Match, Message, MessageReaction, SlipReaction } from '@/types'
 import type { PlayerMatchStats } from '@/lib/sportmonks'
 import { resolveTrackedLegs, type GameLive } from '@/lib/legTracking'
@@ -103,6 +104,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
   const [chatOpen, setChatOpen] = useState(false)
   const [lastReadAt, setLastReadAt] = useState<Date>(new Date(0))
   const [toastMessage, setToastMessage] = useState<{ id: string; senderName: string; content: string } | null>(null)
+  const [reactionToast, setReactionToast] = useState<{ reactorName: string; emoji: string } | null>(null)
   const chatOpenRef = useRef(chatOpen)
   useEffect(() => { chatOpenRef.current = chatOpen }, [chatOpen])
 
@@ -327,6 +329,16 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
             if (prev.find(r => r.id === (payload.new as SlipReaction).id)) return prev
             return [...prev, payload.new as SlipReaction]
           })
+          // Notify slip owner when someone else reacts to their slip
+          const reaction = payload.new as SlipReaction
+          const myMember = membersRef.current.find(m => m.user_id === myUserIdRef.current)
+          if (myMember) {
+            const targetSlip = slipsRef.current.find(s => s.id === reaction.slip_id)
+            if (targetSlip && targetSlip.member_id === myMember.id && reaction.member_id !== myMember.id) {
+              const reactor = membersRef.current.find(m => m.id === reaction.member_id)
+              if (reactor) setReactionToast({ reactorName: reactor.name, emoji: reaction.emoji })
+            }
+          }
         }
       )
       .on(
@@ -796,6 +808,15 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
             onDismiss={() => setToastMessage(null)}
           />
         )}
+        {reactionToast && (
+          <ReactionToast
+            key={`${reactionToast.reactorName}-${reactionToast.emoji}`}
+            reactorName={reactionToast.reactorName}
+            emoji={reactionToast.emoji}
+            onTap={() => {/* no navigation needed — they're already on slips view */}}
+            onDismiss={() => setReactionToast(null)}
+          />
+        )}
       </>
     )
   }
@@ -828,6 +849,15 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
             {...toastMessage}
             onTap={() => setChatOpen(true)}
             onDismiss={() => setToastMessage(null)}
+          />
+        )}
+        {reactionToast && (
+          <ReactionToast
+            key={`${reactionToast.reactorName}-${reactionToast.emoji}`}
+            reactorName={reactionToast.reactorName}
+            emoji={reactionToast.emoji}
+            onTap={() => {/* no navigation needed — they're already on slips view */}}
+            onDismiss={() => setReactionToast(null)}
           />
         )}
       </>
