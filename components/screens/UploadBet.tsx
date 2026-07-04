@@ -2033,7 +2033,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
               <div style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, letterSpacing: '0.3px', marginBottom: 3 }}>
                 {(leg.pickType ?? (leg.tracking ? 'player' : 'team')).charAt(0).toUpperCase() + (leg.pickType ?? (leg.tracking ? 'player' : 'team')).slice(1)}
               </div>
-              <div style={{ fontFamily: SF, fontSize: 15, color: C.white, fontWeight: 500, marginBottom: 3 }}>{leg.text}</div>
+              <div style={{ fontFamily: SF, fontSize: 15, color: C.white, fontWeight: 400, marginBottom: 3 }}>{leg.text}</div>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
                 {(() => {
                   const detail = formatLegPreviewDetail(leg)

@@ -65,7 +65,7 @@ export default function DMThread({ partner, messages, reactions, myMemberId, onS
         <div style={{ width: 28, height: 28, borderRadius: '50%', background: color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.bg }}>
           {partner.name[0].toUpperCase()}
         </div>
-        <span style={{ fontFamily: SF, fontSize: 13, fontWeight: 600, color: C.text }}>{partner.name}</span>
+        <span style={{ fontFamily: SF, fontSize: 13, fontWeight: 700, color: C.text }}>{partner.name}</span>
         <span style={{ marginLeft: 'auto', fontFamily: SF, fontSize: 10, color: C.mutedAlt, letterSpacing: '0.6px', textTransform: 'uppercase' }}>private</span>
       </div>
 

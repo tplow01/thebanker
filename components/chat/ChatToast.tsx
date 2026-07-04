@@ -52,7 +52,7 @@ export default function ChatToast({ senderName, content, onTap, onDismiss }: Cha
           justifyContent: 'center',
           fontFamily: SF,
           fontSize: 11,
-          fontWeight: 800,
+          fontWeight: 700,
           color: C.limeDark,
           flexShrink: 0,
         }}

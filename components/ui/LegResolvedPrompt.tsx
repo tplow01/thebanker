@@ -74,7 +74,7 @@ export default function LegResolvedPrompt({
             style={{
               fontFamily: SF,
               fontSize: 13,
-              fontWeight: 600,
+              fontWeight: 700,
               color: C.white,
               overflow: 'hidden',
               textOverflow: 'ellipsis',

@@ -316,7 +316,7 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
                 }}>
                   <span style={{ fontFamily: SF, fontSize: 18, color: C.mutedAlt, opacity: 0.55, lineHeight: 1 }}>+</span>
                 </div>
-                <span style={{ fontFamily: SF, fontSize: 13, fontWeight: 600, color: C.mutedAlt, opacity: 0.8 }}>
+                <span style={{ fontFamily: SF, fontSize: 13, fontWeight: 400, color: C.mutedAlt, opacity: 0.8 }}>
                   Open seat — waiting to join
                 </span>
               </div>

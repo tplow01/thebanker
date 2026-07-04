@@ -195,9 +195,9 @@ function StatsBody({ match, statRows, hideScoreHeader, customize }: StatsBodyPro
               return (
                 <div key={`${row.label}-${index}`} style={{ background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '11px 12px' }}>
                   <div style={{ display: 'grid', gridTemplateColumns: '56px 1fr 56px', gap: 8, alignItems: 'center' }}>
-                    <span style={{ fontFamily: SF, fontWeight: 500, fontSize: 17, color: C.white, lineHeight: '20px' }}>{parsed.homeLabel}</span>
+                    <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 17, color: C.white, lineHeight: '20px' }}>{parsed.homeLabel}</span>
                     <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 17, color: C.text, textAlign: 'center', lineHeight: '20px' }}>{row.label}</span>
-                    <span style={{ fontFamily: SF, fontWeight: 500, fontSize: 17, color: C.white, lineHeight: '20px', textAlign: 'right' }}>{parsed.awayLabel}</span>
+                    <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 17, color: C.white, lineHeight: '20px', textAlign: 'right' }}>{parsed.awayLabel}</span>
                   </div>
                   <div style={{ marginTop: 8, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, alignItems: 'center' }}>
                     <div style={{ height: 10, borderRadius: 999, background: C.surface2, overflow: 'hidden' }}>

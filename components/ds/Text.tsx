@@ -47,7 +47,7 @@ const VARIANTS: Record<Variant, CSSProperties> = {
   },
   mono: {
     fontFamily: SF,
-    fontWeight: 500,
+    fontWeight: 700,
     fontSize: T.sm,
     letterSpacing: T.trackingNormal,
     fontVariantNumeric: 'tabular-nums',

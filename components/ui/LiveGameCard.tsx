@@ -60,7 +60,7 @@ function StatCell({ label, value }: { label: string; value: string }) {
   return (
     <div style={{ minWidth: 0, textAlign: 'center' }}>
       <Label style={{ display: 'block', marginBottom: 4, fontSize: 12, letterSpacing: '0.96px' }}>{label}</Label>
-      <span style={{ display: 'block', fontFamily: SF, fontWeight: 500, fontSize: 12, color: C.white, letterSpacing: '0.4px', lineHeight: '15px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+      <span style={{ display: 'block', fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.white, letterSpacing: '0.4px', lineHeight: '15px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
         {value}
       </span>
     </div>
@@ -248,7 +248,7 @@ export default function LiveGameCard({ match, onOpenStats, showStats = true, act
         {/* Bottom band — fixed height so the carousel never jumps. Shows squad
             context (how many of the room's legs ride on this game) when provided. */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: 17 }}>
-          <span style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt, letterSpacing: '0.4px', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          <span style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt, letterSpacing: '0.4px', fontWeight: 400, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {pot ? (
               pot.bettors === 0 ? (
                 'No slips in the pot yet'
@@ -269,7 +269,7 @@ export default function LiveGameCard({ match, onOpenStats, showStats = true, act
               </>
             )}
           </span>
-          <span style={{ fontFamily: SF, fontSize: 14, color: C.lime, letterSpacing: '0.4px', fontWeight: 500, flexShrink: 0, paddingLeft: 10 }}>STATS →</span>
+          <span style={{ fontFamily: SF, fontSize: 14, color: C.lime, letterSpacing: '0.4px', fontWeight: 700, flexShrink: 0, paddingLeft: 10 }}>STATS →</span>
         </div>
         {showStats && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12, alignItems: 'center', width: '100%' }}>

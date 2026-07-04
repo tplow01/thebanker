@@ -200,7 +200,7 @@ export default function PredictBuilder({ room, onSubmit, onBack, slips = [], mem
                     }}
                   >
                     <span style={{ flex: 1, minWidth: 0 }}>
-                      <span style={{ display: 'block', fontFamily: SF, fontWeight: 500, fontSize: 13, color: on ? C.lime : C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.label}</span>
+                      <span style={{ display: 'block', fontFamily: SF, fontWeight: 700, fontSize: 13, color: on ? C.lime : C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.label}</span>
                       {t.via.length > 0 && (
                         <span style={{ display: 'block', fontFamily: SF, fontSize: 11, color: C.muted, marginTop: 2 }}>via {t.via.join(', ')}</span>
                       )}
@@ -260,7 +260,7 @@ export default function PredictBuilder({ room, onSubmit, onBack, slips = [], mem
                             transition: `background 0.15s ${E.pop}, border-color 0.15s ${E.pop}`,
                           }}
                         >
-                          <span style={{ fontFamily: SF, fontWeight: 500, fontSize: 13, color: on ? C.lime : C.text }}>{o.label}</span>
+                          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 13, color: on ? C.lime : C.text }}>{o.label}</span>
                           <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 13, color: on ? C.lime : C.mutedAlt }}>{o.odds}</span>
                         </button>
                       )
