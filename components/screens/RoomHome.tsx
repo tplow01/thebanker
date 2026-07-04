@@ -110,7 +110,6 @@ function LegRow({ leg, showGameBadge }: { leg: Leg; showGameBadge?: boolean }) {
   const multLabel = legMultiplierLabel(leg)
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-      <span style={{ color: st.color, fontSize: 10, fontWeight: 700, letterSpacing: '0.8px', width: 32, flexShrink: 0, paddingTop: 4 }}>{st.label}</span>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontFamily: SF, fontSize: 14, color: leg.status === 'miss' ? C.red : leg.status === 'pending' ? C.mutedAlt : C.white }}>
           {leg.text}
@@ -124,7 +123,14 @@ function LegRow({ leg, showGameBadge }: { leg: Leg; showGameBadge?: boolean }) {
         )}
         <TrackingProgress leg={leg} />
       </div>
-      <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: leg.status === 'miss' ? C.mutedAlt : C.text, flexShrink: 0, paddingTop: 1, letterSpacing: '-0.2px' }}>{multLabel}</span>
+      {/* Status on the right (where the odds sat) — the leg's verdict is the
+          thing you glance for; the ×multiplier drops below it when it's known. */}
+      <div style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2, paddingTop: 2 }}>
+        <span style={{ color: st.color, fontSize: 10, fontWeight: 700, letterSpacing: '0.8px' }}>{st.label}</span>
+        {multLabel !== '—' && (
+          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: leg.status === 'miss' ? C.mutedAlt : C.text, letterSpacing: '-0.2px' }}>{multLabel}</span>
+        )}
+      </div>
     </div>
   )
 }
