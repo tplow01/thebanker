@@ -90,6 +90,9 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
   const [members, setMembers] = useState<Member[]>(initialMembers)
   const [slips, setSlips] = useState<Slip[]>(initialSlips)
   const [view, setView] = useState<'room' | 'upload' | 'predict'>('room')
+  // When set, the Upload builder opens seeded with these legs (editing an
+  // existing slip); cleared for a fresh add so the builder starts empty.
+  const [editSlip, setEditSlip] = useState<{ legs: Leg[]; wager: number } | null>(null)
   const [myUserId, setMyUserId] = useState('')
   const [starting, setStarting] = useState(false)
   const [settling, setSettling] = useState(false)
@@ -704,6 +707,16 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
     setView('room')
   }, [room.id])
 
+  // Fresh add: empty builder. Edit: seed the builder with your real slip's legs
+  // so you tweak rather than re-enter (submitting replaces the slip).
+  const handleAddSlip = useCallback(() => { setEditSlip(null); setView('upload') }, [])
+  const handleEditSlip = useCallback(() => {
+    const myMember = membersRef.current.find(m => m.user_id === myUserIdRef.current)
+    const mine = myMember ? slipsRef.current.find(s => s.member_id === myMember.id && !s.is_prediction) : null
+    setEditSlip(mine ? { legs: mine.legs, wager: mine.wager ?? 0 } : null)
+    setView('upload')
+  }, [])
+
   const handleLegToggle = useCallback(async (slipId: string, legIndex: number) => {
     const slip = slips.find(s => s.id === slipId)
     if (!slip) return
@@ -862,6 +875,8 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
         onSubmitSlip={handleSlipSubmit}
         onSubmitPrediction={(p) => handleSlipSubmit({ ...p, notes: '', sportsbook: undefined, isPrediction: true })}
         onBack={() => setView('room')}
+        initialLegs={editSlip?.legs}
+        initialWager={editSlip?.wager}
       />
     )
   }
@@ -877,7 +892,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
           myUserId={myUserId}
           onStartSession={handleStartSession}
           onCancel={handleLeave}
-          onAddSlip={() => setView('upload')}
+          onAddSlip={handleAddSlip}
           starting={starting}
           chatProps={chatProps}
           chatUnreadCount={chatUnreadCount}
@@ -914,7 +929,8 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
           members={members}
           slips={slips}
           myUserId={myUserId}
-          onAddSlip={() => setView('upload')}
+          onAddSlip={handleAddSlip}
+          onEditSlip={handleEditSlip}
           onPredict={() => setView('predict')}
           onSettle={handleSettle}
           onLegToggle={handleLegToggle}

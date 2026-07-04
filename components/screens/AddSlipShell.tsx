@@ -18,6 +18,9 @@ interface Props {
   onSubmitSlip: (slip: { legs: Leg[]; wager: number; notes: string; mult: number; sportsbook?: string; games?: Match[] }) => Promise<void>
   onSubmitPrediction: (p: { legs: Leg[]; mult: number; wager: number; games?: Match[] }) => Promise<void> | void
   onBack: () => void
+  /** When editing an existing slip, seed the Upload tab's builder with its legs. */
+  initialLegs?: Leg[]
+  initialWager?: number
 }
 
 /**
@@ -27,7 +30,7 @@ interface Props {
  */
 export default function AddSlipShell({
   initialTab, match, roomGames,
-  onSubmitSlip, onSubmitPrediction, onBack,
+  onSubmitSlip, onSubmitPrediction, onBack, initialLegs, initialWager,
 }: Props) {
   const [tab, setTab] = useState<AddSlipTab>(initialTab)
 
@@ -69,7 +72,7 @@ export default function AddSlipShell({
           choices, no odds needed) and submit as a prediction. */}
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
         {tab === 'upload' ? (
-          <UploadBet embedded match={match} roomGames={roomGames} onSubmit={onSubmitSlip} onBack={onBack} />
+          <UploadBet embedded match={match} roomGames={roomGames} onSubmit={onSubmitSlip} onBack={onBack} initialLegs={initialLegs} initialWager={initialWager} />
         ) : (
           <UploadBet
             embedded

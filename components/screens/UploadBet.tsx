@@ -107,6 +107,10 @@ interface UploadBetProps {
   /** Prediction mode: no betslip to upload, so hide the OCR dropzone and build
    *  legs by hand from the full market palette. Submits as a free prediction. */
   manualOnly?: boolean
+  /** Editing an existing slip: seed the builder with its legs/wager so the user
+   *  tweaks rather than re-enters. Submitting replaces the slip. */
+  initialLegs?: Leg[]
+  initialWager?: number
 }
 
 const SOCCER_MARKET_OPTIONS: { value: TrackableMarket; label: string; helper: string }[] = [
@@ -621,7 +625,7 @@ function BasketballPlayerInput({ playerName, playerId, players, onChange }: Bask
   )
 }
 
-export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onBack, embedded = false, manualOnly = false }: UploadBetProps) {
+export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onBack, embedded = false, manualOnly = false, initialLegs, initialWager }: UploadBetProps) {
   // The game the leg being built belongs to. Defaults to the room's anchor; the
   // game selector switches it to any in-room or league game. Every `match.`
   // reference below follows this selection.
@@ -637,8 +641,8 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
   const [preview, setPreview] = useState<string | null>(null)
   const [parsed, setParsed] = useState<ParsedSlip | null>(null)
   const isPrizePicks = parsed?.sportsbook === 'PrizePicks'
-  const [legs, setLegs] = useState<Leg[]>([])
-  const [wager, setWager] = useState('')
+  const [legs, setLegs] = useState<Leg[]>(initialLegs ?? [])
+  const [wager, setWager] = useState(initialWager != null ? String(initialWager) : '')
   const [finalOdds, setFinalOdds] = useState('')
   const [addingLeg, setAddingLeg] = useState(false)
   const [comboParts, setComboParts] = useState<Record<string, string>>({})

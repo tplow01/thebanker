@@ -35,6 +35,7 @@ interface RoomHomeProps {
   slips: Slip[]
   myUserId: string
   onAddSlip: () => void
+  onEditSlip: () => void
   onPredict: () => void
   onSettle: () => Promise<void>
   onLegToggle: (slipId: string, legIndex: number) => Promise<void>
@@ -50,22 +51,33 @@ interface RoomHomeProps {
 }
 
 function TrackingProgress({ leg }: { leg: Leg }) {
-  // A leg shows the 0→target bar from one of two sources: a player prop
-  // (leg.tracking) or a match-level over/under (leg.overUnder + liveCurrent).
+  const isHit = leg.status === 'hit'
+  const isMiss = leg.status === 'miss'
+  // A numeric bar comes from one of two sources: a player prop (leg.tracking) or
+  // a match-level over/under with a live running total (leg.overUnder + liveCurrent).
   const t = leg.tracking
-  let target: number, overUnder: string | undefined, current: number, market: string
+  let numeric: { target: number; overUnder?: string; current: number; market: string } | null = null
   if (t) {
-    target = t.target; overUnder = t.overUnder; current = t.current ?? 0; market = t.market
+    numeric = { target: t.target, overUnder: t.overUnder, current: t.current ?? 0, market: t.market }
   } else if (leg.overUnder && typeof leg.target === 'number' && leg.liveCurrent != null) {
-    target = leg.target; overUnder = leg.overUnder; current = leg.liveCurrent; market = leg.action ?? ''
-  } else {
-    return null
+    numeric = { target: leg.target, overUnder: leg.overUnder, current: leg.liveCurrent, market: leg.action ?? '' }
   }
+
+  // Every leg gets a bar. Binary/result legs (match result, BTTS…) and numeric
+  // legs before live data lands share one simple state bar: empty until it hits,
+  // filled lime on a hit, a red track on a miss.
+  if (!numeric) {
+    return (
+      <div style={{ marginTop: 6, height: 3, background: isMiss ? C.redDark : C.border, borderRadius: 2, overflow: 'hidden' }}>
+        <div style={{ height: '100%', width: isHit ? '100%' : '0%', background: C.lime, borderRadius: 2, transition: 'width 0.4s ease' }} />
+      </div>
+    )
+  }
+
+  const { target, overUnder, current, market } = numeric
   const label = overUnder === 'under' ? 'Under' : 'Over'
   const marketLabel = market.replace(/_/g, ' ')
   const fraction = target > 0 ? Math.min(current / target, 1) : 0
-  const isHit = leg.status === 'hit'
-  const isMiss = leg.status === 'miss'
   const barColor = isHit ? C.lime : isMiss ? C.red : C.mutedAlt
   return (
     <div style={{ marginTop: 6 }}>
@@ -517,7 +529,7 @@ function GameSectionHeading({ match }: { match: Match }) {
 
 export default function RoomHome({
   room, members, slips, myUserId,
-  onAddSlip, onPredict, onSettle, onLegToggle, onLeave,
+  onAddSlip, onEditSlip, onPredict, onSettle, onLegToggle, onLeave,
   settling, settleReady, chatProps, chatUnreadCount, onOpenChat,
   slipReactions, onToggleSlipReaction,
   livePlayerStats = [],
@@ -930,7 +942,9 @@ export default function RoomHome({
               ))
             )}
 
-            {feed.length > 0 && hasMySlip && !hasMyPrediction && (
+            {/* Only nudge a free prediction to watchers with no skin in the game.
+                Once you've got a slip in, the prompt disappears. */}
+            {feed.length > 0 && !hasMySlip && !hasMyPrediction && (
               <button type="button" onClick={onPredict}
                 style={{ width: '100%', background: 'transparent', border: `1.5px dashed ${C.borderAccent}`, borderRadius: 4, padding: '14px 16px', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 14, color: C.lime, letterSpacing: '0.4px', marginTop: 8 }}>
                 + Add a free prediction
@@ -1065,7 +1079,7 @@ export default function RoomHome({
             </button>
             <button
               type="button"
-              onClick={onAddSlip}
+              onClick={onEditSlip}
               style={{ flex: 1, height: 48, background: 'transparent', border: `1px solid ${C.borderAccent}`, borderRadius: 4, cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.8px', color: C.text, textTransform: 'uppercase' }}
             >
               EDIT
