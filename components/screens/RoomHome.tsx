@@ -408,12 +408,22 @@ function PlayerStatsView({ slips, members, players, sport, rosterPlayers, fixtur
         const membersSeen = new Map<string, Member>()
         for (const l of legs) membersSeen.set(l.member.id, l.member)
 
-        // Which stat columns are highlighted (from any leg on this player)
+        // Which stat columns are highlighted (from any leg on this player).
+        // Derive the state LIVE: compare the live stat to the leg's target so the
+        // cell turns lime the moment the player clears the number, and stays red
+        // while still short. Falls back to pending until live stats arrive.
         const highlightedCols = new Map<keyof PlayerMatchStats, 'hit' | 'miss' | 'pending'>()
         for (const l of legs) {
           const col = MARKET_TO_COL[l.market]
           if (col) {
-            const state = l.hit === true ? 'hit' : l.hit === false ? 'miss' : 'pending'
+            let state: 'hit' | 'miss' | 'pending'
+            if (!liveStats) {
+              state = 'pending'
+            } else {
+              const liveVal = Number(liveStats[col] ?? 0)
+              const meets = l.overUnder === 'under' ? liveVal <= l.target : liveVal >= l.target
+              state = meets ? 'hit' : 'miss'
+            }
             // Prefer hit > pending > miss in priority
             const existing = highlightedCols.get(col)
             if (!existing || (state === 'hit') || (state === 'pending' && existing === 'miss')) {
