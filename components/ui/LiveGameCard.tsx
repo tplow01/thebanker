@@ -167,7 +167,7 @@ export default function LiveGameCard({ match, onOpenStats, showStats = true, act
         }
         .live-game-card:active {
           transform: scale(0.98);
-          background: #242424;
+          background: ${C.surface2};
           transition: transform 80ms ${EASE_OUT_FAST};
         }
       `}</style>

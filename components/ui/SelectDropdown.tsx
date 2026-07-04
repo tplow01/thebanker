@@ -57,7 +57,7 @@ export default function SelectDropdown({ value, onChange, options, disabled, sty
           padding: '10px 34px 10px 12px',
           fontFamily: SF,
           fontSize: 14,
-          color: isPlaceholder ? '#656464' : C.white,
+          color: isPlaceholder ? C.placeholder : C.white,
           textAlign: 'left',
           cursor: disabled ? 'default' : 'pointer',
           opacity: disabled ? 0.55 : 1,

@@ -785,7 +785,7 @@ export default function RoomHome({
           {games.map((g, i) => {
             const active = i === focusedCardIndex
             const status = getGameStatus(g)
-            const activeColor = status === 'final' ? C.mutedAlt : status === 'upcoming' ? '#8a8a8a' : C.lime
+            const activeColor = status === 'final' ? C.mutedAlt : status === 'upcoming' ? C.muted : C.lime
             const dotStyle: React.CSSProperties = active
               ? { width: 18, height: 7, borderRadius: 4, background: activeColor }
               : { width: 7, height: 7, borderRadius: 4, background: C.borderAccent }
@@ -835,7 +835,7 @@ export default function RoomHome({
                 >
                   {labels[tab]}
                   {chatUnreadCount > 0 && tab === 'chat' && activeTab !== 'chat' && (
-                    <span style={{ position: 'absolute', top: -4, right: -4, width: 10, height: 10, borderRadius: '50%', background: '#22c55e', pointerEvents: 'none' }} />
+                    <span style={{ position: 'absolute', top: -4, right: -4, width: 10, height: 10, borderRadius: '50%', background: C.lime, pointerEvents: 'none' }} />
                   )}
                 </button>
               )
@@ -1014,8 +1014,8 @@ export default function RoomHome({
         {activeTab === 'chat' && (
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             {chatSendError && (
-              <div style={{ position: 'absolute', bottom: '100%', left: 24, right: 24, padding: '6px 12px', background: '#3a1a1a', border: `1px solid #7a2a2a`, borderRadius: 4, marginBottom: 4 }}>
-                <span style={{ fontFamily: SF, fontSize: 12, color: '#ff6b6b' }}>{chatSendError}</span>
+              <div style={{ position: 'absolute', bottom: '100%', left: 24, right: 24, padding: '6px 12px', background: C.redDark, border: `1px solid ${C.redBorder}`, borderRadius: 4, marginBottom: 4 }}>
+                <span style={{ fontFamily: SF, fontSize: 12, color: C.red }}>{chatSendError}</span>
               </div>
             )}
             <input
@@ -1111,7 +1111,7 @@ export default function RoomHome({
                 STAY
               </button>
               <button type="button" onClick={onLeave}
-                style={{ flex: 1, padding: '14px 0', background: C.red, border: 'none', borderRadius: 4, cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.8px', color: '#1a0000', textTransform: 'uppercase' }}>
+                style={{ flex: 1, padding: '14px 0', background: C.red, border: 'none', borderRadius: 4, cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.8px', color: C.redDark, textTransform: 'uppercase' }}>
                 LEAVE
               </button>
             </div>

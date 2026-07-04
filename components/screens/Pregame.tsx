@@ -363,7 +363,7 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
                   position: 'absolute',
                   top: -4,
                   right: -4,
-                  background: '#22c55e',
+                  background: C.lime,
                   borderRadius: '50%',
                   width: 10,
                   height: 10,
@@ -496,7 +496,7 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
                   fontWeight: 700,
                   fontSize: 12,
                   letterSpacing: '0.8px',
-                  color: '#1a0000',
+                  color: C.redDark,
                   textTransform: 'uppercase',
                 }}
               >

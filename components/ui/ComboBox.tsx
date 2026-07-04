@@ -90,13 +90,13 @@ export default function ComboBox({ value, onChange, options, placeholder, hint, 
           }}
         >
           {hint && (
-            <div style={{ padding: '6px 12px', fontSize: 11, color: '#656464', borderBottom: `1px solid ${C.border}`, fontFamily: SF }}>
+            <div style={{ padding: '6px 12px', fontSize: 11, color: C.placeholder, borderBottom: `1px solid ${C.border}`, fontFamily: SF }}>
               {hint}
             </div>
           )}
           <div style={{ maxHeight: 240, overflowY: 'auto' }}>
             {filtered.length === 0 ? (
-              <div style={{ padding: '13px 14px', fontSize: 14, color: '#656464', fontFamily: SF }}>No players found</div>
+              <div style={{ padding: '13px 14px', fontSize: 14, color: C.placeholder, fontFamily: SF }}>No players found</div>
             ) : (
               filtered.map((opt, idx) => {
                 const isSelected = opt.value === value

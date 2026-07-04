@@ -32,8 +32,8 @@ interface ParsedStatPair {
   awayLabel: string
 }
 
-const TEAM_BAR_LEFT = '#38d35f'
-const TEAM_BAR_RIGHT = '#818bff'
+const TEAM_BAR_LEFT = C.lime
+const TEAM_BAR_RIGHT = C.accent2
 
 interface StatDef { id: string; label: string; keys: string[] }
 

@@ -572,7 +572,7 @@ function BasketballPlayerInput({ playerName, playerId, players, onChange }: Bask
         >
           <div style={{ maxHeight: 220, overflowY: 'auto' }}>
             {filtered.length === 0 ? (
-              <div style={{ padding: '12px 14px', fontFamily: SF, fontSize: 13, color: '#656464' }}>
+              <div style={{ padding: '12px 14px', fontFamily: SF, fontSize: 13, color: C.placeholder }}>
                 No players found — name will be used as typed
               </div>
             ) : (
@@ -1041,7 +1041,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
         style={{
           margin: '16px 24px 0',
           background: C.surface,
-          border: `2px dashed ${phase === 'parsing' ? C.lime : phase === 'error' ? C.red : '#393939'}`,
+          border: `2px dashed ${phase === 'parsing' ? C.lime : phase === 'error' ? C.red : '${C.border}'}`,
           borderRadius: 4,
           minHeight: 200,
           display: 'flex',
@@ -1194,7 +1194,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
           style={{
             margin: '8px 24px 0',
             background: C.warningDark,
-            border: `1px solid #8a6b1f`,
+            border: `1px solid ${C.warningBorder}`,
             borderRadius: 4,
             padding: '10px 14px',
             display: 'flex',
@@ -1945,7 +1945,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
               justifyContent: 'center',
             }}
           >
-            <span style={{ fontFamily: SF, fontSize: 13, color: '#656464' }}>
+            <span style={{ fontFamily: SF, fontSize: 13, color: C.placeholder }}>
               No legs yet
             </span>
           </div>
@@ -1956,7 +1956,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
             key={i}
             style={{
               background: C.surface,
-              border: `1px solid ${legUnresolved(leg) ? '#8a6b1f' : C.border}`,
+              border: `1px solid ${legUnresolved(leg) ? C.warningBorder : C.border}`,
               borderRadius: 4,
               padding: '12px 14px',
               display: 'flex',
@@ -2158,7 +2158,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
             gap: 8,
           }}
         >
-          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: wager ? C.limeDark : '#656464', flexShrink: 0 }}>$</span>
+          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: wager ? C.limeDark : C.placeholder, flexShrink: 0 }}>$</span>
           <input
             value={wager}
             onChange={e => setWager(e.target.value.replace(/[^0-9.]/g, ''))}
