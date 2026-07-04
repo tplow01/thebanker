@@ -7,7 +7,6 @@ import LiveGameCard, { SCORE_CARD_MIN_H } from '@/components/ui/LiveGameCard'
 import MatchStatsSheet from '@/components/ui/MatchStatsSheet'
 import GroupChat from '@/components/chat/GroupChat'
 import { calcMultiplier, calcStatus, formatMult, roomGames, hasPendingLegs, getGameStatus } from '@/lib/helpers'
-import { predictionROI } from '@/lib/predictions'
 import { memberColor } from '@/lib/tokens'
 import { findPlayerMatchStats } from '@/lib/thestatsapi'
 import type { PlayerMatchStats } from '@/lib/thestatsapi'
@@ -618,15 +617,16 @@ export default function RoomHome({
   const feed = [...leaderboard, ...predictionEntries]
     .sort((a, b) => a.status === 'busted' && b.status !== 'busted' ? 1 : b.status === 'busted' && a.status !== 'busted' ? -1 : b.mult - a.mult)
 
-  // Predictors micro-ladder — Sofascore-style virtual P/L (settled slips first
-  // by realized profit, live ones ranked by current mult). Renders only when
-  // predictions are actually a contest (≥2 predictors).
+  // Predictors micro-ladder — ranked by most legs hit (predictions are free and
+  // unpriced for now, so accuracy is the contest). Tiebreak on fewer misses,
+  // then the longer call. Renders only when it's a contest (≥2 predictors).
   const predictorLadder = predictionEntries
     .map(e => {
-      const { pnl } = predictionROI(e.slip)
-      return { entry: e, pnl, settled: pnl !== null }
+      const hits = e.slip.legs.filter(l => l.status === 'hit').length
+      const misses = e.slip.legs.filter(l => l.status === 'miss').length
+      return { entry: e, hits, misses, total: e.slip.legs.length }
     })
-    .sort((a, b) => (b.pnl ?? -Infinity) - (a.pnl ?? -Infinity) || b.entry.mult - a.entry.mult)
+    .sort((a, b) => b.hits - a.hits || a.misses - b.misses || b.total - a.total)
 
   const mySlipEntry = leaderboard.find(e => e.isMe) ?? null
   const livePending = hasPendingLegs(realSlips)
@@ -897,19 +897,17 @@ export default function RoomHome({
             {predictorLadder.length >= 2 && (
               <div style={{ background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '10px 12px', marginBottom: 4 }}>
                 <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, letterSpacing: '0.8px', textTransform: 'uppercase', color: C.limeOutline, marginBottom: 8 }}>
-                  PREDICTORS · VIRTUAL P/L
+                  PREDICTORS · MOST LEGS HIT
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  {predictorLadder.map(({ entry, pnl, settled }, i) => (
+                  {predictorLadder.map(({ entry, hits, total }, i) => (
                     <div key={entry.slip.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.muted, width: 14 }}>{i + 1}</span>
-                      <span style={{ fontFamily: SF, fontWeight: entry.isMe ? 700 : 500, fontSize: 14, color: entry.isMe ? C.lime : C.text, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <span style={{ fontFamily: SF, fontWeight: entry.isMe ? 700 : 400, fontSize: 14, color: entry.isMe ? C.lime : C.text, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {entry.member.name}
                       </span>
-                      <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: settled ? ((pnl ?? 0) >= 0 ? C.lime : C.red) : C.mutedAlt }}>
-                        {settled
-                          ? `${(pnl ?? 0) >= 0 ? '+' : '−'}$${Math.abs(pnl ?? 0).toFixed(2)}`
-                          : `live · x${entry.mult.toFixed(1)}`}
+                      <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: hits > 0 ? C.lime : C.mutedAlt, fontVariantNumeric: 'tabular-nums' }}>
+                        {hits}/{total} hit
                       </span>
                     </div>
                   ))}

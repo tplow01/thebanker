@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { C, SF } from '@/lib/tokens'
 import UploadBet from './UploadBet'
-import PredictBuilder from './PredictBuilder'
 import type { Leg, Match, Member, Room, Slip } from '@/types'
 
 export type AddSlipTab = 'upload' | 'predict'
@@ -27,7 +26,7 @@ interface Props {
  * moment they tap ADD SLIP instead of hunting for a buried link.
  */
 export default function AddSlipShell({
-  initialTab, room, match, roomGames, slips, members, myMemberId,
+  initialTab, match, roomGames,
   onSubmitSlip, onSubmitPrediction, onBack,
 }: Props) {
   const [tab, setTab] = useState<AddSlipTab>(initialTab)
@@ -66,18 +65,18 @@ export default function AddSlipShell({
         </div>
       </div>
 
-      {/* Active tab */}
-      <div style={{ flex: 1, minHeight: 0, overflowY: tab === 'upload' ? 'auto' : 'hidden' }}>
+      {/* Active tab. Free predictions reuse the manual builder (all market
+          choices, no odds needed) and submit as a prediction. */}
+      <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
         {tab === 'upload' ? (
           <UploadBet embedded match={match} roomGames={roomGames} onSubmit={onSubmitSlip} onBack={onBack} />
         ) : (
-          <PredictBuilder
+          <UploadBet
             embedded
-            room={room}
-            slips={slips}
-            members={members}
-            myMemberId={myMemberId}
-            onSubmit={onSubmitPrediction}
+            manualOnly
+            match={match}
+            roomGames={roomGames}
+            onSubmit={async (slip) => { await onSubmitPrediction({ legs: slip.legs, mult: slip.mult, wager: slip.wager, games: slip.games }) }}
             onBack={onBack}
           />
         )}

@@ -104,6 +104,9 @@ interface UploadBetProps {
   onBack: () => void
   /** Rendered inside AddSlipShell — the shell owns the header/back button. */
   embedded?: boolean
+  /** Prediction mode: no betslip to upload, so hide the OCR dropzone and build
+   *  legs by hand from the full market palette. Submits as a free prediction. */
+  manualOnly?: boolean
 }
 
 const SOCCER_MARKET_OPTIONS: { value: TrackableMarket; label: string; helper: string }[] = [
@@ -618,7 +621,7 @@ function BasketballPlayerInput({ playerName, playerId, players, onChange }: Bask
   )
 }
 
-export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onBack, embedded = false }: UploadBetProps) {
+export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onBack, embedded = false, manualOnly = false }: UploadBetProps) {
   // The game the leg being built belongs to. Defaults to the room's anchor; the
   // game selector switches it to any in-room or league game. Every `match.`
   // reference below follows this selection.
@@ -1034,7 +1037,9 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
         </div>
       )}
 
-      {/* Drop zone */}
+      {/* Drop zone — hidden in prediction (manual-only) mode, where there's no
+          real betslip to scan and legs are built by hand. */}
+      {!manualOnly && (
       <div
         onClick={() => { if (phase === 'idle') { fileInputRef.current?.click() } }}
         style={{
@@ -1127,6 +1132,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
           </div>
         )}
       </div>
+      )}
 
       <input
         ref={fileInputRef}
@@ -2234,7 +2240,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
               transition: 'background 150ms ease, color 150ms ease, opacity 150ms ease',
             }}
           >
-            {submitting ? 'SUBMITTING...' : 'SUBMIT SLIP →'}
+            {submitting ? 'SUBMITTING…' : manualOnly ? 'SUBMIT PREDICTION →' : 'SUBMIT SLIP →'}
           </button>
         </div>
       </div>
