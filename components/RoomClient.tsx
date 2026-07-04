@@ -249,6 +249,23 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
   // any events missed while the channel was disconnected.
   const refetchLiveState = useCallback(() => {
     const supabase = createClient()
+    // Re-read the room row too — critically its status. Realtime can miss the
+    // pregame->live event during a reconnect/token-refresh window; without this
+    // a member is stranded on "waiting for host" forever even though the host
+    // has started. Refetching on reconnect + tab-focus self-heals that.
+    supabase.from('rooms').select('*').eq('id', room.id).single()
+      .then(({ data }) => {
+        if (!data) return
+        const next = data as Room
+        setRoom(prev => ({
+          ...prev,
+          ...next,
+          code: urlCode,
+          name: next.name ?? prev.name,
+          match: next.match ?? prev.match,
+          games: next.games ?? prev.games,
+        }))
+      })
     supabase.from('members').select('*').eq('room_id', room.id).order('created_at', { ascending: true })
       .then(({ data }) => { if (data) setMembers(data as Member[]) })
     supabase.from('slips').select('*').eq('room_id', room.id)
@@ -257,7 +274,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
       .then(({ data }) => { if (data) setSlipReactions(data as SlipReaction[]) })
     supabase.from('messages').select('*').eq('room_id', room.id).order('created_at', { ascending: true })
       .then(({ data }) => { if (data) setMessages(data as Message[]) })
-  }, [room.id])
+  }, [room.id, urlCode])
 
   // Re-fetch when the user returns to the tab/app after being away
   useEffect(() => {
