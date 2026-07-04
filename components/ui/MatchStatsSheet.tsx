@@ -258,7 +258,16 @@ export default function MatchStatsSheet({ match, open, onClose, inline, inlineSc
     .filter(row => isUpcoming || row.value != null)
     .map(row => ({ label: row.label, value: row.value ?? '—' }))
 
-  const customize: CustomizeControls = { catalog, activeIds, editing, onToggleEdit: () => setEditing(e => !e), onToggle: toggleStat }
+  // The customise picker only offers stats the feed actually carries, so users
+  // can't select a stat that will only ever render '—'. Before kickoff we can't
+  // know what the provider will send, so offer the full catalog; once live,
+  // restrict to tracked stats (never an empty picker).
+  const statAvailable = (stat: StatDef) =>
+    stat.keys.some((key) => { const v = statsMap.get(key); return v != null && v !== '' && v !== '—' })
+  const trackableCatalog = catalog.filter(statAvailable)
+  const pickerCatalog = (isUpcoming || trackableCatalog.length === 0) ? catalog : trackableCatalog
+
+  const customize: CustomizeControls = { catalog: pickerCatalog, activeIds, editing, onToggleEdit: () => setEditing(e => !e), onToggle: toggleStat }
 
   if (inline) {
     return (
