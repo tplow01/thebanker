@@ -148,6 +148,9 @@ function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onTogg
     const prevCount = prevReactionCountRef.current
     prevReactionCountRef.current = thisSlipReactions.length
 
+    // Skip initial load (prevCount === 0 means we haven't seen any reactions yet)
+    if (prevCount === 0) return
+
     if (thisSlipReactions.length <= prevCount) return // no new reactions
 
     // Find emoji(s) that are newly added (simple: just take the last one)

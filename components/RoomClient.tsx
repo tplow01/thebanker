@@ -105,7 +105,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
   const [chatOpen, setChatOpen] = useState(false)
   const [lastReadAt, setLastReadAt] = useState<Date>(new Date(0))
   const [toastMessage, setToastMessage] = useState<{ id: string; senderName: string; content: string } | null>(null)
-  const [reactionToast, setReactionToast] = useState<{ reactorName: string; emoji: string } | null>(null)
+  const [reactionToast, setReactionToast] = useState<{ reactorName: string; emoji: string; ts: number } | null>(null)
   const [legPrompt, setLegPrompt] = useState<{
     slipId: string
     legText: string
@@ -375,7 +375,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
             const targetSlip = slipsRef.current.find(s => s.id === reaction.slip_id)
             if (targetSlip && targetSlip.member_id === myMember.id && reaction.member_id !== myMember.id) {
               const reactor = membersRef.current.find(m => m.id === reaction.member_id)
-              if (reactor) setReactionToast({ reactorName: reactor.name, emoji: reaction.emoji })
+              if (reactor) setReactionToast({ reactorName: reactor.name, emoji: reaction.emoji, ts: Date.now() })
             }
           }
         }
@@ -849,7 +849,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
         )}
         {reactionToast && (
           <ReactionToast
-            key={`${reactionToast.reactorName}-${reactionToast.emoji}`}
+            key={`${reactionToast.reactorName}-${reactionToast.emoji}-${reactionToast.ts}`}
             reactorName={reactionToast.reactorName}
             emoji={reactionToast.emoji}
             onTap={() => {/* no navigation needed — they're already on slips view */}}
@@ -892,10 +892,10 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
         )}
         {reactionToast && (
           <ReactionToast
-            key={`${reactionToast.reactorName}-${reactionToast.emoji}`}
+            key={`${reactionToast.reactorName}-${reactionToast.emoji}-${reactionToast.ts}`}
             reactorName={reactionToast.reactorName}
             emoji={reactionToast.emoji}
-            onTap={() => {/* no navigation needed — they're already on slips view */}}
+            onTap={() => { /* tab state is in RoomHome — no cross-component tab switching without prop threading */ }}
             onDismiss={() => setReactionToast(null)}
           />
         )}
