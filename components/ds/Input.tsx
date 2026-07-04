@@ -24,7 +24,7 @@ export default function Input({
   ...rest
 }: InputProps) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: S[2], ...containerStyle }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: S[8], ...containerStyle }}>
       {label && (
         <Text variant="label">{label}</Text>
       )}
@@ -32,11 +32,11 @@ export default function Input({
         style={{
           display:      'flex',
           alignItems:   'center',
-          gap:          S[2],
+          gap:          S[8],
           background:   C.card,
           border:       `1px solid ${error ? C.red : C.border}`,
           borderRadius: R.base,
-          padding:      `${S[3]}px ${S[4]}px`,
+          padding:      `${S[12]}px ${S[16]}px`,
           transition:   'border-color 150ms ease',
         }}
       >

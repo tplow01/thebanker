@@ -20,7 +20,7 @@ interface CardProps {
 
 export default function Card({
   elevation = 'base',
-  padding = S[4],
+  padding = S[16],
   children,
   style,
   onClick,
