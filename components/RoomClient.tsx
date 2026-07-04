@@ -785,6 +785,35 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
     }
   }
 
+  // Announce your own leg hits to the room chat (as a normal, reactable message)
+  // so the squad can pile on. Seeded on mount so pre-existing hits aren't
+  // re-announced, and each leg fires at most once per session. Only the slip's
+  // owner posts, so there are never duplicate announcements across clients.
+  const announcedHitsRef = useRef<Set<string>>(new Set())
+  const hitsSeededRef = useRef(false)
+  useEffect(() => {
+    if (!myMemberId) return
+    const myHits: { key: string; text: string }[] = []
+    for (const slip of slips) {
+      if (slip.member_id !== myMemberId) continue
+      slip.legs.forEach((leg, i) => {
+        if (leg.status === 'hit') myHits.push({ key: `${slip.id}:${i}`, text: leg.text })
+      })
+    }
+    // First pass after load: remember existing hits, announce nothing historical.
+    if (!hitsSeededRef.current) {
+      for (const { key } of myHits) announcedHitsRef.current.add(key)
+      hitsSeededRef.current = true
+      return
+    }
+    for (const { key, text } of myHits) {
+      if (announcedHitsRef.current.has(key)) continue
+      announcedHitsRef.current.add(key)
+      void handleSendMessage(`🎯 Leg hit — ${text}`)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slips, myMemberId])
+
   const chatProps = {
     members,
     myMemberId,
