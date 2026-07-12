@@ -98,11 +98,22 @@ function legMultiplierLabel(leg: Leg): string {
   return m > 1 ? formatMult(m) : '—'
 }
 
+/** FINAL GRADE / MANUAL label tag for pending legs that aren't live-graded. */
+function GradeTierBadge({ leg }: { leg: Leg }) {
+  if (leg.status !== 'pending') return null
+  const tier = legGradeTier(leg)
+  if (tier === 'live') return null
+  return (
+    <span style={{ fontFamily: SF, fontSize: 9, fontWeight: 700, letterSpacing: '0.5px', borderRadius: 3, padding: '2px 5px', background: C.surface2, color: C.mutedAlt, border: `1px solid ${C.borderAccent}`, textTransform: 'uppercase', marginLeft: 6, whiteSpace: 'nowrap' }}>
+      {tier === 'final' ? 'FINAL GRADE' : 'MANUAL'}
+    </span>
+  )
+}
+
 function LegRow({ leg, showGameBadge }: { leg: Leg; showGameBadge?: boolean }) {
   const st = LEG_STATUS[leg.status]
   const badge = showGameBadge ? legGameBadge(leg) : null
   const multLabel = legMultiplierLabel(leg)
-  const gradeTier = leg.status === 'pending' ? legGradeTier(leg) : 'live'
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
       <span style={{ color: st.color, fontSize: 10, fontWeight: 700, letterSpacing: '0.6px', width: 32, flexShrink: 0, paddingTop: 3 }}>{st.label}</span>
@@ -111,11 +122,7 @@ function LegRow({ leg, showGameBadge }: { leg: Leg; showGameBadge?: boolean }) {
           <div style={{ fontFamily: SF, fontSize: 14, color: leg.status === 'miss' ? C.red : leg.status === 'pending' ? C.mutedAlt : C.white }}>
             {leg.text}
           </div>
-          {gradeTier !== 'live' && (
-            <span style={{ fontFamily: SF, fontSize: 9, fontWeight: 700, letterSpacing: '0.5px', borderRadius: 3, padding: '2px 5px', background: C.surface2, color: C.mutedAlt, border: `1px solid ${C.borderAccent}`, textTransform: 'uppercase', marginLeft: 6, whiteSpace: 'nowrap' }}>
-              {gradeTier === 'final' ? 'FINAL GRADE' : 'MANUAL'}
-            </span>
-          )}
+          <GradeTierBadge leg={leg} />
         </div>
         {badge && (
           <div style={{ marginTop: 3 }}>
@@ -1080,8 +1087,11 @@ export default function RoomHome({
                   const statusColor = leg.status === 'hit' ? C.lime : leg.status === 'miss' ? C.red : C.mutedAlt
                   return (
                     <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: i < mySlipEntry.slip.legs.length - 1 ? `1px solid ${C.border}` : 'none' }}>
-                      <span style={{ fontFamily: SF, fontSize: 13, color: C.text }}>{leg.text}</span>
-                      <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, letterSpacing: '0.96px', color: statusColor }}>{statusLabel}</span>
+                      <span style={{ fontFamily: SF, fontSize: 13, color: C.text, minWidth: 0, display: 'flex', alignItems: 'center', flexWrap: 'wrap' }}>
+                        {leg.text}
+                        <GradeTierBadge leg={leg} />
+                      </span>
+                      <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, letterSpacing: '0.96px', color: statusColor, flexShrink: 0, marginLeft: 8 }}>{statusLabel}</span>
                     </div>
                   )
                 })}
