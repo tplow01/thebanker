@@ -398,10 +398,13 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
 
   useEffect(() => {
     if (room.status !== 'pregame') return
-    // Games still needing a confirmed lineup (skip basketball — rosters arrive live).
+    // Games still needing a confirmed lineup (skip basketball — rosters arrive live;
+    // skip registry sports (nfl/mlb) — ESPN registry route has no pregame lineup
+    // source in Phase 1, so the roster.rosterStatus === 'ready' check can never pass).
     const games = roomGames(room).filter(g =>
       g.fixtureId &&
       g.sport !== 'basketball' &&
+      !isRegistrySport(g.sport) &&
       !(g.rosterStatus === 'ready' && !g.rosterError)
     )
     if (games.length === 0) return
@@ -412,11 +415,9 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
         const params = new URLSearchParams({
           homeName: m.homeName, homeCode: m.homeCode, awayName: m.awayName, awayCode: m.awayCode,
         })
-        const lineupUrl = isRegistrySport(m.sport)
-          ? `/api/live-stats/espn/${encodeURIComponent(m.sport!.toLowerCase())}/${encodeURIComponent(m.fixtureId ?? '')}`
-          : m.provider === 'espn'
-            ? `/api/live-stats/world-cup/${encodeURIComponent(m.fixtureId ?? '')}`
-            : `/api/live-stats/fixture/${encodeURIComponent(m.fixtureId ?? '')}?${params.toString()}`
+        const lineupUrl = m.provider === 'espn'
+          ? `/api/live-stats/world-cup/${encodeURIComponent(m.fixtureId ?? '')}`
+          : `/api/live-stats/fixture/${encodeURIComponent(m.fixtureId ?? '')}?${params.toString()}`
         try {
           const res = await fetch(lineupUrl)
           if (!res.ok) return null
