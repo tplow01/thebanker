@@ -1,36 +1,41 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# theBanker
 
-## Getting Started
+A real-time betslip tracker for squads. A host creates a room and gets a 6-digit code, mates join with no account, everyone uploads a betslip screenshot, Claude-powered OCR parses the legs, and the app grades each leg live against real match data until the room settles. No money moves through the app.
 
-First, run the development server:
+## Stack
+
+- **Frontend:** Next.js 16.2.4 (App Router), React 19, TypeScript, Tailwind v4
+- **Backend:** Supabase — Postgres, Realtime, anonymous auth (`supabase/`)
+- **OCR:** Anthropic SDK, Claude vision (`lib/slips/`)
+- **Live stats:** Sportmonks (primary, soccer), theStatsAPI (NBA), ESPN Soccer (World Cup), SportsGameOdds (odds)
+
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.local.example .env.local   # fill in Supabase, Anthropic, Sportmonks keys
+npm install
+npm run dev                        # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Note: this Next.js version has breaking changes — read `node_modules/next/dist/docs/` before writing Next.js code.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Where truth lives
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| What | File |
+|---|---|
+| Locked decisions, constraints, provider status | `context/strategy.md` (canon — wins on conflict) |
+| Design values (colours, type, spacing) | `lib/tokens.ts` |
+| Design rules and rationale | `DESIGN.md` |
+| Task status | `TASKS.md` |
+| Brand, users, voice | `PRODUCT.md`, `MARKETING.md` |
+| Full project context for agents | `docs/thebanker-briefing.md` |
 
-## Learn More
+## Key code
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+components/screens/   — JoinCreate, GamePicker, Pregame, RoomHome, RoomSettle, UploadBet
+lib/slips/            — OCR parsing (parser.ts, claudeVision.ts)
+lib/legTracking.ts    — live leg resolution
+lib/sportmonks.ts     — primary live-stats provider
+app/api/              — rooms, parse-slip, live-stats, games, parlay
+```

@@ -112,6 +112,9 @@ components:
 
 # Design System: theBanker
 
+> **Source of truth for values: `lib/tokens.ts`.** This document holds the rules and rationale; the frontmatter above and any literal values below are descriptive snapshots for tooling. On any conflict, `lib/tokens.ts` wins. Sanctioned deviations from the rules below (e.g. `T.xs = 10` for dense label tags) are recorded in `context/strategy.md`.
+> Last updated: 2026-07-12
+
 ## 1. Overview
 
 **Creative North Star: "The Live Terminal"**

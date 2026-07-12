@@ -1,5 +1,6 @@
 # theBanker — Full Project Briefing
-> For use with Claude mobile. Last updated: 2026-06-24.
+> Stable project context for agents. Last updated: 2026-07-12.
+> Canon for decisions and constraints: `context/strategy.md`. Status ledger: `TASKS.md`. Design values: `lib/tokens.ts`. This doc points at those; it does not override them.
 
 ---
 
@@ -26,7 +27,7 @@ A real-time betslip tracker for squads. The core insight: betting is social, but
 
 - **Frontend:** Next.js 16.2.4 (app router), React 19, TypeScript, Tailwind v4
 - **Backend:** Supabase (Postgres + Realtime + anon auth)
-- **Live stats:** API-Football (account currently suspended on free plan — factor this in for any live data work)
+- **Live stats:** Sportmonks (primary, soccer), theStatsAPI (NBA), ESPN Soccer (World Cup), SportsGameOdds (odds/game picker). API-Football and Sportradar removed 2026-07-12 — see provider table in `context/strategy.md`.
 - **OCR:** Anthropic SDK (Claude-powered slip parsing)
 - **Design:** Dark `#131313` bg, lime `#c3f400` accent, Space Grotesk font
 
@@ -34,33 +35,7 @@ A real-time betslip tracker for squads. The core insight: betting is social, but
 
 ## Design System (source of truth: `lib/tokens.ts`)
 
-```
-Colors (C):
-  bg:           #131313   — page background
-  surface:      #1e1e1e   — cards, panels
-  surface2:     #2a2a2a   — nested surfaces, pill backgrounds
-  card:         #0e0e0e   — inset card background
-  border:       #2a2a2a   — default borders
-  borderAccent: #444933   — green-tinted borders (leg sections, labels)
-  lime:         #c3f400   — THE accent. wins, active states, CTAs
-  limeDark:     #556d00   — lime button text
-  limeDarker:   #263500   — leg hit backgrounds
-  limeOutline:  #8e9379   — outline button borders
-  text:         #e5e2e1   — body text
-  muted:        #c8c6c5   — secondary text
-  mutedAlt:     #d4c9ac   — label text
-  red:          #ffb4ab   — miss/loss
-  redDark:      #2a1515   — leg miss backgrounds
-
-Radius (R):
-  none: 0   sm: 2   base: 4   full: 9999
-  R.base = 4px — the default. Never use 8-10px unless explicitly justified.
-
-Spacing (S):
-  S[1]=4  S[2]=8  S[3]=12  S[4]=16  S[5]=20  S[6]=24  S[8]=32
-
-Font: Space Grotesk
-```
+All colour, type, spacing, radius, easing and z-index values live in `lib/tokens.ts` (exports `C`, `T`, `S`, `R`, `E`, `Z`, `SF`). Read that file — do not rely on copied values in docs. Rules and rationale: `DESIGN.md`. Headline reminders: lime `#c3f400` is the only accent, `R.base = 4px` is the default radius (never 8–10px without justification), font is Space Grotesk.
 
 **Component vocabulary (memorise these):**
 - **Button:** UPPERCASE text, `letterSpacing: trackingCaps`. Primary = lime bg + limeDark text. Ghost = transparent + border. Outline = limeOutline border + white text.
@@ -87,7 +62,7 @@ Font: Space Grotesk
 | RoomSettle | Live — winner hero + final standings |
 
 ### Live Tracking (Multi-game, Phase 3+4 complete)
-- Legs resolve hit/miss automatically via API-Football, polled every 20s
+- Legs resolve hit/miss automatically via Sportmonks live stats, polled every 20s
 - Multi-game rooms supported — N fixtures tracked simultaneously
 - Score cards: compact horizontal scroll rail on mobile, flat even row on desktop
 - **D1 mini-scoreboard rail** chosen (2026-06-20): each game = self-contained scoreboard with status + team codes + scores. Stats (POSS/SOT etc.) moved to STATS tab.
@@ -135,22 +110,17 @@ The parlay type model is fully built (`lib/parlay.ts`): sports, markets, props, 
 
 ---
 
-## What's Not Built Yet (Backlog)
+## Recent Work (July 2026)
 
-### From locked decisions, still unimplemented:
-- Host bottom bar pregame: Chat | +ADD SLIP (outline) | START 🔒
-- Slip card header — name + dashes + multiplier all on one line
-- All legs always expanded by default (currently collapsible)
-- Settle screen — winner hero + leg dashes (wider rectangles, lime=hit red=miss) + multiplier
-- Per-leg pending stat inline ("3 gls ●●●○○")
-- 5-emoji quick-react strip in bottom bar (SLIPS tab) — Decision 10
-- Full chat message feed in CHAT tab (name + coloured avatar initial)
-- Reactions stored per-slip, counts shown
-- Empty states — personality copy for actionable empties ("You're watching empty-handed 👀" + CTA), shimmer skeletons for loading/waiting
-- Goal toast implementation
-- Score update digit animation (1.3× + lime, 600ms settle)
-- Leg hit/miss card border pulse + haptic
-- Upload confirmation step — per-leg match status (matched / ⚠ uncertain)
+- **Shadow predictions** (2026-07-01) — free predictions via manual builder, unpriced, ranked by legs hit. PredictBuilder is dormant, not dead. Migration `20260701_predictions.sql`.
+- **Moments feed: trialled and cut** (2026-07-01 → 02) — shipped, then dropped the next day (`20260702_drop_moments.sql`). Do not rebuild without a new decision in `context/strategy.md`.
+- **Auto-define OCR legs + live-only stats + SLIPS tab cleanup** (2026-07-02).
+- **Choreographed settlement reveal** (2026-07-03) — the payout moment; room-pot card redesigned same day.
+- **Reaction burst animation** (2026-07-04) — emotional contagion on emoji chips.
+
+## Backlog
+
+Status ledger is `TASKS.md` — Sprints 1–3 complete, Sprint 4 (settle flow end-to-end) and Sprint 5 (polish and onboarding) partially open. This doc does not track task status.
 
 ---
 
@@ -256,7 +226,7 @@ lib/tokens.ts               — design tokens (C, R, S, SF)
 lib/parlay.ts               — parlay type model + ParlayAPI
 lib/helpers.ts              — isSettleReady, getGameStatus, resolveTrackedLegs
 lib/slips/parser.ts         — Claude-powered OCR parser
-lib/apiFootball.ts          — API-Football integration
+lib/sportmonks.ts           — Sportmonks integration (primary live stats)
 lib/legTracking.ts          — live leg resolution logic
 
 components/screens/
@@ -303,7 +273,7 @@ docs/community-profile-v3.png  — approved community profile mockup
 
 ## Key Constraints to Remember
 
-- API-Football account is **suspended** — no live stat data without fixing this first
+- Sportmonks is the primary live-stats provider — key required in `.env.local` (`SPORTMONKS_API_KEY`)
 - No money transacted on the app (no regulatory overhead) — keeps it clean
 - R.base = 4px always — never 8px or rounded bubbles
 - One accent colour only (lime) — it marks what matters. Nothing else gets colour treatment

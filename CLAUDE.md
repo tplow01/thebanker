@@ -1,5 +1,7 @@
 @AGENTS.md
 
+Canon for product decisions, constraints, and provider status: `context/strategy.md` — it wins on any conflict with other docs. Design values live in `lib/tokens.ts`; task status in `TASKS.md`.
+
 # gstack
 
 Use the `/browse` skill from gstack for all web browsing. Never use `mcp__claude-in-chrome__*` tools.
