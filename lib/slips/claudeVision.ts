@@ -3,7 +3,7 @@ import type { Leg, Match, MatchPlayer } from '@/types'
 import type { ParsedSlipPayload } from './parser'
 import { calcMultiplier } from '@/lib/helpers'
 
-const ALL_ACTIONS = [
+export const ALL_ACTIONS = [
   // Soccer player props
   'shots', 'shots_on_goal', 'saves', 'goals', 'assists', 'cards',
   'fouls_committed', 'fouls_drawn', 'score_or_assist', 'passes', 'tackles',
@@ -24,6 +24,12 @@ const ALL_ACTIONS = [
   'double_double', 'triple_double', 'first_basket',
   // NBA game/team markets
   'total_points', 'team_total_points', 'match_winner', 'point_spread',
+  // NFL player props
+  'passing_yards', 'passing_tds', 'interceptions_thrown', 'rushing_yards',
+  'receiving_yards', 'receptions', 'anytime_td', 'kicking_points',
+  // MLB player props
+  'hits', 'total_bases', 'home_runs', 'rbis', 'runs_scored', 'stolen_bases',
+  'pitcher_strikeouts', 'outs_recorded', 'hits_allowed', 'walks_allowed',
   'custom',
 ] as const
 
@@ -53,6 +59,10 @@ points, rebounds, threes, blocks, steals, turnovers,
 pra, points_rebounds, points_assists, rebounds_assists, steals_blocks,
 double_double, triple_double, first_basket,
 total_points, team_total_points, match_winner, point_spread,
+passing_yards, passing_tds, interceptions_thrown, rushing_yards,
+receiving_yards, receptions, anytime_td, kicking_points,
+hits, total_bases, home_runs, rbis, runs_scored, stolen_bases,
+pitcher_strikeouts, outs_recorded, hits_allowed, walks_allowed,
 custom
 
 ACTION GUIDE (common cases):
@@ -249,7 +259,43 @@ If unsure whether a "Total Points" market is basketball or soccer, default to to
 FOR PLAYER PROPS: set pickType='player', include playerName as shown.
 FOR TEAM BETS: set pickType='team', set teamSide='home' or 'away' if determinable from match context.
 FOR GAME-LEVEL BETS (BTTS, total goals, correct score, corners, etc.): set pickType='game'.
-MULTI-GAME PARLAYS: when the slip mixes legs from different fixtures, set each leg's "matchup" to the two team names shown for that leg (e.g. "Arsenal v Chelsea") so every leg can be tied to its own game.`
+MULTI-GAME PARLAYS: when the slip mixes legs from different fixtures, set each leg's "matchup" to the two team names shown for that leg (e.g. "Arsenal v Chelsea") so every leg can be tied to its own game.
+
+UNKNOWN SPORTSBOOKS — CRITICAL:
+You may see slips from books not described in this prompt (regional books, new apps, crypto books, exchanges).
+Extract them anyway using the same rules: identify each leg's selection, market, line, and odds from the layout.
+Set sportsbook to the name visible in any branding; empty string if truly absent. Never refuse or return
+zero legs just because the book is unfamiliar — layout conventions (selection line + odds column) generalise.
+
+AMERICAN FOOTBALL (NFL / NCAAF) BETTING:
+Signals: NFL team names (Chiefs, Bills, Eagles...), stat labels (Pass Yds, Rush Yds, Rec, ATTD), spreads like -6.5.
+ACTION MAP — NFL PLAYER PROPS:
+- passing_yards → Passing Yards, Pass Yds, Passing Yds O/U
+- passing_tds → Passing Touchdowns, Pass TDs, Passing TDs
+- interceptions_thrown → Interceptions Thrown, INTs Thrown
+- rushing_yards → Rushing Yards, Rush Yds
+- receiving_yards → Receiving Yards, Rec Yds
+- receptions → Receptions, Total Receptions, Catches
+- anytime_td → Anytime Touchdown Scorer, Anytime TD, ATTD, To Score A Touchdown (yes/no → overUnder=over, target=0.5)
+- kicking_points → Kicking Points, Kicker Points
+NFL GAME / TEAM MARKETS: use match_winner (Moneyline), point_spread (Spread e.g. "Chiefs -6.5"),
+total_points (Game Total O/U), team_total_points (Team Total).
+
+BASEBALL (MLB) BETTING:
+Signals: MLB team names (Yankees, Dodgers...), stat labels (Total Bases, RBIs, Ks, Outs Recorded), run lines like -1.5.
+ACTION MAP — MLB PLAYER PROPS:
+- hits → Hits, Player Hits, To Record A Hit (yes/no → over 0.5)
+- total_bases → Total Bases, TB
+- home_runs → Home Runs, To Hit A Home Run, HR (yes/no → over 0.5)
+- rbis → RBIs, Runs Batted In
+- runs_scored → Runs Scored, Runs
+- stolen_bases → Stolen Bases, To Record A Stolen Base
+- pitcher_strikeouts → Pitcher Strikeouts, Strikeouts Thrown, Ks, Player Strikeouts (pitcher context)
+- outs_recorded → Outs Recorded, Pitching Outs
+- hits_allowed → Hits Allowed
+- walks_allowed → Walks Allowed
+MLB GAME / TEAM MARKETS: match_winner (Moneyline), point_spread (Run Line, e.g. "-1.5"),
+total_points (Total Runs O/U), team_total_points (Team Total Runs).`
 
 const EXTRACT_BETSLIP_TOOL: Anthropic.Tool = {
   name: 'extract_betslip',
@@ -448,7 +494,7 @@ function isTransientAnthropicError(err: unknown): boolean {
   return false
 }
 
-function toTrackableMarket(action: string): TrackableMarket {
+export function toTrackableMarket(action: string): TrackableMarket {
   switch (action) {
     case 'shots': return 'shots'
     case 'shots_on_goal': return 'shots_on_goal'
@@ -476,13 +522,21 @@ function toTrackableMarket(action: string): TrackableMarket {
     // NBA milestones
     case 'double_double': return 'double_double'
     case 'triple_double': return 'triple_double'
+    // NFL / MLB — action names equal market names
+    case 'passing_yards': case 'passing_tds': case 'interceptions_thrown':
+    case 'rushing_yards': case 'receiving_yards': case 'receptions':
+    case 'anytime_td': case 'kicking_points':
+    case 'hits': case 'total_bases': case 'home_runs': case 'rbis':
+    case 'runs_scored': case 'stolen_bases': case 'pitcher_strikeouts':
+    case 'outs_recorded': case 'hits_allowed': case 'walks_allowed':
+      return action as TrackableMarket
     default: return 'custom'
   }
 }
 
 const YES_NO_PLAYER_ACTIONS = new Set([
   'goals', 'first_scorer', 'last_scorer', 'score_or_assist', 'assists', 'cards',
-  'first_basket', 'double_double', 'triple_double',
+  'first_basket', 'double_double', 'triple_double', 'anytime_td',
 ])
 
 function normalizePlayerName(name: string): string {
