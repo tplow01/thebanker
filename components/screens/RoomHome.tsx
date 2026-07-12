@@ -6,7 +6,7 @@ import Label from '@/components/ui/Label'
 import LiveGameCard, { SCORE_CARD_MIN_H } from '@/components/ui/LiveGameCard'
 import MatchStatsSheet from '@/components/ui/MatchStatsSheet'
 import GroupChat from '@/components/chat/GroupChat'
-import { calcMultiplier, calcStatus, formatMult, roomGames, hasPendingLegs, getGameStatus } from '@/lib/helpers'
+import { calcMultiplier, calcStatus, formatMult, roomGames, hasPendingLegs, getGameStatus, legGradeTier } from '@/lib/helpers'
 import { predictionROI } from '@/lib/predictions'
 import { memberColor } from '@/lib/tokens'
 import { findPlayerMatchStats } from '@/lib/thestatsapi'
@@ -102,12 +102,20 @@ function LegRow({ leg, showGameBadge }: { leg: Leg; showGameBadge?: boolean }) {
   const st = LEG_STATUS[leg.status]
   const badge = showGameBadge ? legGameBadge(leg) : null
   const multLabel = legMultiplierLabel(leg)
+  const gradeTier = leg.status === 'pending' ? legGradeTier(leg) : 'live'
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
       <span style={{ color: st.color, fontSize: 10, fontWeight: 700, letterSpacing: '0.6px', width: 32, flexShrink: 0, paddingTop: 3 }}>{st.label}</span>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontFamily: SF, fontSize: 14, color: leg.status === 'miss' ? C.red : leg.status === 'pending' ? C.mutedAlt : C.white }}>
-          {leg.text}
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap' }}>
+          <div style={{ fontFamily: SF, fontSize: 14, color: leg.status === 'miss' ? C.red : leg.status === 'pending' ? C.mutedAlt : C.white }}>
+            {leg.text}
+          </div>
+          {gradeTier !== 'live' && (
+            <span style={{ fontFamily: SF, fontSize: 9, fontWeight: 700, letterSpacing: '0.5px', borderRadius: 3, padding: '2px 5px', background: C.surface2, color: C.mutedAlt, border: `1px solid ${C.borderAccent}`, textTransform: 'uppercase', marginLeft: 6, whiteSpace: 'nowrap' }}>
+              {gradeTier === 'final' ? 'FINAL GRADE' : 'MANUAL'}
+            </span>
+          )}
         </div>
         {badge && (
           <div style={{ marginTop: 3 }}>
