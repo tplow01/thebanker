@@ -37,7 +37,7 @@ const TEAM_BAR_RIGHT = '#818bff'
 
 interface StatDef { id: string; label: string; keys: string[] }
 
-// Full catalog of stats the providers (espnSoccer + sportradar) can supply.
+// Full catalog of stats the live providers (espnSoccer + sportmonks) can supply.
 // Users pick which to show; selection persists per-device in localStorage.
 const SOCCER_STAT_CATALOG: StatDef[] = [
   { id: 'possession', label: 'Possession', keys: ['poss', 'possession', 'possessionpct'] },
