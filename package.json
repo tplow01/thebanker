@@ -15,7 +15,8 @@
     "test:predictions": "tsx --test lib/predictions.test.ts",
     "test:helpers": "tsx --test lib/helpers.test.ts",
     "test:registry": "tsx --test lib/sports/registry.test.ts",
-    "test:stat-values": "tsx --test lib/statValues.test.ts"
+    "test:stat-values": "tsx --test lib/statValues.test.ts",
+    "test:espn": "tsx --test lib/espn.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.91.0",
