@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { C, SF } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
 import type { Match } from '@/types'
+import { getSportConfig, isRegistrySport } from '@/lib/sports/registry'
 
 interface MatchStatsSheetProps {
   match: Match
@@ -18,6 +19,7 @@ interface MatchStatsSheetProps {
 function getStateLabel(match: Match): string {
   if (match.time < 0) return 'FINAL'
   if (match.time <= 0) return 'UPCOMING'
+  if (isRegistrySport(match.sport)) return match.timeDisplay ?? 'LIVE'
   if (match.sport === 'basketball') {
     const period = match.time > 4 ? `OT${match.time - 4}` : `Q${match.time}`
     return match.timeDisplay ? `${period} ${match.timeDisplay}` : period
@@ -219,9 +221,12 @@ function StatsBody({ match, statRows, hideScoreHeader, customize }: StatsBodyPro
 
 export default function MatchStatsSheet({ match, open, onClose, inline, inlineScoreHeader }: MatchStatsSheetProps) {
   const isBasketball = match.sport === 'basketball'
-  const catalog = isBasketball ? BASKETBALL_STAT_CATALOG : SOCCER_STAT_CATALOG
-  const defaultIds = isBasketball ? BASKETBALL_DEFAULT_IDS : SOCCER_DEFAULT_IDS
-  const storageKey = `banker:statprefs:${isBasketball ? 'basketball' : 'soccer'}`
+  const registryCfg = getSportConfig(match.sport)
+  const catalog: StatDef[] = registryCfg
+    ? registryCfg.statCatalog.map(d => ({ id: normalizeStatKey(d.label), label: d.label, keys: [normalizeStatKey(d.label)] }))
+    : isBasketball ? BASKETBALL_STAT_CATALOG : SOCCER_STAT_CATALOG
+  const defaultIds = registryCfg ? catalog.map(s => s.id) : isBasketball ? BASKETBALL_DEFAULT_IDS : SOCCER_DEFAULT_IDS
+  const storageKey = `banker:statprefs:${registryCfg ? registryCfg.key : isBasketball ? 'basketball' : 'soccer'}`
   const [selectedIds, setSelectedIds] = useState<string[] | null>(null)
   const [editing, setEditing] = useState(false)
 

@@ -14,6 +14,7 @@ import type { Room, Member, Slip, Leg, Match, Message, MessageReaction, SlipReac
 import type { PlayerMatchStats } from '@/lib/sportmonks'
 import { resolveTrackedLegs, type GameLive } from '@/lib/legTracking'
 import { roomGames, isSettleReady } from '@/lib/helpers'
+import { isRegistrySport } from '@/lib/sports/registry'
 
 type LiveStatsPayload = {
   matchPatch?: Partial<Match> | null
@@ -411,9 +412,11 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
         const params = new URLSearchParams({
           homeName: m.homeName, homeCode: m.homeCode, awayName: m.awayName, awayCode: m.awayCode,
         })
-        const lineupUrl = m.provider === 'espn'
-          ? `/api/live-stats/world-cup/${encodeURIComponent(m.fixtureId ?? '')}`
-          : `/api/live-stats/fixture/${encodeURIComponent(m.fixtureId ?? '')}?${params.toString()}`
+        const lineupUrl = isRegistrySport(m.sport)
+          ? `/api/live-stats/espn/${encodeURIComponent(m.sport!.toLowerCase())}/${encodeURIComponent(m.fixtureId ?? '')}`
+          : m.provider === 'espn'
+            ? `/api/live-stats/world-cup/${encodeURIComponent(m.fixtureId ?? '')}`
+            : `/api/live-stats/fixture/${encodeURIComponent(m.fixtureId ?? '')}?${params.toString()}`
         try {
           const res = await fetch(lineupUrl)
           if (!res.ok) return null
@@ -470,11 +473,13 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
       if (m.awayProviderId != null) params.set('awayProviderId', String(m.awayProviderId))
       const isBasketball = m.sport === 'basketball'
       const isEspnSoccer = m.provider === 'espn'
-      const statsUrl = isBasketball
-        ? `/api/live-stats/nba/${encodeURIComponent(m.fixtureId ?? '')}`
-        : isEspnSoccer
-          ? `/api/live-stats/world-cup/${encodeURIComponent(m.fixtureId ?? '')}`
-          : `/api/live-stats/fixture/${encodeURIComponent(m.fixtureId ?? '')}?${params.toString()}`
+      const statsUrl = isRegistrySport(m.sport)
+        ? `/api/live-stats/espn/${encodeURIComponent(m.sport!.toLowerCase())}/${encodeURIComponent(m.fixtureId ?? '')}`
+        : isBasketball
+          ? `/api/live-stats/nba/${encodeURIComponent(m.fixtureId ?? '')}`
+          : isEspnSoccer
+            ? `/api/live-stats/world-cup/${encodeURIComponent(m.fixtureId ?? '')}`
+            : `/api/live-stats/fixture/${encodeURIComponent(m.fixtureId ?? '')}?${params.toString()}`
       const res = await fetch(statsUrl)
       if (!res.ok) return null
       return (await res.json()) as LiveStatsPayload
