@@ -1,5 +1,5 @@
 # theBanker — Full Project Briefing
-> Stable project context for agents. Last updated: 2026-07-12.
+> Stable project context for agents. Last updated: 2026-07-12 (multi-sport Phase 1).
 > Canon for decisions and constraints: `context/strategy.md`. Status ledger: `TASKS.md`. Design values: `lib/tokens.ts`. This doc points at those; it does not override them.
 
 ---
@@ -27,7 +27,7 @@ A real-time betslip tracker for squads. The core insight: betting is social, but
 
 - **Frontend:** Next.js 16.2.4 (app router), React 19, TypeScript, Tailwind v4
 - **Backend:** Supabase (Postgres + Realtime + anon auth)
-- **Live stats:** Sportmonks (primary, soccer), theStatsAPI (NBA), ESPN Soccer (World Cup), SportsGameOdds (odds/game picker). API-Football and Sportradar removed 2026-07-12 — see provider table in `context/strategy.md`.
+- **Live stats:** Sportmonks (primary, soccer), theStatsAPI (NBA), ESPN Soccer (World Cup), SportsGameOdds (odds/game picker), `lib/espn.ts` (NFL/MLB universal provider). API-Football and Sportradar removed 2026-07-12 — see provider table in `context/strategy.md`.
 - **OCR:** Anthropic SDK (Claude-powered slip parsing)
 - **Design:** Dark `#131313` bg, lime `#c3f400` accent, Space Grotesk font
 

@@ -68,3 +68,20 @@ Decisions locked 2026-06-03. Work through sprints in order — each is shippable
 - [ ] Contextual tooltip on going live (first time only)
 - [x] Live player stats in PLAYER STATS tab: box-score rows per player (PTS/REB/AST/3PM/BLK/STL/TO), slip-player highlight with lime/red, member avatar chips
 - [ ] QA full session flow end-to-end: create → join → upload slip → live → settle
+
+---
+
+## Sprint 6 · Universal Slips + Multi-Sport (Phase 1)
+
+Dated 2026-07-12.
+
+- [x] Sport registry (`lib/sports/registry.ts`)
+- [x] Universal ESPN provider (`lib/espn.ts`)
+- [x] Live-stats route `/api/live-stats/espn/[sport]/[gameId]`
+- [x] NFL/MLB game discovery + picker tabs
+- [x] Universal parser vision actions + unknown-book rule
+- [x] LIVE/FINAL GRADE/MANUAL grade-tier badges
+
+**Known Phase 1 limitations (follow-ups):**
+- [ ] Registry sports have no pregame lineup source — player legs match by name at grade time
+- [ ] NFL/MLB picker cards show no odds yet
