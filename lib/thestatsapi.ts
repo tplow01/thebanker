@@ -200,6 +200,27 @@ export interface PlayerMatchStats {
   blocks?: number
   steals?: number
   turnovers?: number
+  // NFL (undefined/null = stat not provided → final-grade tier)
+  passingYards?: number | null
+  passingTds?: number | null
+  interceptionsThrown?: number | null
+  rushingYards?: number | null
+  rushingTds?: number | null
+  receivingYards?: number | null
+  receivingTds?: number | null
+  receptions?: number | null
+  kickingPoints?: number | null
+  // MLB
+  hits?: number | null
+  totalBases?: number | null
+  homeRuns?: number | null
+  rbis?: number | null
+  runsScored?: number | null
+  stolenBases?: number | null
+  pitcherStrikeouts?: number | null
+  outsRecorded?: number | null
+  hitsAllowed?: number | null
+  walksAllowed?: number | null
 }
 
 export interface ResolvedFixture {
@@ -572,6 +593,31 @@ export function getStatValue(player: PlayerMatchStats, market: TrackableMarket):
       const tens = cats.filter(v => v != null && v >= 10).length
       return tens >= 3 ? 1 : 0
     }
+    // NFL
+    case 'passing_yards': return player.passingYards ?? null
+    case 'passing_tds': return player.passingTds ?? null
+    case 'interceptions_thrown': return player.interceptionsThrown ?? null
+    case 'rushing_yards': return player.rushingYards ?? null
+    case 'receiving_yards': return player.receivingYards ?? null
+    case 'receptions': return player.receptions ?? null
+    case 'anytime_td': {
+      const rush = player.rushingTds ?? null
+      const rec = player.receivingTds ?? null
+      if (rush === null && rec === null) return null
+      return (rush ?? 0) + (rec ?? 0)
+    }
+    case 'kicking_points': return player.kickingPoints ?? null
+    // MLB
+    case 'hits': return player.hits ?? null
+    case 'total_bases': return player.totalBases ?? null
+    case 'home_runs': return player.homeRuns ?? null
+    case 'rbis': return player.rbis ?? null
+    case 'runs_scored': return player.runsScored ?? null
+    case 'stolen_bases': return player.stolenBases ?? null
+    case 'pitcher_strikeouts': return player.pitcherStrikeouts ?? null
+    case 'outs_recorded': return player.outsRecorded ?? null
+    case 'hits_allowed': return player.hitsAllowed ?? null
+    case 'walks_allowed': return player.walksAllowed ?? null
     case 'custom': return null
   }
 }
