@@ -11,6 +11,7 @@ import { getFallbackMatchPlayers } from '@/lib/rosters/fallbackSoccerRosters'
 import { createAuthenticatedClient } from '@/lib/supabase/authenticated'
 import { randomUUID } from 'crypto'
 import type { MatchPlayer, RosterStatus } from '@/types'
+import { isRegistrySport } from '@/lib/sports/registry'
 
 interface GamePayload {
   id: string
@@ -145,7 +146,9 @@ export async function POST(request: Request) {
     const match = {
       sport: game.sport,
       competition: game.competition,
-      provider: isBasketball ? ('api-football' as const) : isEspnSoccer ? ('espn' as const) : ('thestatsapi' as const),
+      provider: isRegistrySport(game.sport)
+        ? ('espn' as const)
+        : isBasketball ? ('api-football' as const) : isEspnSoccer ? ('espn' as const) : ('thestatsapi' as const),
       fixtureId,
       homeProviderId,
       awayProviderId,

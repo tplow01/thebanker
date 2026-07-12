@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, type CSSProperties } from 'react'
 import { C, SF, E } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
 import type { Game } from '@/types'
+import { SPORT_REGISTRY } from '@/lib/sports/registry'
 
 interface GamePickerProps {
   onSelect: (game: Game, roomName: string) => void
@@ -11,12 +12,16 @@ interface GamePickerProps {
 }
 
 type DayFilter = 'All' | 'Today'
-type SportFilter = 'All' | 'Soccer' | 'Basketball'
+type SportFilter = 'All' | 'Soccer' | 'Basketball' | string
 
 const SPORT_MAP: Record<string, SportFilter> = {
   soccer: 'Soccer',
   basketball: 'Basketball',
+  ...Object.fromEntries(Object.values(SPORT_REGISTRY).map(cfg => [cfg.key, cfg.key])),
 }
+
+const BASE_SPORT_TABS = ['All', 'Soccer', 'Basketball'] as const
+const REGISTRY_SPORT_TABS = Object.values(SPORT_REGISTRY).map(cfg => ({ key: cfg.key, label: cfg.label, icon: cfg.icon }))
 
 function getDayLabel(game: Game): 'Today' | 'Tomorrow' | 'Later' {
   if (game.live) return 'Today'
@@ -80,6 +85,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
   const [activeSport, setActiveSport] = useState<SportFilter>('All')
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [activeCompetitions, setActiveCompetitions] = useState<Set<string>>(new Set())
+  const [registryGames, setRegistryGames] = useState<Record<string, Game[]>>({})
 
   const loadGames = useCallback(() => {
     setLoading(true)
@@ -92,7 +98,23 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
 
   useEffect(() => { loadGames() }, [loadGames])
 
-  const sportGames = activeSport === 'All' ? games : games.filter(g => SPORT_MAP[g.sport] === activeSport)
+  const isRegistrySportTab = activeSport in SPORT_REGISTRY
+
+  useEffect(() => {
+    if (!isRegistrySportTab || registryGames[activeSport]) return
+    setLoading(true)
+    setFetchError(false)
+    fetch(`/api/games?sport=${activeSport}`)
+      .then(r => r.json())
+      .then(data => { setRegistryGames(prev => ({ ...prev, [activeSport]: data })); setLoading(false) })
+      .catch(() => { setFetchError(true); setLoading(false) })
+  }, [activeSport, isRegistrySportTab, registryGames])
+
+  const sportGames = activeSport === 'All'
+    ? games
+    : isRegistrySportTab
+      ? registryGames[activeSport] ?? []
+      : games.filter(g => SPORT_MAP[g.sport] === activeSport)
   const competitions = Array.from(new Set(sportGames.map(g => g.competition))).sort()
 
   const toggleCompetition = (comp: string) => {
@@ -196,7 +218,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
 
           {/* Sport tabs */}
           <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
-            {(['All', 'Soccer', 'Basketball'] as const).map(sport => {
+            {BASE_SPORT_TABS.map(sport => {
               const active = activeSport === sport
               return (
                 <button
@@ -218,6 +240,31 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                   }}
                 >
                   {sport}
+                </button>
+              )
+            })}
+            {REGISTRY_SPORT_TABS.map(({ key, label, icon }) => {
+              const active = activeSport === key
+              return (
+                <button
+                  key={key}
+                  onClick={() => { setActiveSport(key); setActiveCompetitions(new Set()) }}
+                  style={{
+                    flex: 1,
+                    padding: '9px 0',
+                    borderRadius: 4,
+                    border: `1px solid ${active ? C.lime : C.borderAccent}`,
+                    background: active ? C.limeDarker : C.surface2,
+                    cursor: 'pointer',
+                    fontFamily: SF,
+                    fontWeight: 700,
+                    fontSize: 10,
+                    letterSpacing: '0.6px',
+                    color: active ? C.lime : C.mutedAlt,
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  {icon} {label}
                 </button>
               )
             })}

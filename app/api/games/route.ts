@@ -3,6 +3,8 @@ import { fetchDailySchedule, fetchLiveFixtures, findMatchInSchedule } from '@/li
 import type { SportmonksFixture } from '@/lib/sportmonks'
 import { fetchOddsApiEvents, fetchParlayOdds, getSportKeyForCompetition, type ParlayMarket, type ParlayOddsEvent } from '@/lib/parlay'
 import { fetchSgoEvents, SGO_LEAGUES } from '@/lib/sportsGameOdds'
+import { fetchEspnScoreboard } from '@/lib/espn'
+import { getSportConfig } from '@/lib/sports/registry'
 
 const LEAGUES = [
   { sport: 'soccer', league: 'eng.1', competition: 'Premier League' },
@@ -505,7 +507,44 @@ async function enrichGamesWithFixtures(games: Game[]): Promise<Game[]> {
   })
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url)
+  const sportParam = searchParams.get('sport') ?? undefined
+  const registryCfg = getSportConfig(sportParam)
+
+  if (registryCfg) {
+    try {
+      const events = await fetchEspnScoreboard(registryCfg.espnPath)
+      const games: Game[] = events.map((e) => {
+        const comp = e.competitions[0]
+        const home = comp.competitors.find(c => c.homeAway === 'home')
+        const away = comp.competitors.find(c => c.homeAway === 'away')
+        const state = e.status.type.state
+        return {
+          id: `espn-${registryCfg.key}-${e.id}`,
+          sport: registryCfg.key,
+          competition: registryCfg.label,
+          provider: 'espn' as const,
+          fixtureId: e.id,
+          startDate: e.date,
+          homeCode: home?.team.abbreviation ?? '',
+          homeName: home?.team.displayName ?? '',
+          awayCode: away?.team.abbreviation ?? '',
+          awayName: away?.team.displayName ?? '',
+          time: e.status.type.shortDetail ?? '',
+          live: state === 'in',
+          homeScore: parseInt(home?.score ?? '0') || 0,
+          awayScore: parseInt(away?.score ?? '0') || 0,
+          stats: [],
+        }
+      })
+      return Response.json(games)
+    } catch (err) {
+      console.error('GET /api/games registry sport error:', err)
+      return Response.json([], { status: 500 })
+    }
+  }
+
   try {
     const results = await Promise.all(
       LEAGUES.map(({ sport, league, competition, daysAhead }) => fetchLeague(sport, league, competition, daysAhead))
