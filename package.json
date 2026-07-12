@@ -13,7 +13,9 @@
     "test:slip-parser": "tsx --test lib/slips/parser.test.ts",
     "test:leg-tracking": "tsx --test lib/legTracking.test.ts",
     "test:predictions": "tsx --test lib/predictions.test.ts",
-    "test:helpers": "tsx --test lib/helpers.test.ts"
+    "test:helpers": "tsx --test lib/helpers.test.ts",
+    "test:registry": "tsx --test lib/sports/registry.test.ts",
+    "test:stat-values": "tsx --test lib/statValues.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.91.0",

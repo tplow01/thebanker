@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest'
+import test from 'node:test'
+import assert from 'node:assert/strict'
 import { getStatValue, type PlayerMatchStats } from './thestatsapi'
 
 const base: PlayerMatchStats = {
@@ -7,34 +8,30 @@ const base: PlayerMatchStats = {
   foulsCommitted: 0, foulsDrawn: 0, yellowCards: 0, redCards: 0, passes: null, tackles: null,
 }
 
-describe('getStatValue — NFL markets', () => {
-  it('reads passing yards and tds', () => {
-    const p = { ...base, passingYards: 287, passingTds: 3 }
-    expect(getStatValue(p, 'passing_yards')).toBe(287)
-    expect(getStatValue(p, 'passing_tds')).toBe(3)
-  })
-
-  it('anytime_td sums rushing + receiving TDs', () => {
-    const p = { ...base, rushingTds: 1, receivingTds: 1 }
-    expect(getStatValue(p, 'anytime_td')).toBe(2)
-  })
-
-  it('returns null when the stat is absent (final-grade tier)', () => {
-    expect(getStatValue(base, 'receiving_yards')).toBeNull()
-    expect(getStatValue(base, 'anytime_td')).toBeNull()
-  })
+test('getStatValue — NFL markets — reads passing yards and tds', () => {
+  const p = { ...base, passingYards: 287, passingTds: 3 }
+  assert.equal(getStatValue(p, 'passing_yards'), 287)
+  assert.equal(getStatValue(p, 'passing_tds'), 3)
 })
 
-describe('getStatValue — MLB markets', () => {
-  it('reads batter and pitcher stats', () => {
-    const p = { ...base, hits: 2, totalBases: 5, pitcherStrikeouts: 8, outsRecorded: 18 }
-    expect(getStatValue(p, 'hits')).toBe(2)
-    expect(getStatValue(p, 'total_bases')).toBe(5)
-    expect(getStatValue(p, 'pitcher_strikeouts')).toBe(8)
-    expect(getStatValue(p, 'outs_recorded')).toBe(18)
-  })
+test('getStatValue — NFL markets — anytime_td sums rushing + receiving TDs', () => {
+  const p = { ...base, rushingTds: 1, receivingTds: 1 }
+  assert.equal(getStatValue(p, 'anytime_td'), 2)
+})
 
-  it('returns null for absent MLB stats', () => {
-    expect(getStatValue(base, 'home_runs')).toBeNull()
-  })
+test('getStatValue — NFL markets — returns null when the stat is absent (final-grade tier)', () => {
+  assert.equal(getStatValue(base, 'receiving_yards'), null)
+  assert.equal(getStatValue(base, 'anytime_td'), null)
+})
+
+test('getStatValue — MLB markets — reads batter and pitcher stats', () => {
+  const p = { ...base, hits: 2, totalBases: 5, pitcherStrikeouts: 8, outsRecorded: 18 }
+  assert.equal(getStatValue(p, 'hits'), 2)
+  assert.equal(getStatValue(p, 'total_bases'), 5)
+  assert.equal(getStatValue(p, 'pitcher_strikeouts'), 8)
+  assert.equal(getStatValue(p, 'outs_recorded'), 18)
+})
+
+test('getStatValue — MLB markets — returns null for absent MLB stats', () => {
+  assert.equal(getStatValue(base, 'home_runs'), null)
 })

@@ -1,28 +1,27 @@
-import { describe, it, expect } from 'vitest'
+import test from 'node:test'
+import assert from 'node:assert/strict'
 import { SPORT_REGISTRY, getSportConfig, isRegistrySport } from './registry'
 
-describe('sport registry', () => {
-  it('has nfl and mlb entries with ESPN paths', () => {
-    expect(SPORT_REGISTRY.nfl.espnPath).toBe('football/nfl')
-    expect(SPORT_REGISTRY.mlb.espnPath).toBe('baseball/mlb')
-  })
+test('sport registry — has nfl and mlb entries with ESPN paths', () => {
+  assert.equal(SPORT_REGISTRY.nfl.espnPath, 'football/nfl')
+  assert.equal(SPORT_REGISTRY.mlb.espnPath, 'baseball/mlb')
+})
 
-  it('getSportConfig resolves case-insensitively and returns null for unknown', () => {
-    expect(getSportConfig('NFL')?.key).toBe('nfl')
-    expect(getSportConfig('soccer')).toBeNull()
-    expect(getSportConfig(undefined)).toBeNull()
-  })
+test('sport registry — getSportConfig resolves case-insensitively and returns null for unknown', () => {
+  assert.equal(getSportConfig('NFL')?.key, 'nfl')
+  assert.equal(getSportConfig('soccer'), null)
+  assert.equal(getSportConfig(undefined), null)
+})
 
-  it('isRegistrySport is true only for registry sports', () => {
-    expect(isRegistrySport('mlb')).toBe(true)
-    expect(isRegistrySport('basketball')).toBe(false)
-  })
+test('sport registry — isRegistrySport is true only for registry sports', () => {
+  assert.equal(isRegistrySport('mlb'), true)
+  assert.equal(isRegistrySport('basketball'), false)
+})
 
-  it('every entry has a non-empty stat catalog and icon', () => {
-    for (const cfg of Object.values(SPORT_REGISTRY)) {
-      expect(cfg.statCatalog.length).toBeGreaterThan(0)
-      expect(cfg.icon.length).toBeGreaterThan(0)
-      expect(cfg.pollMs).toBeGreaterThanOrEqual(15000)
-    }
-  })
+test('sport registry — every entry has a non-empty stat catalog and icon', () => {
+  for (const cfg of Object.values(SPORT_REGISTRY)) {
+    assert.ok(cfg.statCatalog.length > 0)
+    assert.ok(cfg.icon.length > 0)
+    assert.ok(cfg.pollMs >= 15000)
+  }
 })
