@@ -74,6 +74,14 @@ export const NBA_SPORTS = [
   { competition: 'NBA', sportKey: 'basketball_nba' },
 ] as const
 
+export const NFL_SPORTS = [
+  { competition: 'NFL', sportKey: 'americanfootball_nfl' },
+]
+
+export const MLB_SPORTS = [
+  { competition: 'MLB', sportKey: 'baseball_mlb' },
+]
+
 const BASE_URL = 'https://parlay-api.com'
 const ODDS_CACHE_TTL_MS = 60_000
 const oddsCache = new Map<string, { expiresAt: number; data: ParlayOddsEvent[] }>()

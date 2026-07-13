@@ -42,6 +42,7 @@ Do not copy values between these files. Point, don't repeat.
 - **Moments feed cut (2026-07-02)** — trialled on 2026-07-01, dropped the next day (`20260702_drop_moments.sql`). The live room and slip cards already carry the moment; a separate feed diluted it. Do not rebuild without a new decision here.
 - **Scorecard** — score-only top box, stats in STATS tab (2026-06-20).
 - **Type-scale deviation (recorded 2026-07-12)** — DESIGN.md's One Label Rule bans caps below 12px, but shipped dense label tags use 9–10px (`T.xs = 10`, briefing component vocab fontSize 9). Treated as a sanctioned deviation for micro-tags only until a deliberate pass unifies them; do not "fix" one side to match the other without a decision here.
+- **Multi-sport Phase 1 shipped (2026-07-12)** — NFL + MLB via sport registry + ESPN backbone; Phase 2 = NHL (October); Phase 3 = tennis/UFC/golf (own spec). Grading tiers: LIVE / FINAL GRADE / MANUAL.
 
 ## Live data providers (status as of 2026-07-12)
 
@@ -51,6 +52,7 @@ Do not copy values between these files. Point, don't repeat.
 | theStatsAPI | `lib/thestatsapi.ts` | NBA live stats | Active |
 | ESPN Soccer | `lib/espnSoccer.ts` | World Cup coverage | Active |
 | SportsGameOdds | `lib/sportsGameOdds.ts` | Odds / game picker events | Active |
+| ESPN (universal) | lib/espn.ts | NFL + MLB live stats (registry sports) | Active |
 | API-Football | removed 2026-07-12 | former primary; account suspended | Deleted (in git history) |
 | Sportradar | removed 2026-07-12 | never wired | Deleted (in git history) |
 

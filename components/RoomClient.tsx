@@ -14,6 +14,7 @@ import type { Room, Member, Slip, Leg, Match, Message, MessageReaction, SlipReac
 import type { PlayerMatchStats } from '@/lib/sportmonks'
 import { resolveTrackedLegs, type GameLive } from '@/lib/legTracking'
 import { roomGames, isSettleReady } from '@/lib/helpers'
+import { isRegistrySport } from '@/lib/sports/registry'
 
 type LiveStatsPayload = {
   matchPatch?: Partial<Match> | null
@@ -397,10 +398,13 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
 
   useEffect(() => {
     if (room.status !== 'pregame') return
-    // Games still needing a confirmed lineup (skip basketball — rosters arrive live).
+    // Games still needing a confirmed lineup (skip basketball — rosters arrive live;
+    // skip registry sports (nfl/mlb) — ESPN registry route has no pregame lineup
+    // source in Phase 1, so the roster.rosterStatus === 'ready' check can never pass).
     const games = roomGames(room).filter(g =>
       g.fixtureId &&
       g.sport !== 'basketball' &&
+      !isRegistrySport(g.sport) &&
       !(g.rosterStatus === 'ready' && !g.rosterError)
     )
     if (games.length === 0) return
@@ -470,11 +474,13 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
       if (m.awayProviderId != null) params.set('awayProviderId', String(m.awayProviderId))
       const isBasketball = m.sport === 'basketball'
       const isEspnSoccer = m.provider === 'espn'
-      const statsUrl = isBasketball
-        ? `/api/live-stats/nba/${encodeURIComponent(m.fixtureId ?? '')}`
-        : isEspnSoccer
-          ? `/api/live-stats/world-cup/${encodeURIComponent(m.fixtureId ?? '')}`
-          : `/api/live-stats/fixture/${encodeURIComponent(m.fixtureId ?? '')}?${params.toString()}`
+      const statsUrl = isRegistrySport(m.sport)
+        ? `/api/live-stats/espn/${encodeURIComponent(m.sport!.toLowerCase())}/${encodeURIComponent(m.fixtureId ?? '')}`
+        : isBasketball
+          ? `/api/live-stats/nba/${encodeURIComponent(m.fixtureId ?? '')}`
+          : isEspnSoccer
+            ? `/api/live-stats/world-cup/${encodeURIComponent(m.fixtureId ?? '')}`
+            : `/api/live-stats/fixture/${encodeURIComponent(m.fixtureId ?? '')}?${params.toString()}`
       const res = await fetch(statsUrl)
       if (!res.ok) return null
       return (await res.json()) as LiveStatsPayload

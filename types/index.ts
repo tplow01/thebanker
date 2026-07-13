@@ -36,6 +36,26 @@ export type TrackableMarket =
   // NBA milestones
   | 'double_double'
   | 'triple_double'
+  // NFL player props
+  | 'passing_yards'
+  | 'passing_tds'
+  | 'interceptions_thrown'
+  | 'rushing_yards'
+  | 'receiving_yards'
+  | 'receptions'
+  | 'anytime_td'
+  | 'kicking_points'
+  // MLB player props
+  | 'hits'
+  | 'total_bases'
+  | 'home_runs'
+  | 'rbis'
+  | 'runs_scored'
+  | 'stolen_bases'
+  | 'pitcher_strikeouts'
+  | 'outs_recorded'
+  | 'hits_allowed'
+  | 'walks_allowed'
   | 'custom'
 
 export interface LegTracking {

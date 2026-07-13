@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import { C, SF } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
 import type { Match } from '@/types'
+import { isRegistrySport } from '@/lib/sports/registry'
 
 // Custom easing curves — never use default ease/ease-in-out
 const EASE_OUT_SPRING = 'cubic-bezier(0.22, 1, 0.36, 1)' // smooth spring deceleration
@@ -32,6 +33,7 @@ interface LiveGameCardProps {
 function getLiveText(match: Match): string {
   if (match.time < 0) return 'FINAL'
   if (match.time <= 0) return 'UPCOMING'
+  if (isRegistrySport(match.sport)) return match.timeDisplay ?? 'LIVE'
   if (match.sport === 'basketball') {
     const period = match.time > 4 ? `OT${match.time - 4}` : `Q${match.time}`
     return match.timeDisplay ? `${period} ${match.timeDisplay}` : period

@@ -186,3 +186,17 @@ export function calcStatus(legs: Pick<Leg, 'status'>[]): 'active' | 'won' | 'bus
   if (legs.every(l => l.status === 'hit')) return 'won'
   return 'active'
 }
+
+/**
+ * Which grading tier a pending leg is on, for the slip-card badge:
+ * 'live'   — score-driven or live stat available (no badge shown)
+ * 'final'  — tracked player prop whose stat hasn't appeared in the live feed;
+ *            resolves when the game goes FINAL (settlement guarantee)
+ * 'manual' — untrackable market; host confirms at settle
+ */
+export function legGradeTier(leg: Leg): 'live' | 'final' | 'manual' {
+  if (leg.status !== 'pending') return 'live'
+  if (leg.action === 'custom' || leg.keptUntracked || leg.tracking?.market === 'custom') return 'manual'
+  if (leg.tracking && leg.tracking.current == null) return 'final'
+  return 'live'
+}
