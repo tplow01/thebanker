@@ -642,6 +642,31 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
     setView('room')
   }, [room.id])
 
+  // Slip-first room creation: the parsed slip is handed over via sessionStorage
+  // and attaches as the host's slip the moment their membership is known.
+  const pendingSlipDone = useRef(false)
+  useEffect(() => {
+    if (pendingSlipDone.current) return
+    const myMember = members.find(m => m.user_id === myUserId)
+    if (!myMember) return
+    const key = `banker_pending_slip_${room.code}`
+    let raw: string | null = null
+    try { raw = sessionStorage.getItem(key) } catch { return }
+    if (!raw) { pendingSlipDone.current = true; return }
+    pendingSlipDone.current = true
+    try { sessionStorage.removeItem(key) } catch {}
+    try {
+      const slip = JSON.parse(raw) as { legs: Leg[]; wager: number; notes: string; mult: number; sportsbook?: string; games?: Match[] }
+      if (!Array.isArray(slip.legs) || slip.legs.length === 0) return
+      void handleSlipSubmit(slip).catch(() => {
+        // Attach failed (e.g. race on membership) — host can add the slip manually.
+      })
+    } catch {
+      // Corrupt payload — ignore; host adds the slip manually.
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [members, myUserId, room.code])
+
   const handleLegToggle = useCallback(async (slipId: string, legIndex: number) => {
     const slip = slips.find(s => s.id === slipId)
     if (!slip) return

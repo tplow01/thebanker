@@ -5,23 +5,23 @@ import { C, SF, E } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
 import type { Game } from '@/types'
 import { SPORT_REGISTRY } from '@/lib/sports/registry'
+import { fetchAllGames, autoRoomName } from '@/lib/slipStart'
 
 interface GamePickerProps {
-  onSelect: (game: Game, roomName: string) => void
+  onSelect: (games: Game[], roomName: string) => void
   onBack: () => void
 }
 
 type DayFilter = 'All' | 'Today'
-type SportFilter = 'All' | 'Soccer' | 'Basketball' | string
 
-const SPORT_MAP: Record<string, SportFilter> = {
-  soccer: 'Soccer',
-  basketball: 'Basketball',
-  ...Object.fromEntries(Object.values(SPORT_REGISTRY).map(cfg => [cfg.key, cfg.key])),
-}
+// Sport chip vocabulary: sport value on Game → display label.
+const SPORT_CHIPS: { key: string; label: string }[] = [
+  { key: 'soccer', label: 'SOCCER' },
+  { key: 'basketball', label: 'NBA' },
+  ...Object.values(SPORT_REGISTRY).map(cfg => ({ key: cfg.key, label: cfg.label.toUpperCase() })),
+]
 
-const BASE_SPORT_TABS = ['All', 'Soccer', 'Basketball'] as const
-const REGISTRY_SPORT_TABS = Object.values(SPORT_REGISTRY).map(cfg => ({ key: cfg.key, label: cfg.label, icon: cfg.icon }))
+type Section = 'LIVE NOW' | 'TODAY' | 'TOMORROW' | 'LATER'
 
 function getDayLabel(game: Game): 'Today' | 'Tomorrow' | 'Later' {
   if (game.live) return 'Today'
@@ -35,6 +35,16 @@ function getDayLabel(game: Game): 'Today' | 'Tomorrow' | 'Later' {
   return 'Later'
 }
 
+function getSection(game: Game): Section {
+  if (game.live) return 'LIVE NOW'
+  const day = getDayLabel(game)
+  if (day === 'Today') return 'TODAY'
+  if (day === 'Tomorrow') return 'TOMORROW'
+  return 'LATER'
+}
+
+const SECTION_ORDER: Section[] = ['LIVE NOW', 'TODAY', 'TOMORROW', 'LATER']
+
 // Format using the browser's local timezone
 function formatLocalTime(game: Game): string {
   if (game.live) return game.time
@@ -42,8 +52,8 @@ function formatLocalTime(game: Game): string {
   const d = new Date(game.startDate)
   const dayLabel = getDayLabel(game)
   const timeStr = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
-  if (dayLabel === 'Today') return `Today ${timeStr}`
-  if (dayLabel === 'Tomorrow') return `Tomorrow ${timeStr}`
+  if (dayLabel === 'Today') return timeStr
+  if (dayLabel === 'Tomorrow') return timeStr
   return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) + ` ${timeStr}`
 }
 
@@ -74,47 +84,29 @@ function GameCardSkeleton() {
 }
 
 export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
-  const [roomName, setRoomName] = useState('')
-  const [nameError, setNameError] = useState(false)
   const [search, setSearch] = useState('')
   const [games, setGames] = useState<Game[]>([])
   const [loading, setLoading] = useState(true)
   const [fetchError, setFetchError] = useState(false)
-  const [selectedGame, setSelectedGame] = useState<Game | null>(null)
+  const [selected, setSelected] = useState<Map<string, Game>>(new Map())
   const [activeDay, setActiveDay] = useState<DayFilter>('All')
-  const [activeSport, setActiveSport] = useState<SportFilter>('All')
+  const [activeSport, setActiveSport] = useState<string>('All')
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [activeCompetitions, setActiveCompetitions] = useState<Set<string>>(new Set())
-  const [registryGames, setRegistryGames] = useState<Record<string, Game[]>>({})
 
   const loadGames = useCallback(() => {
     setLoading(true)
     setFetchError(false)
-    fetch('/api/games')
-      .then(r => r.json())
-      .then(data => { setGames(data); setLoading(false) })
+    fetchAllGames()
+      .then(all => { setGames(all); setLoading(false) })
       .catch(() => { setFetchError(true); setLoading(false) })
   }, [])
 
   useEffect(() => { loadGames() }, [loadGames])
 
-  const isRegistrySportTab = activeSport in SPORT_REGISTRY
+  const sportCount = (key: string) => games.filter(g => g.sport === key).length
 
-  useEffect(() => {
-    if (!isRegistrySportTab || registryGames[activeSport]) return
-    setLoading(true)
-    setFetchError(false)
-    fetch(`/api/games?sport=${activeSport}`)
-      .then(r => r.json())
-      .then(data => { setRegistryGames(prev => ({ ...prev, [activeSport]: data })); setLoading(false) })
-      .catch(() => { setFetchError(true); setLoading(false) })
-  }, [activeSport, isRegistrySportTab, registryGames])
-
-  const sportGames = activeSport === 'All'
-    ? games
-    : isRegistrySportTab
-      ? registryGames[activeSport] ?? []
-      : games.filter(g => SPORT_MAP[g.sport] === activeSport)
+  const sportGames = activeSport === 'All' ? games : games.filter(g => g.sport === activeSport)
   const competitions = Array.from(new Set(sportGames.map(g => g.competition))).sort()
 
   const toggleCompetition = (comp: string) => {
@@ -142,11 +134,50 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
     )
   })
 
-  const handleCreate = () => {
-    if (!roomName.trim()) { setNameError(true); return }
-    if (!selectedGame) return
-    onSelect(selectedGame, roomName.trim())
+  const sections = SECTION_ORDER
+    .map(section => ({ section, items: filtered.filter(g => getSection(g) === section) }))
+    .filter(s => s.items.length > 0)
+
+  const toggleGame = (game: Game) => {
+    setSelected(prev => {
+      const next = new Map(prev)
+      if (next.has(game.id)) next.delete(game.id)
+      else next.set(game.id, game)
+      return next
+    })
   }
+
+  const selectedGames = Array.from(selected.values())
+
+  const handleCreate = () => {
+    if (selectedGames.length === 0) return
+    onSelect(selectedGames, autoRoomName(selectedGames))
+  }
+
+  const selectionSummary = () => {
+    const codes = selectedGames.map(g => `${g.homeCode}–${g.awayCode}`)
+    if (codes.length <= 2) return codes.join(' + ')
+    return `${codes.slice(0, 2).join(' + ')} +${codes.length - 2}`
+  }
+
+  const chipStyle = (active: boolean): CSSProperties => ({
+    flexShrink: 0,
+    padding: '9px 14px',
+    borderRadius: 4,
+    border: `1px solid ${active ? C.lime : C.borderAccent}`,
+    background: active ? C.limeDarker : C.surface2,
+    cursor: 'pointer',
+    fontFamily: SF,
+    fontWeight: 700,
+    fontSize: 10,
+    letterSpacing: '0.6px',
+    color: active ? C.lime : C.mutedAlt,
+    textTransform: 'uppercase',
+    whiteSpace: 'nowrap',
+    display: 'flex',
+    alignItems: 'center',
+    gap: 6,
+  })
 
   return (
     <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: C.bg, overflow: 'hidden' }}>
@@ -155,6 +186,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
           @keyframes gp-shimmer { 0% { opacity: 0.45; } 50% { opacity: 0.85; } 100% { opacity: 0.45; } }
           .gp-shimmer { animation: gp-shimmer 1.3s ${E.spring} infinite; }
         }
+        .gp-chips::-webkit-scrollbar { display: none; }
       `}</style>
 
       {/* ── Sticky top ── */}
@@ -169,102 +201,25 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
             ←
           </button>
           <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white, marginLeft: 8 }}>
-            NEW SESSION
+            PICK GAMES
           </span>
         </div>
 
-        <div style={{ padding: '16px 16px 0' }}>
+        <div style={{ padding: '14px 16px 0' }}>
 
-          {/* Session name */}
-          <div style={{ marginBottom: 20 }}>
-            <Label style={{ display: 'block', marginBottom: 8 }}>SESSION NAME</Label>
-            <div style={{
-              background: C.card,
-              border: `1.5px solid ${nameError ? C.red : C.border}`,
-              borderRadius: 4,
-              padding: '12px 16px',
-            }}>
-              <input
-                value={roomName}
-                onChange={e => { setRoomName(e.target.value); setNameError(false) }}
-                placeholder="e.g. Sunday Parlays"
-                maxLength={30}
-                autoFocus
-                style={{
-                  width: '100%',
-                  background: 'transparent',
-                  border: 'none',
-                  outline: 'none',
-                  fontFamily: SF,
-                  fontWeight: 700,
-                  fontSize: 24,
-                  color: C.white,
-                  letterSpacing: '-0.3px',
-                }}
-              />
-            </div>
-            {nameError && (
-              <p style={{ fontFamily: SF, fontSize: 12, color: C.red, margin: '5px 0 0' }}>
-                Name your session first
-              </p>
-            )}
-          </div>
-
-          {/* Pick a game label */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-            <Label style={{ flexShrink: 0 }}>PICK A GAME</Label>
-            <div style={{ flex: 1, height: 1, background: C.border }} />
-          </div>
-
-          {/* Sport tabs */}
-          <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
-            {BASE_SPORT_TABS.map(sport => {
-              const active = activeSport === sport
+          {/* Sport chips */}
+          <div className="gp-chips" style={{ display: 'flex', gap: 6, marginBottom: 8, overflowX: 'auto' }}>
+            <button onClick={() => { setActiveSport('All'); setActiveCompetitions(new Set()) }} style={chipStyle(activeSport === 'All')}>
+              ALL
+              {!loading && <span style={{ fontWeight: 500, color: activeSport === 'All' ? C.limeDark : '#8a8877' }}>{games.length}</span>}
+            </button>
+            {SPORT_CHIPS.map(({ key, label }) => {
+              const count = sportCount(key)
+              if (!loading && count === 0) return null
               return (
-                <button
-                  key={sport}
-                  onClick={() => { setActiveSport(sport); setActiveCompetitions(new Set()) }}
-                  style={{
-                    flex: 1,
-                    padding: '9px 0',
-                    borderRadius: 4,
-                    border: `1px solid ${active ? C.lime : C.borderAccent}`,
-                    background: active ? C.limeDarker : C.surface2,
-                    cursor: 'pointer',
-                    fontFamily: SF,
-                    fontWeight: 700,
-                    fontSize: 10,
-                    letterSpacing: '0.6px',
-                    color: active ? C.lime : C.mutedAlt,
-                    textTransform: 'uppercase',
-                  }}
-                >
-                  {sport}
-                </button>
-              )
-            })}
-            {REGISTRY_SPORT_TABS.map(({ key, label, icon }) => {
-              const active = activeSport === key
-              return (
-                <button
-                  key={key}
-                  onClick={() => { setActiveSport(key); setActiveCompetitions(new Set()) }}
-                  style={{
-                    flex: 1,
-                    padding: '9px 0',
-                    borderRadius: 4,
-                    border: `1px solid ${active ? C.lime : C.borderAccent}`,
-                    background: active ? C.limeDarker : C.surface2,
-                    cursor: 'pointer',
-                    fontFamily: SF,
-                    fontWeight: 700,
-                    fontSize: 10,
-                    letterSpacing: '0.6px',
-                    color: active ? C.lime : C.mutedAlt,
-                    textTransform: 'uppercase',
-                  }}
-                >
-                  {icon} {label}
+                <button key={key} onClick={() => { setActiveSport(key); setActiveCompetitions(new Set()) }} style={chipStyle(activeSport === key)}>
+                  {label}
+                  {!loading && <span style={{ fontWeight: 500, color: activeSport === key ? C.limeDark : '#8a8877' }}>{count}</span>}
                 </button>
               )
             })}
@@ -362,7 +317,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
       </div>
 
       {/* ── Scrollable fixtures ── */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: '0 16px', paddingBottom: selectedGame ? 96 : 24 }}>
+      <div style={{ flex: 1, overflowY: 'auto', padding: '0 16px', paddingBottom: selected.size > 0 ? 96 : 24 }}>
 
         {loading && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 4 }}>
@@ -371,7 +326,6 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
         )}
         {fetchError && (
           <div style={{ textAlign: 'center', padding: '48px 24px' }}>
-            <div style={{ fontFamily: SF, fontSize: 32, marginBottom: 8 }}>📡</div>
             <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 16, color: C.white, marginBottom: 4 }}>Couldn&apos;t load games</div>
             <div style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt, marginBottom: 16 }}>Check your connection and try again.</div>
             <button
@@ -384,12 +338,11 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
         )}
         {!loading && !fetchError && filtered.length === 0 && (
           <div style={{ textAlign: 'center', padding: '48px 24px' }}>
-            <div style={{ fontFamily: SF, fontSize: 32, marginBottom: 8 }}>🔍</div>
             <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 16, color: C.white }}>
-              {filterCount > 0 ? 'Nothing matches those filters' : 'No games on right now'}
+              {filterCount > 0 || search ? 'Nothing matches' : 'No games on right now'}
             </div>
             <div style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt, marginTop: 4 }}>
-              {filterCount > 0 ? 'Try widening your search.' : 'Check back closer to kickoff.'}
+              {filterCount > 0 || search ? 'Try widening your search.' : 'Check back closer to kickoff.'}
             </div>
             {filterCount > 0 && (
               <button
@@ -402,31 +355,37 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
           </div>
         )}
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 4 }}>
-          {filtered.map(game => {
-            const sel = selectedGame?.id === game.id
-            const { home: homeOdds, draw: drawOdds, away: awayOdds } = game.odds ?? {}
-            const hasOdds = homeOdds || drawOdds || awayOdds
-
-            return (
-              <button
-                key={game.id}
-                onClick={() => setSelectedGame(prev => prev?.id === game.id ? null : game)}
-                style={{
-                  width: '100%',
-                  background: sel ? C.limeDarker : C.surface2,
-                  border: `1px solid ${sel ? C.lime : C.borderAccent}`,
-                  borderTop: `${sel ? 3 : 1}px solid ${sel ? C.lime : C.borderAccent}`,
-                  borderRadius: 4,
-                  padding: '12px 14px',
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                }}
-              >
-                {/* Competition + time + checkmark */}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                  <Label style={{ fontSize: 10 }}>{game.competition}</Label>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        {!loading && !fetchError && sections.map(({ section, items }) => (
+          <div key={section} style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span style={{
+                fontFamily: SF, fontWeight: 700, fontSize: 10, letterSpacing: '1px',
+                color: section === 'LIVE NOW' ? C.red : C.mutedAlt, textTransform: 'uppercase',
+              }}>
+                {section === 'LIVE NOW' ? '● LIVE NOW' : section}
+              </span>
+              <div style={{ flex: 1, height: 1, background: C.border }} />
+            </div>
+            {items.map(game => {
+              const sel = selected.has(game.id)
+              return (
+                <button
+                  key={game.id}
+                  onClick={() => toggleGame(game)}
+                  style={{
+                    width: '100%',
+                    background: sel ? C.limeDarker : C.surface2,
+                    border: `1px solid ${sel ? C.lime : C.borderAccent}`,
+                    borderRadius: 4,
+                    padding: '12px 14px',
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                    transition: `border-color 150ms ${E.pop}`,
+                  }}
+                >
+                  {/* Competition + time */}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                    <Label style={{ fontSize: 10 }}>{game.competition}</Label>
                     {game.live ? (
                       <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                         <div style={{ width: 5, height: 5, borderRadius: '50%', background: C.red }} />
@@ -435,71 +394,42 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                     ) : (
                       <span style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt }}>{formatLocalTime(game)}</span>
                     )}
-                    {sel && <span style={{ color: C.lime, fontSize: 13, lineHeight: 1 }}>✓</span>}
                   </div>
-                </div>
 
-                {/* Teams */}
-                <div style={{ display: 'flex', alignItems: 'center', marginBottom: hasOdds ? 10 : 0 }}>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.white, lineHeight: 1.1 }}>{game.homeCode}</div>
-                    <div style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, marginTop: 3 }}>{game.homeName}</div>
+                  {/* Teams + select box */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.white, lineHeight: 1.1 }}>{game.homeCode}</div>
+                      <div style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, marginTop: 3 }}>{game.homeName}</div>
+                    </div>
+                    <div style={{ flexShrink: 0, background: C.card, border: `1px solid ${sel ? C.limeDark : C.borderAccent}`, borderRadius: 4, padding: game.live ? '5px 12px' : '4px 11px', minWidth: 40, textAlign: 'center' }}>
+                      {game.live
+                        ? <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 17, color: C.white }}>{game.homeScore} – {game.awayScore}</span>
+                        : <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 11, color: C.mutedAlt, letterSpacing: '0.5px' }}>VS</span>
+                      }
+                    </div>
+                    <div style={{ flex: 1, textAlign: 'right' }}>
+                      <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.white, lineHeight: 1.1 }}>{game.awayCode}</div>
+                      <div style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, marginTop: 3 }}>{game.awayName}</div>
+                    </div>
+                    <span style={{
+                      width: 19,
+                      height: 19,
+                      borderRadius: 4,
+                      border: `1.5px solid ${sel ? C.lime : C.border}`,
+                      background: sel ? C.lime : 'transparent',
+                      flexShrink: 0,
+                    }} />
                   </div>
-                  <div style={{ flexShrink: 0, background: C.card, border: `1px solid ${sel ? C.limeDark : C.borderAccent}`, borderRadius: 4, padding: game.live ? '5px 12px' : '4px 11px', minWidth: 40, textAlign: 'center' }}>
-                    {game.live
-                      ? <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 17, color: C.white }}>{game.homeScore} – {game.awayScore}</span>
-                      : <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 11, color: C.mutedAlt, letterSpacing: '0.5px' }}>VS</span>
-                    }
-                  </div>
-                  <div style={{ flex: 1, textAlign: 'right' }}>
-                    <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.white, lineHeight: 1.1 }}>{game.awayCode}</div>
-                    <div style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, marginTop: 3 }}>{game.awayName}</div>
-                  </div>
-                </div>
-
-                {/* Odds */}
-                {hasOdds && (
-                  <div style={{
-                    display: 'flex',
-                    gap: 6,
-                    borderTop: `1px solid ${sel ? C.limeDark : C.borderAccent}`,
-                    paddingTop: 10,
-                  }}>
-                    {(game.sport === 'basketball'
-                      ? [
-                          { label: game.homeCode, val: homeOdds },
-                          { label: game.awayCode, val: awayOdds },
-                        ]
-                      : [
-                          { label: game.homeCode, val: homeOdds },
-                          { label: 'DRW', val: drawOdds || '—' },
-                          { label: game.awayCode, val: awayOdds },
-                        ]
-                    ).map(({ label, val }) => (
-                      <div
-                        key={label}
-                        style={{
-                          flex: 1,
-                          background: C.card,
-                          borderRadius: 3,
-                          padding: '5px 0',
-                          textAlign: 'center',
-                        }}
-                      >
-                        <div style={{ fontFamily: SF, fontSize: 9, color: C.mutedAlt, letterSpacing: '0.4px', marginBottom: 2 }}>{label}</div>
-                        <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 13, color: val === '—' ? C.mutedAlt : C.text }}>{val}</div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </button>
-            )
-          })}
-        </div>
+                </button>
+              )
+            })}
+          </div>
+        ))}
       </div>
 
       {/* ── Sticky footer ── */}
-      {selectedGame && (
+      {selected.size > 0 && (
         <div style={{
           flexShrink: 0,
           background: C.surface,
@@ -510,9 +440,11 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
           gap: 12,
         }}>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontFamily: SF, fontSize: 10, color: C.mutedAlt, letterSpacing: '0.5px', marginBottom: 3 }}>SELECTED</div>
-            <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 13, color: C.white, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {selectedGame.homeName} vs {selectedGame.awayName}
+            <div style={{ fontFamily: SF, fontSize: 10, color: C.mutedAlt, letterSpacing: '0.5px', marginBottom: 3, fontWeight: 700, textTransform: 'uppercase' }}>
+              {selected.size} {selected.size === 1 ? 'GAME' : 'GAMES'} SELECTED
+            </div>
+            <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 13, color: C.white, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+              {selectionSummary()}
             </div>
           </div>
           <button

@@ -4,12 +4,14 @@ import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import GamePicker from '@/components/screens/GamePicker'
 import JoinCreate from '@/components/screens/JoinCreate'
+import NewSessionFork from '@/components/screens/NewSessionFork'
+import SlipDetect, { type SlipCreatePayload } from '@/components/screens/SlipDetect'
 import { createClient } from '@/lib/supabase/client'
 import { getStoredName, storeName } from '@/lib/helpers'
 import { C, SF } from '@/lib/tokens'
 import type { Game } from '@/types'
 
-type Screen = 'join' | 'pick-game'
+type Screen = 'join' | 'new-session' | 'pick-game' | 'slip-detect'
 
 export default function HomeClient({ initialCode }: { initialCode?: string }) {
   const router = useRouter()
@@ -19,6 +21,7 @@ export default function HomeClient({ initialCode }: { initialCode?: string }) {
   const [authReady, setAuthReady] = useState(false)
   const [authError, setAuthError] = useState<string | null>(null)
   const [creatingName, setCreatingName] = useState('You')
+  const [slipFile, setSlipFile] = useState<File | null>(null)
 
   useEffect(() => {
     const supabase = createClient()
@@ -80,7 +83,7 @@ export default function HomeClient({ initialCode }: { initialCode?: string }) {
     const cleanedName = name.trim() || 'You'
     storeName(cleanedName)
     setCreatingName(cleanedName)
-    setScreen('pick-game')
+    setScreen('new-session')
   }, [])
 
   const handleJoin = useCallback(async (code: string, name: string) => {
@@ -102,13 +105,13 @@ export default function HomeClient({ initialCode }: { initialCode?: string }) {
     router.push(`/room/${payload.room.code}`)
   }, [authedFetch, router])
 
-  const handleGameSelect = useCallback(async (game: Game, roomName: string) => {
+  const createRoom = useCallback(async (games: Game[], roomName: string): Promise<string | null> => {
     try {
       const response = await authedFetch('/api/rooms/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          game,
+          games,
           name: creatingName,
           roomName,
         }),
@@ -117,15 +120,34 @@ export default function HomeClient({ initialCode }: { initialCode?: string }) {
       if (!response.ok) {
         const data = await response.json().catch(() => ({}))
         alert(`Could not create room: ${data.error ?? response.status}`)
-        return
+        return null
       }
 
       const payload = await response.json()
-      router.push(`/room/${payload.room.code}`)
+      return payload.room.code as string
     } catch (err) {
       alert(`Error: ${err instanceof Error ? err.message : 'Unknown error'}`)
+      return null
     }
-  }, [authedFetch, creatingName, router])
+  }, [authedFetch, creatingName])
+
+  const handleGamesSelect = useCallback(async (games: Game[], roomName: string) => {
+    const code = await createRoom(games, roomName)
+    if (code) router.push(`/room/${code}`)
+  }, [createRoom, router])
+
+  // Slip-first: create the room around the detected games, hand the parsed slip
+  // to the room via sessionStorage so it auto-attaches as the host's slip.
+  const handleSlipCreate = useCallback(async (payload: SlipCreatePayload) => {
+    const code = await createRoom(payload.games, payload.roomName)
+    if (!code) return
+    try {
+      sessionStorage.setItem(`banker_pending_slip_${code}`, JSON.stringify(payload.slip))
+    } catch {
+      // Storage full/unavailable — room still opens; host adds the slip manually.
+    }
+    router.push(`/room/${code}`)
+  }, [createRoom, router])
 
   if (!authReady) {
     return (
@@ -165,8 +187,29 @@ export default function HomeClient({ initialCode }: { initialCode?: string }) {
     )
   }
 
+  if (screen === 'new-session') {
+    return (
+      <NewSessionFork
+        onSlipFile={file => { setSlipFile(file); setScreen('slip-detect') }}
+        onManual={() => setScreen('pick-game')}
+        onBack={() => setScreen('join')}
+      />
+    )
+  }
+
+  if (screen === 'slip-detect' && slipFile) {
+    return (
+      <SlipDetect
+        file={slipFile}
+        onBack={() => setScreen('new-session')}
+        onManual={() => setScreen('pick-game')}
+        onCreate={handleSlipCreate}
+      />
+    )
+  }
+
   if (screen === 'pick-game') {
-    return <GamePicker onSelect={handleGameSelect} onBack={() => setScreen('join')} />
+    return <GamePicker onSelect={handleGamesSelect} onBack={() => setScreen('new-session')} />
   }
 
   return (
