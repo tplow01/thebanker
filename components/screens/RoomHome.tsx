@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useRef, useCallback, useEffect } from 'react'
-import { C, SF, E } from '@/lib/tokens'
+import { C, SF, E, R } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
 import LiveGameCard, { SCORE_CARD_MIN_H } from '@/components/ui/LiveGameCard'
 import MatchStatsSheet from '@/components/ui/MatchStatsSheet'
@@ -71,7 +71,7 @@ function TrackingProgress({ leg }: { leg: Leg }) {
         <span style={{ fontFamily: SF, fontSize: 11, fontWeight: 700, color: barColor }}>{current} / {target}</span>
       </div>
       <div style={{ height: 3, background: C.border, borderRadius: 2, overflow: 'hidden' }}>
-        <div style={{ height: '100%', width: `${fraction * 100}%`, background: barColor, borderRadius: 2, transition: 'width 0.4s ease' }} />
+        <div style={{ height: '100%', width: '100%', transformOrigin: 'left', transform: `scaleX(${fraction})`, background: barColor, borderRadius: 2, transition: 'transform 0.4s ease' }} />
       </div>
     </div>
   )
@@ -269,7 +269,7 @@ function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onTogg
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10, position: 'relative', alignItems: 'center' }}>
         {Object.entries(groups).map(([emoji, memberIds]) => {
           const mine = memberIds.includes(myMemberId)
-          const chipStyle = { background: mine ? C.limeDarker : C.surface2, border: `1px solid ${mine ? C.lime : C.border}`, borderRadius: 999, padding: '5px 10px', fontFamily: SF, fontSize: 13, color: C.text, display: 'flex', alignItems: 'center', gap: 5, lineHeight: 1 } as const
+          const chipStyle = { background: mine ? C.limeDarker : C.surface2, border: `1px solid ${mine ? C.lime : C.border}`, borderRadius: R.base, padding: '5px 10px', fontFamily: SF, fontSize: 13, color: C.text, display: 'flex', alignItems: 'center', gap: 5, lineHeight: 1 } as const
           const count = <span style={{ color: mine ? C.lime : C.muted, fontWeight: 700 }}>{memberIds.length}</span>
           // On your own slip, chips are read-only — you can't react to yourself.
           return entry.isMe ? (
@@ -452,7 +452,7 @@ function PlayerStatsView({ slips, members, players, sport, rosterPlayers, fixtur
               <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
                 {Array.from(membersSeen.values()).map(m => (
                   <div key={m.id} title={m.name} style={{ width: 24, height: 24, borderRadius: '50%', background: memberColor(m.id), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 11, color: '#000' }}>{m.name.charAt(0).toUpperCase()}</span>
+                    <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 11, color: C.card }}>{m.name.charAt(0).toUpperCase()}</span>
                   </div>
                 ))}
               </div>
@@ -803,7 +803,7 @@ export default function RoomHome({
           {games.map((g, i) => {
             const active = i === focusedCardIndex
             const status = getGameStatus(g)
-            const activeColor = status === 'final' ? C.mutedAlt : status === 'upcoming' ? '#8a8a8a' : C.lime
+            const activeColor = status === 'final' ? C.mutedAlt : status === 'upcoming' ? C.muted : C.lime
             const dotStyle: React.CSSProperties = active
               ? { width: 18, height: 7, borderRadius: 4, background: activeColor }
               : { width: 7, height: 7, borderRadius: 4, background: C.borderAccent }
@@ -853,7 +853,7 @@ export default function RoomHome({
                 >
                   {labels[tab]}
                   {chatUnreadCount > 0 && tab === 'chat' && activeTab !== 'chat' && (
-                    <span style={{ position: 'absolute', top: -4, right: -4, width: 10, height: 10, borderRadius: '50%', background: '#22c55e', pointerEvents: 'none' }} />
+                    <span style={{ position: 'absolute', top: -4, right: -4, width: 10, height: 10, borderRadius: '50%', background: C.lime, pointerEvents: 'none' }} />
                   )}
                 </button>
               )
@@ -1032,8 +1032,8 @@ export default function RoomHome({
         {activeTab === 'chat' && (
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             {chatSendError && (
-              <div style={{ position: 'absolute', bottom: '100%', left: 24, right: 24, padding: '6px 12px', background: '#3a1a1a', border: `1px solid #7a2a2a`, borderRadius: 4, marginBottom: 4 }}>
-                <span style={{ fontFamily: SF, fontSize: 12, color: '#ff6b6b' }}>{chatSendError}</span>
+              <div style={{ position: 'absolute', bottom: '100%', left: 24, right: 24, padding: '6px 12px', background: C.redDark, border: `1px solid ${C.red}`, borderRadius: 4, marginBottom: 4 }}>
+                <span style={{ fontFamily: SF, fontSize: 12, color: C.red }}>{chatSendError}</span>
               </div>
             )}
             <input
@@ -1083,7 +1083,7 @@ export default function RoomHome({
               </div>
               <div style={{ display: 'flex', flexDirection: 'column' }}>
                 {mySlipEntry.slip.legs.map((leg, i) => {
-                  const statusLabel = leg.status === 'hit' ? 'HIT' : leg.status === 'miss' ? 'MISS' : 'LIVE'
+                  const statusLabel = leg.status === 'hit' ? 'HIT' : leg.status === 'miss' ? 'MISS' : 'OPEN'
                   const statusColor = leg.status === 'hit' ? C.lime : leg.status === 'miss' ? C.red : C.mutedAlt
                   return (
                     <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: i < mySlipEntry.slip.legs.length - 1 ? `1px solid ${C.border}` : 'none' }}>
@@ -1107,7 +1107,7 @@ export default function RoomHome({
       {/* Leave confirmation */}
       {leaveOpen && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 300, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center' }} onClick={() => setLeaveOpen(false)}>
-          <div style={{ width: '100%', maxWidth: 430, background: C.surface, borderTop: `1px solid ${C.border}`, borderRadius: '8px 8px 0 0', padding: 24, display: 'flex', flexDirection: 'column', gap: 12 }} onClick={e => e.stopPropagation()}>
+          <div style={{ width: '100%', maxWidth: 430, background: C.surface, borderTop: `1px solid ${C.border}`, borderRadius: R.base, padding: 24, display: 'flex', flexDirection: 'column', gap: 12 }} onClick={e => e.stopPropagation()}>
             <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white }}>Leave room?</span>
             <span style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt, lineHeight: 1.5 }}>
               You can rejoin with code <strong style={{ color: C.white }}>{room.code}</strong> if you change your mind.
@@ -1132,7 +1132,7 @@ export default function RoomHome({
                 STAY
               </button>
               <button type="button" onClick={onLeave}
-                style={{ flex: 1, padding: '14px 0', background: C.red, border: 'none', borderRadius: 4, cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.8px', color: '#1a0000', textTransform: 'uppercase' }}>
+                style={{ flex: 1, padding: '14px 0', background: C.red, border: 'none', borderRadius: 4, cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.8px', color: C.redDark, textTransform: 'uppercase' }}>
                 LEAVE
               </button>
             </div>

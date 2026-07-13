@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { C, SF, E } from '@/lib/tokens'
+import { C, SF, E, R } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
 import type { Game, Leg, Match } from '@/types'
 import { calcMultiplier } from '@/lib/helpers'
@@ -256,7 +256,7 @@ export default function SlipDetect({ file, onBack, onManual, onCreate }: SlipDet
             </div>
             <div style={{ background: C.card, padding: '10px 14px' }}>
               {legs.map((leg, i) => (
-                <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '6px 0', fontSize: 12.5, fontFamily: SF, color: C.text, borderTop: i > 0 ? '1px solid #1a1a17' : 'none' }}>
+                <div key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '6px 0', fontSize: 12, fontFamily: SF, color: C.text, borderTop: i > 0 ? `1px solid ${C.border}` : 'none' }}>
                   <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     <span style={{ color: C.mutedAlt, marginRight: 7 }}>○</span>{leg.text}
                   </span>
@@ -297,7 +297,7 @@ export default function SlipDetect({ file, onBack, onManual, onCreate }: SlipDet
               >
                 CHOOSE
               </button>
-              <span style={{ fontFamily: SF, fontSize: 11, color: '#c99a94', marginTop: 5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <span style={{ fontFamily: SF, fontSize: 11, color: C.red, marginTop: 5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 &ldquo;{u.label}&rdquo; · {u.legIdx.length} {u.legIdx.length === 1 ? 'leg' : 'legs'}
               </span>
             </div>
@@ -367,7 +367,7 @@ export default function SlipDetect({ file, onBack, onManual, onCreate }: SlipDet
             aria-modal="true"
             aria-label="Choose game"
             onClick={e => e.stopPropagation()}
-            style={{ width: '100%', maxWidth: 430, maxHeight: '80vh', overflowY: 'auto', background: C.bg, borderTop: `1px solid ${C.borderAccent}`, borderRadius: '16px 16px 0 0', padding: '0 20px 28px' }}
+            style={{ width: '100%', maxWidth: 430, maxHeight: '80vh', overflowY: 'auto', background: C.bg, borderTop: `1px solid ${C.borderAccent}`, borderRadius: `${R.sheet}px ${R.sheet}px 0 0`, padding: '0 20px 28px' }}
           >
             <div style={{ padding: '12px 0 0', display: 'flex', justifyContent: 'center' }}>
               <div style={{ width: 42, height: 4, borderRadius: 8, background: C.borderAccent }} />

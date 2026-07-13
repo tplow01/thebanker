@@ -186,7 +186,7 @@ export default function HomeClient({ initialCode }: { initialCode?: string }) {
           padding: 24,
         }}
       >
-        <div style={{ fontFamily: SF, color: '#ff4444', fontSize: 14, textAlign: 'center' }}>
+        <div style={{ fontFamily: SF, color: C.red, fontSize: 14, textAlign: 'center' }}>
           <div style={{ fontWeight: 700, marginBottom: 8 }}>Auth Error</div>
           <div>{authError}</div>
         </div>

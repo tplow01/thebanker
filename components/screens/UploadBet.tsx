@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import { C, SF, E } from '@/lib/tokens'
+import { C, SF, E, R } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
 import SelectDropdown from '@/components/ui/SelectDropdown'
 import ComboBox from '@/components/ui/ComboBox'
@@ -565,14 +565,14 @@ function BasketballPlayerInput({ playerName, playerId, players, onChange }: Bask
             background: C.surface,
             border: `1px solid ${C.border}`,
             borderTop: 'none',
-            borderRadius: '0 0 8px 8px',
+            borderRadius: R.base,
             boxShadow: '0 8px 28px rgba(0,0,0,0.7)',
             overflow: 'hidden',
           }}
         >
           <div style={{ maxHeight: 220, overflowY: 'auto' }}>
             {filtered.length === 0 ? (
-              <div style={{ padding: '12px 14px', fontFamily: SF, fontSize: 13, color: '#656464' }}>
+              <div style={{ padding: '12px 14px', fontFamily: SF, fontSize: 13, color: C.muted }}>
                 No players found — name will be used as typed
               </div>
             ) : (
@@ -1041,7 +1041,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
         style={{
           margin: '16px 24px 0',
           background: C.surface,
-          border: `2px dashed ${phase === 'parsing' ? C.lime : phase === 'error' ? C.red : '#393939'}`,
+          border: `2px dashed ${phase === 'parsing' ? C.lime : phase === 'error' ? C.red : C.surface2}`,
           borderRadius: 4,
           minHeight: 200,
           display: 'flex',
@@ -1194,7 +1194,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
           style={{
             margin: '8px 24px 0',
             background: C.warningDark,
-            border: `1px solid #8a6b1f`,
+            border: `1px solid ${C.warning}`,
             borderRadius: 4,
             padding: '10px 14px',
             display: 'flex',
@@ -1245,7 +1245,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
             margin: '0 24px 8px',
             background: C.surface,
             border: `1px solid ${C.borderAccent}`,
-            borderRadius: 8,
+            borderRadius: R.base,
             padding: 16,
             display: 'flex',
             flexDirection: 'column',
@@ -1945,7 +1945,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
               justifyContent: 'center',
             }}
           >
-            <span style={{ fontFamily: SF, fontSize: 13, color: '#656464' }}>
+            <span style={{ fontFamily: SF, fontSize: 13, color: C.muted }}>
               No legs yet
             </span>
           </div>
@@ -1956,7 +1956,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
             key={i}
             style={{
               background: C.surface,
-              border: `1px solid ${legUnresolved(leg) ? '#8a6b1f' : C.border}`,
+              border: `1px solid ${legUnresolved(leg) ? C.warning : C.border}`,
               borderRadius: 4,
               padding: '12px 14px',
               display: 'flex',
@@ -2158,7 +2158,7 @@ export default function UploadBet({ match: anchorMatch, roomGames, onSubmit, onB
             gap: 8,
           }}
         >
-          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: wager ? C.limeDark : '#656464', flexShrink: 0 }}>$</span>
+          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: wager ? C.limeDark : C.muted, flexShrink: 0 }}>$</span>
           <input
             value={wager}
             onChange={e => setWager(e.target.value.replace(/[^0-9.]/g, ''))}

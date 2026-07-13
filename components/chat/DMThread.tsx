@@ -91,8 +91,8 @@ export default function DMThread({ partner, messages, reactions, myMemberId, onS
       </div>
 
       {sendError && (
-        <div style={{ padding: '6px 16px', background: '#3a1a1a', borderTop: `1px solid #7a2a2a` }}>
-          <span style={{ fontFamily: SF, fontSize: 12, color: '#ff6b6b' }}>{sendError}</span>
+        <div style={{ padding: '6px 16px', background: C.redDark, borderTop: `1px solid ${C.red}` }}>
+          <span style={{ fontFamily: SF, fontSize: 12, color: C.red }}>{sendError}</span>
         </div>
       )}
       {/* Input */}

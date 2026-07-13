@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, type CSSProperties } from 'react'
-import { C, SF, E } from '@/lib/tokens'
+import { C, SF, E, R } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
 import type { Game } from '@/types'
 import { SPORT_REGISTRY } from '@/lib/sports/registry'
@@ -211,7 +211,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
           <div className="gp-chips" style={{ display: 'flex', gap: 6, marginBottom: 8, overflowX: 'auto' }}>
             <button onClick={() => { setActiveSport('All'); setActiveCompetitions(new Set()) }} style={chipStyle(activeSport === 'All')}>
               ALL
-              {!loading && <span style={{ fontWeight: 500, color: activeSport === 'All' ? C.limeDark : '#8a8877' }}>{games.length}</span>}
+              {!loading && <span style={{ fontWeight: 500, color: activeSport === 'All' ? C.limeDark : C.mutedAlt }}>{games.length}</span>}
             </button>
             {SPORT_CHIPS.map(({ key, label }) => {
               const count = sportCount(key)
@@ -219,7 +219,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
               return (
                 <button key={key} onClick={() => { setActiveSport(key); setActiveCompetitions(new Set()) }} style={chipStyle(activeSport === key)}>
                   {label}
-                  {!loading && <span style={{ fontWeight: 500, color: activeSport === key ? C.limeDark : '#8a8877' }}>{count}</span>}
+                  {!loading && <span style={{ fontWeight: 500, color: activeSport === key ? C.limeDark : C.mutedAlt }}>{count}</span>}
                 </button>
               )
             })}
@@ -489,7 +489,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
               overflowY: 'auto',
               background: C.bg,
               borderTop: `1px solid ${C.borderAccent}`,
-              borderRadius: '16px 16px 0 0',
+              borderRadius: `${R.sheet}px ${R.sheet}px 0 0`,
               paddingBottom: 28,
               boxShadow: '0 -18px 45px rgba(0,0,0,0.42)',
             }}

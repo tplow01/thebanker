@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { C, SF } from '@/lib/tokens'
+import { C, SF, R } from '@/lib/tokens'
 import GroupChat from './GroupChat'
 import DMInbox from './DMInbox'
 import DMThread from './DMThread'
@@ -78,7 +78,7 @@ export default function ChatDrawer({
           bottom: kbOffset, left: 0, right: 0,
           height: drawerHeight,
           background: C.surface,
-          borderRadius: '16px 16px 0 0',
+          borderRadius: `${R.sheet}px ${R.sheet}px 0 0`,
           borderTop: `1px solid ${C.border}`,
           zIndex: 201,
           display: 'flex',

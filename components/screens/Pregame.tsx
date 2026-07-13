@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { C, SF, E } from '@/lib/tokens'
+import { C, SF, E, R } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
 import type { Room, Member, Slip } from '@/types'
 import ChatDrawer from '@/components/chat/ChatDrawer'
@@ -295,7 +295,7 @@ export default function Pregame({ room, members, slips, myUserId, onStartSession
                   position: 'absolute',
                   top: -4,
                   right: -4,
-                  background: '#22c55e',
+                  background: C.lime,
                   borderRadius: '50%',
                   width: 10,
                   height: 10,
@@ -379,7 +379,7 @@ export default function Pregame({ room, members, slips, myUserId, onStartSession
               maxWidth: 430,
               background: C.surface,
               borderTop: `1px solid ${C.border}`,
-              borderRadius: '8px 8px 0 0',
+              borderRadius: R.base,
               padding: 24,
               display: 'flex',
               flexDirection: 'column',
@@ -428,7 +428,7 @@ export default function Pregame({ room, members, slips, myUserId, onStartSession
                   fontWeight: 700,
                   fontSize: 12,
                   letterSpacing: '0.8px',
-                  color: '#1a0000',
+                  color: C.redDark,
                   textTransform: 'uppercase',
                 }}
               >

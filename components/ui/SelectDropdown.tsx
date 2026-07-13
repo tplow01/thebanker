@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import { C, SF } from '@/lib/tokens'
+import { C, SF, R } from '@/lib/tokens'
 
 export interface SelectOption {
   value: string
@@ -57,7 +57,7 @@ export default function SelectDropdown({ value, onChange, options, disabled, sty
           padding: '10px 34px 10px 12px',
           fontFamily: SF,
           fontSize: 14,
-          color: isPlaceholder ? '#656464' : C.white,
+          color: isPlaceholder ? C.muted : C.white,
           textAlign: 'left',
           cursor: disabled ? 'default' : 'pointer',
           opacity: disabled ? 0.55 : 1,
@@ -90,7 +90,7 @@ export default function SelectDropdown({ value, onChange, options, disabled, sty
             background: C.surface,
             border: `1px solid ${C.border}`,
             borderTop: 'none',
-            borderRadius: '0 0 8px 8px',
+            borderRadius: R.base,
             boxShadow: '0 8px 28px rgba(0,0,0,0.7)',
             maxHeight: 240,
             overflowY: 'auto',

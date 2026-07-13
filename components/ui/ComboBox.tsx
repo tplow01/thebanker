@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import { C, SF } from '@/lib/tokens'
+import { C, SF, R } from '@/lib/tokens'
 import type { SelectOption } from './SelectDropdown'
 
 interface ComboBoxProps {
@@ -84,19 +84,19 @@ export default function ComboBox({ value, onChange, options, placeholder, hint, 
             background: C.surface,
             border: `1px solid ${C.border}`,
             borderTop: 'none',
-            borderRadius: '0 0 8px 8px',
+            borderRadius: R.base,
             boxShadow: '0 8px 28px rgba(0,0,0,0.7)',
             overflow: 'hidden',
           }}
         >
           {hint && (
-            <div style={{ padding: '6px 12px', fontSize: 11, color: '#656464', borderBottom: `1px solid ${C.border}`, fontFamily: SF }}>
+            <div style={{ padding: '6px 12px', fontSize: 11, color: C.muted, borderBottom: `1px solid ${C.border}`, fontFamily: SF }}>
               {hint}
             </div>
           )}
           <div style={{ maxHeight: 240, overflowY: 'auto' }}>
             {filtered.length === 0 ? (
-              <div style={{ padding: '13px 14px', fontSize: 14, color: '#656464', fontFamily: SF }}>No players found</div>
+              <div style={{ padding: '13px 14px', fontSize: 14, color: C.muted, fontFamily: SF }}>No players found</div>
             ) : (
               filtered.map((opt, idx) => {
                 const isSelected = opt.value === value

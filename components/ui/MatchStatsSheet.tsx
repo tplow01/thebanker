@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { C, SF } from '@/lib/tokens'
+import { C, SF, R } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
 import type { Match } from '@/types'
 import { getSportConfig, isRegistrySport } from '@/lib/sports/registry'
@@ -166,7 +166,7 @@ function StatsBody({ match, statRows, hideScoreHeader, customize }: StatsBodyPro
           )}
         </div>
         {customize && customize.editing && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12, padding: 12, background: C.card, border: `1px solid ${C.border}`, borderRadius: 6 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12, padding: 12, background: C.card, border: `1px solid ${C.border}`, borderRadius: R.base }}>
             {customize.catalog.map(stat => {
               const on = customize.activeIds.includes(stat.id)
               return (
@@ -314,7 +314,7 @@ export default function MatchStatsSheet({ match, open, onClose, inline, inlineSc
             overflowY: 'auto',
             background: C.bg,
             borderTop: `1px solid ${C.borderAccent}`,
-            borderRadius: '16px 16px 0 0',
+            borderRadius: `${R.sheet}px ${R.sheet}px 0 0`,
             padding: '0 0 28px',
             boxShadow: '0 -18px 45px rgba(0,0,0,0.42)',
             animation: 'match-stats-sheet-up 320ms cubic-bezier(0.32, 0.72, 0, 1)',
@@ -365,7 +365,7 @@ export default function MatchStatsSheet({ match, open, onClose, inline, inlineSc
                     lineHeight: 1,
                   }}
                 >
-                  x
+                  ×
                 </button>
               </div>
             </div>

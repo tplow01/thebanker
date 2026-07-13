@@ -83,6 +83,7 @@ export const R = {
   sm:   2,
   base: 4,
   full: 9999,
+  sheet: 16, // platform bottom-sheet convention — the one sanctioned non-4px radius
 } as const
 
 // ─── Easing ───────────────────────────────────────────────────────────────────

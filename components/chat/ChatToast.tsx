@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { C, SF } from '@/lib/tokens'
+import { C, SF, E } from '@/lib/tokens'
 
 interface ChatToastProps {
   senderName: string
@@ -39,7 +39,7 @@ export default function ChatToast({ senderName, content, onTap, onDismiss }: Cha
         zIndex: 300,
         animation: leaving
           ? 'toastOut 0.25s ease-in both'
-          : 'toastIn 0.35s cubic-bezier(0.34, 1.4, 0.64, 1) both',
+          : `toastIn 0.35s ${E.pop} both`,
       }}
     >
       <div
