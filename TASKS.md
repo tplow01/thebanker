@@ -85,3 +85,4 @@ Dated 2026-07-12.
 **Known Phase 1 limitations (follow-ups):**
 - [ ] Registry sports have no pregame lineup source — player legs match by name at grade time
 - [ ] NFL/MLB picker cards show no odds yet
+- [ ] total_bases has no live stat source — parses to MANUAL tier; find a TB data source or derive from play-by-play

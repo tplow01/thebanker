@@ -526,10 +526,11 @@ export function toTrackableMarket(action: string): TrackableMarket {
     case 'passing_yards': case 'passing_tds': case 'interceptions_thrown':
     case 'rushing_yards': case 'receiving_yards': case 'receptions':
     case 'anytime_td': case 'kicking_points':
-    case 'hits': case 'total_bases': case 'home_runs': case 'rbis':
+    case 'hits': case 'home_runs': case 'rbis':
     case 'runs_scored': case 'stolen_bases': case 'pitcher_strikeouts':
     case 'outs_recorded': case 'hits_allowed': case 'walks_allowed':
       return action as TrackableMarket
+    // total_bases: no live TB source (ESPN box score lacks total bases) — manual tier until a source exists
     default: return 'custom'
   }
 }
