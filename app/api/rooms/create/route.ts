@@ -37,11 +37,18 @@ interface GamePayload {
 
 export async function POST(request: Request) {
   try {
-    const { game, name, roomName } = (await request.json()) as {
+    const { game: singleGame, games: gameList, name, roomName } = (await request.json()) as {
       game?: GamePayload
+      games?: GamePayload[]
       name?: string
       roomName?: string
     }
+
+    // Multi-game create: games[0] is the anchor (it gets the full roster
+    // pipeline below); the rest are tracked as-is, exactly like games that
+    // join a room via a member's slip.
+    const game = gameList?.[0] ?? singleGame
+    const extraGames = gameList?.slice(1) ?? []
 
     if (!game || !roomName?.trim()) {
       return Response.json({ error: 'Missing required fields' }, { status: 400 })
@@ -166,6 +173,34 @@ export async function POST(request: Request) {
       rosterError,
     }
 
+    const providerFor = (g: GamePayload) =>
+      isRegistrySport(g.sport)
+        ? ('espn' as const)
+        : g.sport === 'basketball'
+          ? ('api-football' as const)
+          : g.provider === 'espn' ? ('espn' as const) : ('thestatsapi' as const)
+
+    const extraMatches = extraGames.map(g => ({
+      sport: g.sport,
+      competition: g.competition,
+      provider: providerFor(g),
+      fixtureId: g.sport === 'basketball' ? g.id : (g.fixtureId ?? null),
+      homeProviderId: g.homeProviderId ?? null,
+      awayProviderId: g.awayProviderId ?? null,
+      startDate: g.startDate,
+      time: g.live ? 1 : 0,
+      homeName: g.homeName,
+      homeCode: g.homeCode,
+      homeScore: g.homeScore,
+      awayName: g.awayName,
+      awayCode: g.awayCode,
+      awayScore: g.awayScore,
+      stats: g.stats,
+      players: g.players ?? [],
+      rosterStatus: (g.rosterStatus ?? 'pending') as RosterStatus,
+      rosterError: g.rosterError ?? null,
+    }))
+
     for (let attempt = 0; attempt < 5; attempt += 1) {
       const roomId = randomUUID()
       const code = generateCode()
@@ -177,7 +212,7 @@ export async function POST(request: Request) {
           code,
           name: roomName.trim().slice(0, 48),
           match,
-          games: [match], // anchor game; more join as members' slips reference them
+          games: [match, ...extraMatches], // anchor first; more join as members' slips reference them
           host_user_id: user.id,
         })
 
