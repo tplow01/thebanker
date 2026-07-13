@@ -113,7 +113,7 @@ components:
 # Design System: theBanker
 
 > **Source of truth for values: `lib/tokens.ts`.** This document holds the rules and rationale; the frontmatter above and any literal values below are descriptive snapshots for tooling. On any conflict, `lib/tokens.ts` wins. Sanctioned deviations from the rules below (e.g. `T.xs = 10` for dense label tags) are recorded in `context/strategy.md`.
-> Last updated: 2026-07-12
+> Last updated: 2026-07-13
 
 ## 1. Overview
 
@@ -219,6 +219,8 @@ The only "glow" in the system is functional, not decorative: a lime focus ring (
 
 ### Signature Component — The Leaderboard, Unobstructed
 The live room leads with the **betslip leaderboard** the moment you enter — nothing sits between the score card and the slips. The squad pot is **deliberately absent**: a billboard pot inverts the hierarchy (a glanceable figure shouting over the actual positions), so it is removed entirely rather than demoted. Squad context that genuinely earns its place (e.g. how many runners are still live) appears only as a small caption-scale detail in the header chrome, never as a filled block. The slips are the terminal's open positions and the hero of the screen; the UI gets out of their way.
+
+(Superseded 2026-07-13: the pot returned as a dedicated swipe-deck card — see context/strategy.md. The leaderboard still leads.)
 
 ## 6. Do's and Don'ts
 

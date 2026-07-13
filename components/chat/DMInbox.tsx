@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
-import { C, SF, memberColor } from '@/lib/tokens'
+import { C, SF } from '@/lib/tokens'
 import type { Message, Member } from '@/types'
 
 interface DMInboxProps {
@@ -38,8 +38,6 @@ export default function DMInbox({ members, myMemberId, messages, lastReadAt, onO
         const hasUnread = thread.some(
           m => m.sender_member_id === member.id && new Date(m.created_at) > cutoff
         )
-        const color = memberColor(member.id)
-
         return (
           <button
             key={member.id}
@@ -47,7 +45,7 @@ export default function DMInbox({ members, myMemberId, messages, lastReadAt, onO
             onClick={() => onOpenThread(member.id)}
             style={{ width: '100%', background: 'none', border: 'none', cursor: 'pointer', padding: '10px 16px', display: 'flex', alignItems: 'center', gap: 12, borderBottom: `1px solid ${C.border}` }}
           >
-            <div style={{ width: 36, height: 36, borderRadius: '50%', background: color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: SF, fontWeight: 700, fontSize: 14, color: C.bg, flexShrink: 0 }}>
+            <div style={{ width: 36, height: 36, borderRadius: '50%', background: C.surface2, border: `1px solid ${C.borderAccent}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: SF, fontWeight: 700, fontSize: 14, color: C.mutedAlt, flexShrink: 0 }}>
               {member.name[0].toUpperCase()}
             </div>
             <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>

@@ -27,7 +27,6 @@ export default function ReactionPicker({ onPick, onDismiss }: ReactionPickerProp
           display: 'flex',
           gap: 4,
           zIndex: 400,
-          boxShadow: '0 6px 20px rgba(0,0,0,0.55)',
         }}
       >
         {CHAT_EMOJIS.map(emoji => (

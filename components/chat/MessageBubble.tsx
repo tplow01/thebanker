@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { C, SF, memberColor } from '@/lib/tokens'
+import { C, SF } from '@/lib/tokens'
 import ReactionPicker from './ReactionPicker'
 import type { Message, MessageReaction, Member } from '@/types'
 
@@ -28,12 +28,10 @@ export default function MessageBubble({ message, sender, isMe, reactions, myMemb
     groups[r.emoji].push(r.member_id)
   }
 
-  const color = sender ? memberColor(sender.id) : C.muted
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: isMe ? 'flex-end' : 'flex-start', gap: 2 }}>
       {!isMe && sender && (
-        <span style={{ fontFamily: SF, fontSize: 10, color, letterSpacing: '0.4px', paddingLeft: 4 }}>
+        <span style={{ fontFamily: SF, fontSize: 10, color: C.mutedAlt, letterSpacing: '0.4px', paddingLeft: 4 }}>
           {sender.name}
         </span>
       )}

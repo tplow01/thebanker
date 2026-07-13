@@ -34,7 +34,6 @@ export default function ChatToast({ senderName, content, onTap, onDismiss }: Cha
         display: 'flex',
         alignItems: 'center',
         gap: 10,
-        boxShadow: '0 4px 20px rgba(0,0,0,0.7)',
         cursor: 'pointer',
         zIndex: 300,
         animation: leaving

@@ -2,7 +2,7 @@
 
 > This file is the single source of truth for product decisions and constraints.
 > If another doc disagrees with this file, this file wins.
-> Last updated: 2026-07-12
+> Last updated: 2026-07-13
 
 ## Sources of truth (one file per kind of truth)
 
@@ -43,6 +43,10 @@ Do not copy values between these files. Point, don't repeat.
 - **Scorecard** — score-only top box, stats in STATS tab (2026-06-20).
 - **Type-scale deviation (recorded 2026-07-12)** — DESIGN.md's One Label Rule bans caps below 12px, but shipped dense label tags use 9–10px (`T.xs = 10`, briefing component vocab fontSize 9). Treated as a sanctioned deviation for micro-tags only until a deliberate pass unifies them; do not "fix" one side to match the other without a decision here.
 - **Multi-sport Phase 1 shipped (2026-07-12)** — NFL + MLB via sport registry + ESPN backbone; Phase 2 = NHL (October); Phase 3 = tennis/UFC/golf (own spec). Grading tiers: LIVE / FINAL GRADE / MANUAL.
+- **Pot cards blessed (2026-07-13)** — supersedes DESIGN.md §5's "pot deliberately absent": the room pot renders as a card in the pregame lobby and as a swipe-deck card in the live room. The leaderboard still leads the SLIPS tab.
+- **Monochrome members (2026-07-13)** — member avatars and chat attribution are monochrome (surface2/borderAccent/mutedAlt); the 7-colour set removed per the one-signal rule.
+- **Sheet radius (2026-07-13)** — R.sheet=16 sanctioned for bottom-sheet top corners (platform convention); everything else stays R.base=4.
+- **fontSize 20 (2026-07-13)** — de facto scale step used ~15×; tolerated pending a deliberate type pass, do not add new uses.
 
 ## Live data providers (status as of 2026-07-12)
 

@@ -188,23 +188,23 @@ export default function JoinCreate({ defaultName, initialCode, onJoin, onStartFr
           style={{
             display: 'block',
             width: '100%',
-            background: C.lime,
-            border: `1px solid ${C.lime}`,
+            background: code.length >= 1 ? 'transparent' : C.lime,
+            border: `1px solid ${code.length >= 1 ? C.limeOutline : C.lime}`,
             borderRadius: 4,
             textAlign: 'left',
             cursor: 'pointer',
             padding: '20px 18px',
             position: 'relative',
             overflow: 'hidden',
-            transition: `background 150ms ${E.pop}`,
+            transition: `background 150ms ${E.pop}, color 150ms ${E.pop}, border-color 150ms ${E.pop}`,
           }}
         >
           <div style={{ paddingRight: 56 }}>
-            <span style={{ fontFamily: SF, fontSize: 14, fontWeight: 700, letterSpacing: '0.8px', color: C.limeDark, textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
+            <span style={{ fontFamily: SF, fontSize: 14, fontWeight: 700, letterSpacing: '0.8px', color: code.length >= 1 ? C.white : C.limeDark, textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
               START FROM YOUR SLIP
             </span>
           </div>
-          <div style={{ position: 'absolute', top: 0, right: 0, bottom: 0, width: 52, borderLeft: '1px dashed rgba(19,19,19,0.28)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, color: C.limeDark }}>
+          <div style={{ position: 'absolute', top: 0, right: 0, bottom: 0, width: 52, borderLeft: `1px dashed ${code.length >= 1 ? 'rgba(195,244,0,0.28)' : 'rgba(19,19,19,0.28)'}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, color: code.length >= 1 ? C.mutedAlt : C.limeDark }}>
             ⌞⌝
           </div>
         </button>

@@ -8,7 +8,6 @@ import MatchStatsSheet from '@/components/ui/MatchStatsSheet'
 import GroupChat from '@/components/chat/GroupChat'
 import { calcMultiplier, calcStatus, formatMult, roomGames, hasPendingLegs, getGameStatus, legGradeTier } from '@/lib/helpers'
 import { predictionROI } from '@/lib/predictions'
-import { memberColor } from '@/lib/tokens'
 import { findPlayerMatchStats } from '@/lib/thestatsapi'
 import type { PlayerMatchStats } from '@/lib/thestatsapi'
 import type { Room, Member, Slip, Leg, SlipReaction, MatchPlayer, Match } from '@/types'
@@ -214,8 +213,19 @@ function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onTogg
           // Stack onto two rows early so the pips never crowd the name/multiplier.
           const twoRows = legs.length > 5
           const dashW = twoRows ? 16 : 20
+          // Encode state by shape as well as colour (colour-blind safe):
+          // hit = full-height filled lime, miss = filled red at ~60% height
+          // (vertically centred), pending = outlined, transparent, full-height.
           const Dash = (l: typeof legs[0], i: number) => (
-            <div key={i} style={{ width: dashW, height: 7, borderRadius: 2, background: l.status === 'hit' ? C.lime : l.status === 'miss' ? C.red : C.card, border: l.status === 'pending' ? `1px solid ${C.borderAccent}` : 'none' }} />
+            <div key={i} style={{ width: dashW, height: 7, display: 'flex', alignItems: 'center' }}>
+              {l.status === 'hit' ? (
+                <div style={{ width: '100%', height: 7, borderRadius: 2, background: C.lime }} />
+              ) : l.status === 'miss' ? (
+                <div style={{ width: '100%', height: 4, borderRadius: 2, background: C.red }} />
+              ) : (
+                <div style={{ width: '100%', height: 7, borderRadius: 2, background: 'transparent', border: `1px solid ${C.border}` }} />
+              )}
+            </div>
           )
           if (!twoRows) {
             return <div style={{ display: 'flex', gap: 3, flexShrink: 0 }}>{legs.map(Dash)}</div>
@@ -451,8 +461,8 @@ function PlayerStatsView({ slips, members, players, sport, rosterPlayers, fixtur
               </span>
               <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
                 {Array.from(membersSeen.values()).map(m => (
-                  <div key={m.id} title={m.name} style={{ width: 24, height: 24, borderRadius: '50%', background: memberColor(m.id), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 11, color: C.card }}>{m.name.charAt(0).toUpperCase()}</span>
+                  <div key={m.id} title={m.name} style={{ width: 24, height: 24, borderRadius: '50%', background: C.surface2, border: `1px solid ${C.borderAccent}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 11, color: C.mutedAlt }}>{m.name.charAt(0).toUpperCase()}</span>
                   </div>
                 ))}
               </div>

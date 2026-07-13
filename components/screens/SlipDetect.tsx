@@ -168,8 +168,8 @@ export default function SlipDetect({ file, onBack, onManual, onCreate }: SlipDet
   }
 
   const boardStyle = (ambig: boolean): React.CSSProperties => ({
-    background: ambig ? C.redDark : C.surface2,
-    border: `1px solid ${ambig ? '#7a3b34' : C.borderAccent}`,
+    background: ambig ? C.warningDark : C.surface2,
+    border: `1px solid ${ambig ? 'rgba(244,209,122,0.4)' : C.borderAccent}`,
     borderRadius: 4,
     padding: '13px 16px',
     marginBottom: 8,
@@ -290,14 +290,14 @@ export default function SlipDetect({ file, onBack, onManual, onCreate }: SlipDet
 
           {unmatched.filter(u => !chosen.has(u.key)).map(u => (
             <div key={u.key} className="sd-board" style={{ ...boardStyle(true), display: 'grid', gridTemplateColumns: '1fr auto', alignItems: 'center', columnGap: 14 }}>
-              <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 15, color: C.red }}>Which game is this from?</span>
+              <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 15, color: C.warning }}>Which game is this from?</span>
               <button
                 onClick={() => { setChooserFor(u); setChooserSearch('') }}
-                style={{ gridRow: '1 / 3', background: 'transparent', border: `1px solid ${C.red}`, borderRadius: 4, color: C.red, fontFamily: SF, fontSize: 10, fontWeight: 700, letterSpacing: '0.6px', padding: '9px 13px', textTransform: 'uppercase', cursor: 'pointer' }}
+                style={{ gridRow: '1 / 3', background: 'transparent', border: `1px solid ${C.warning}`, borderRadius: 4, color: C.warning, fontFamily: SF, fontSize: 10, fontWeight: 700, letterSpacing: '0.6px', padding: '9px 13px', textTransform: 'uppercase', cursor: 'pointer' }}
               >
                 CHOOSE
               </button>
-              <span style={{ fontFamily: SF, fontSize: 11, color: C.red, marginTop: 5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <span style={{ fontFamily: SF, fontSize: 11, color: C.warning, marginTop: 5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 &ldquo;{u.label}&rdquo; · {u.legIdx.length} {u.legIdx.length === 1 ? 'leg' : 'legs'}
               </span>
             </div>

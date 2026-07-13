@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { C, SF, memberColor } from '@/lib/tokens'
+import { C, SF } from '@/lib/tokens'
 import MessageBubble from './MessageBubble'
 import type { Message, MessageReaction, Member } from '@/types'
 
@@ -55,14 +55,12 @@ export default function DMThread({ partner, messages, reactions, myMemberId, onS
     }
   }
 
-  const color = memberColor(partner.id)
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       {/* Header */}
       <div style={{ padding: '8px 16px 10px', borderBottom: `1px solid ${C.border}`, display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
         <button type="button" onClick={onBack} aria-label="Back to inbox" style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: SF, fontSize: 18, color: C.mutedAlt, padding: 0, lineHeight: 1 }}>←</button>
-        <div style={{ width: 28, height: 28, borderRadius: '50%', background: color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.bg }}>
+        <div style={{ width: 28, height: 28, borderRadius: '50%', background: C.surface2, border: `1px solid ${C.borderAccent}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.mutedAlt }}>
           {partner.name[0].toUpperCase()}
         </div>
         <span style={{ fontFamily: SF, fontSize: 13, fontWeight: 600, color: C.text }}>{partner.name}</span>

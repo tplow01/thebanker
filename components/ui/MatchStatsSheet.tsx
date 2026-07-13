@@ -34,9 +34,6 @@ interface ParsedStatPair {
   awayLabel: string
 }
 
-const TEAM_BAR_LEFT = '#38d35f'
-const TEAM_BAR_RIGHT = '#818bff'
-
 interface StatDef { id: string; label: string; keys: string[] }
 
 // Full catalog of stats the live providers (espnSoccer + sportmonks) can supply.
@@ -139,14 +136,14 @@ function StatsBody({ match, statRows, hideScoreHeader, customize }: StatsBodyPro
               as a legend for which colour is which team below. */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 12, alignItems: 'center' }}>
             <div>
-              <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 28, color: TEAM_BAR_LEFT }}>{match.homeCode}</div>
+              <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 28, color: C.lime }}>{match.homeCode}</div>
               <div style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>{match.homeName}</div>
             </div>
             <div style={{ background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '8px 18px', fontFamily: SF, fontWeight: 700, fontSize: 28, color: C.white }}>
               {match.homeScore} - {match.awayScore}
             </div>
             <div style={{ textAlign: 'right' }}>
-              <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 28, color: TEAM_BAR_RIGHT }}>{match.awayCode}</div>
+              <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 28, color: C.limeOutline }}>{match.awayCode}</div>
               <div style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>{match.awayName}</div>
             </div>
           </div>
@@ -203,10 +200,10 @@ function StatsBody({ match, statRows, hideScoreHeader, customize }: StatsBodyPro
                   </div>
                   <div style={{ marginTop: 8, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, alignItems: 'center' }}>
                     <div style={{ height: 10, borderRadius: 999, background: C.surface2, overflow: 'hidden' }}>
-                      <div style={{ width: leftWidth, height: '100%', background: TEAM_BAR_LEFT }} />
+                      <div style={{ width: leftWidth, height: '100%', background: C.lime }} />
                     </div>
                     <div style={{ height: 10, borderRadius: 999, background: C.surface2, overflow: 'hidden' }}>
-                      <div style={{ width: rightWidth, height: '100%', background: TEAM_BAR_RIGHT }} />
+                      <div style={{ width: rightWidth, height: '100%', background: C.limeOutline }} />
                     </div>
                   </div>
                 </div>
@@ -316,7 +313,6 @@ export default function MatchStatsSheet({ match, open, onClose, inline, inlineSc
             borderTop: `1px solid ${C.borderAccent}`,
             borderRadius: `${R.sheet}px ${R.sheet}px 0 0`,
             padding: '0 0 28px',
-            boxShadow: '0 -18px 45px rgba(0,0,0,0.42)',
             animation: 'match-stats-sheet-up 320ms cubic-bezier(0.32, 0.72, 0, 1)',
           }}
         >

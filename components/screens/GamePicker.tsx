@@ -491,7 +491,6 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
               borderTop: `1px solid ${C.borderAccent}`,
               borderRadius: `${R.sheet}px ${R.sheet}px 0 0`,
               paddingBottom: 28,
-              boxShadow: '0 -18px 45px rgba(0,0,0,0.42)',
             }}
           >
             {/* Handle */}

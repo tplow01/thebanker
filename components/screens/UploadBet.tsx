@@ -566,7 +566,6 @@ function BasketballPlayerInput({ playerName, playerId, players, onChange }: Bask
             border: `1px solid ${C.border}`,
             borderTop: 'none',
             borderRadius: R.base,
-            boxShadow: '0 8px 28px rgba(0,0,0,0.7)',
             overflow: 'hidden',
           }}
         >

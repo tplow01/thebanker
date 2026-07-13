@@ -89,7 +89,6 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
       <style>{`
         @keyframes rsPop { from { opacity:0; transform: scale(0.96) translateY(8px) } to { opacity:1; transform:none } }
         @keyframes rsRow { from { opacity:0; transform: translateY(12px) } to { opacity:1; transform:none } }
-        @keyframes rsBurst { from { opacity:.5; transform: scale(.6) } to { opacity:0; transform: scale(1.6) } }
         @keyframes rsGlow { 0%,100% { box-shadow:0 0 0 0 rgba(195,244,0,0) } 50% { box-shadow:0 0 34px 4px rgba(195,244,0,.4) } }
         @media (prefers-reduced-motion: reduce) {
           .rs-root, .rs-root * { animation-duration:.001ms !important; animation-delay:0ms !important; transition-duration:.001ms !important }
@@ -170,8 +169,8 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
         <div
           style={{
             margin: '24px 24px 0',
-            background: C.surface2,
-            border: `1px solid ${C.borderAccent}`,
+            background: C.limeDarker,
+            border: `1px solid ${C.limeDark}`,
             borderRadius: 4,
             padding: 17,
             display: 'flex',
@@ -182,10 +181,6 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
             ...anim('rsPop', mvpDelay, 300),
           }}
         >
-          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to right, rgba(195,244,0,0.1), transparent)' }} />
-          {!reduce && (
-            <div style={{ position: 'absolute', left: 28, top: '50%', width: 60, height: 60, marginTop: -30, borderRadius: '50%', background: 'radial-gradient(circle, rgba(195,244,0,0.55), transparent 70%)', animation: `rsBurst 550ms ${E.pop} both`, animationDelay: `${mvpDelay + 60}ms`, pointerEvents: 'none' }} />
-          )}
           <div style={{ background: C.card, border: `1px solid ${C.lime}`, borderRadius: 4, padding: 9, flexShrink: 0, position: 'relative', fontSize: 24 }}>
             🏆
           </div>
