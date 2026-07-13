@@ -226,7 +226,7 @@ export default function JoinCreate({ defaultName, initialCode, onJoin, onStartFr
             cursor: 'pointer',
           }}
         >
-          <span style={{ fontFamily: SF, fontSize: 12, fontWeight: 700, letterSpacing: '0.96px', color: C.white, textTransform: 'uppercase' }}>BROWSE GAMES</span>
+          <span style={{ fontFamily: SF, fontSize: 12, fontWeight: 700, letterSpacing: '0.96px', color: C.white, textTransform: 'uppercase' }}>START FROM A GAME</span>
           <span style={{ color: C.mutedAlt, fontSize: 16 }}>→</span>
         </button>
       </div>
