@@ -199,11 +199,10 @@ export default function JoinCreate({ defaultName, initialCode, onJoin, onStartFr
             transition: `background 150ms ${E.pop}`,
           }}
         >
-          <div style={{ paddingRight: 56, display: 'flex', alignItems: 'center' }}>
+          <div style={{ paddingRight: 56 }}>
             <span style={{ fontFamily: SF, fontSize: 14, fontWeight: 700, letterSpacing: '0.8px', color: C.limeDark, textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
               START FROM YOUR SLIP
             </span>
-            <span style={{ fontSize: 16, color: C.limeDark, marginLeft: 'auto' }}>→</span>
           </div>
           <div style={{ position: 'absolute', top: 0, right: 0, bottom: 0, width: 52, borderLeft: '1px dashed rgba(19,19,19,0.28)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, color: C.limeDark }}>
             ⌞⌝
@@ -227,7 +226,7 @@ export default function JoinCreate({ defaultName, initialCode, onJoin, onStartFr
             cursor: 'pointer',
           }}
         >
-          <span style={{ fontFamily: SF, fontSize: 12, fontWeight: 700, letterSpacing: '0.96px', color: C.white, textTransform: 'uppercase' }}>PICK GAMES MANUALLY</span>
+          <span style={{ fontFamily: SF, fontSize: 12, fontWeight: 700, letterSpacing: '0.96px', color: C.white, textTransform: 'uppercase' }}>BROWSE GAMES</span>
           <span style={{ color: C.mutedAlt, fontSize: 16 }}>→</span>
         </button>
       </div>
