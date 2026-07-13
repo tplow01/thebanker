@@ -77,14 +77,15 @@ export default function NewSessionFork({ onSlipFile, onManual, onBack }: NewSess
         />
         <button
           onClick={() => fileRef.current?.click()}
-          style={{ display: 'block', width: '100%', background: C.lime, border: 'none', borderRadius: 4, textAlign: 'left', cursor: 'pointer', padding: '26px 20px', position: 'relative', overflow: 'hidden' }}
+          style={{ display: 'block', width: '100%', background: C.lime, border: 'none', borderRadius: 4, textAlign: 'left', cursor: 'pointer', padding: '22px 18px', position: 'relative', overflow: 'hidden' }}
         >
-          <div style={{ paddingRight: 72 }}>
-            <div style={{ fontFamily: SF, fontSize: 17, fontWeight: 700, letterSpacing: '0.6px', color: '#1a2400', textTransform: 'uppercase', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              START FROM YOUR SLIP <span className="nsf-arr" style={{ fontSize: 20 }}>→</span>
-            </div>
+          <div style={{ paddingRight: 56, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ fontFamily: SF, fontSize: 14, fontWeight: 700, letterSpacing: '0.8px', color: '#1a2400', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
+              START FROM YOUR SLIP
+            </span>
+            <span className="nsf-arr" style={{ fontSize: 16, color: '#1a2400', marginLeft: 'auto' }}>→</span>
           </div>
-          <div style={{ position: 'absolute', top: 0, right: 0, bottom: 0, width: 64, borderLeft: '1px dashed rgba(19,19,19,0.28)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, color: '#1a2400' }}>
+          <div style={{ position: 'absolute', top: 0, right: 0, bottom: 0, width: 52, borderLeft: '1px dashed rgba(19,19,19,0.28)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, color: '#1a2400' }}>
             ⌞⌝
           </div>
         </button>
