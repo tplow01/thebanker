@@ -18,7 +18,8 @@
     "test:stat-values": "tsx --test lib/statValues.test.ts",
     "test:espn": "tsx --test lib/espn.test.ts",
     "test:vision-actions": "tsx --test lib/slips/visionActions.test.ts",
-    "test:grade-tier": "tsx --test lib/gradeTier.test.ts"
+    "test:grade-tier": "tsx --test lib/gradeTier.test.ts",
+    "test:slip-start": "tsx --test lib/slipStart.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.91.0",
