@@ -412,14 +412,6 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
                       <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.white, lineHeight: 1.1 }}>{game.awayCode}</div>
                       <div style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, marginTop: 3 }}>{game.awayName}</div>
                     </div>
-                    <span style={{
-                      width: 19,
-                      height: 19,
-                      borderRadius: 4,
-                      border: `1.5px solid ${sel ? C.lime : C.border}`,
-                      background: sel ? C.lime : 'transparent',
-                      flexShrink: 0,
-                    }} />
                   </div>
                 </button>
               )

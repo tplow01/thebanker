@@ -808,6 +808,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
         <Pregame
           room={room}
           members={members}
+          slips={slips}
           myUserId={myUserId}
           onStartSession={handleStartSession}
           onCancel={handleLeave}

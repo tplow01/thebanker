@@ -1,16 +1,16 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { C, SF, E } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
-import { roomGames } from '@/lib/helpers'
-import type { Room, Member, Match } from '@/types'
+import type { Room, Member, Slip } from '@/types'
 import ChatDrawer from '@/components/chat/ChatDrawer'
 import type { ChatDrawerProps } from '@/components/chat/ChatDrawer'
 
 interface PregameProps {
   room: Room
   members: Member[]
+  slips: Slip[]
   myUserId: string
   onStartSession: () => Promise<void>
   onCancel: () => void
@@ -23,86 +23,7 @@ interface PregameProps {
   myMemberId: string
 }
 
-function formatKickoff(startDate?: string): string {
-  if (!startDate) return ''
-  const date = new Date(startDate)
-  const now = new Date()
-  const tomorrow = new Date(now)
-  tomorrow.setDate(now.getDate() + 1)
-  const t = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
-  if (date.toDateString() === now.toDateString()) return `Today · ${t}`
-  if (date.toDateString() === tomorrow.toDateString()) return `Tomorrow · ${t}`
-  return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + ` · ${t}`
-}
-
-function formLetterColor(letter: string, colors: { lime: string; mutedAlt: string; red: string }): string {
-  if (letter === 'W') return colors.lime
-  if (letter === 'L') return colors.red
-  return colors.mutedAlt
-}
-
-/** One fixture card; fetches its own recent-form line per team. */
-function FixtureCard({ match }: { match: Match }) {
-  const [homeForm, setHomeForm] = useState('')
-  const [awayForm, setAwayForm] = useState('')
-
-  useEffect(() => {
-    const homeId = match.homeProviderId
-    const awayId = match.awayProviderId
-    if (!homeId || !awayId) return
-    let cancelled = false
-    void fetch(`/api/match-form?homeId=${encodeURIComponent(homeId)}&awayId=${encodeURIComponent(awayId)}`)
-      .then(r => r.ok ? r.json() : null)
-      .then((data: { homeForm?: string; awayForm?: string } | null) => {
-        if (!cancelled && data) {
-          setHomeForm(data.homeForm ?? '')
-          setAwayForm(data.awayForm ?? '')
-        }
-      })
-      .catch(() => { /* form data unavailable — non-critical */ })
-    return () => { cancelled = true }
-  }, [match.homeProviderId, match.awayProviderId])
-
-  return (
-    <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 4, padding: '14px 16px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-        <Label style={{ fontSize: 10 }}>{match.competition}</Label>
-        {match.startDate && (
-          <span style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt }}>{formatKickoff(match.startDate)}</span>
-        )}
-      </div>
-      <div style={{ display: 'flex', alignItems: 'flex-start' }}>
-        <div style={{ flex: 1 }}>
-          <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.white, lineHeight: 1.1 }}>{match.homeCode}</div>
-          <div style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, marginTop: 3 }}>{match.homeName}</div>
-          {homeForm && (
-            <div style={{ display: 'flex', gap: 4, marginTop: 6 }}>
-              {homeForm.split('').map((letter, i) => (
-                <span key={i} style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, color: formLetterColor(letter, C) }}>{letter}</span>
-              ))}
-            </div>
-          )}
-        </div>
-        <div style={{ flexShrink: 0, marginTop: 2, background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '4px 11px', minWidth: 40, textAlign: 'center' }}>
-          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 11, color: C.mutedAlt, letterSpacing: '0.5px' }}>VS</span>
-        </div>
-        <div style={{ flex: 1, textAlign: 'right' }}>
-          <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.white, lineHeight: 1.1 }}>{match.awayCode}</div>
-          <div style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt, marginTop: 3 }}>{match.awayName}</div>
-          {awayForm && (
-            <div style={{ display: 'flex', gap: 4, marginTop: 6, justifyContent: 'flex-end' }}>
-              {awayForm.split('').map((letter, i) => (
-                <span key={i} style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, color: formLetterColor(letter, C) }}>{letter}</span>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-export default function Pregame({ room, members, myUserId, onStartSession, onCancel, onAddSlip, starting, chatProps, chatUnreadCount, onOpenChat, hostHasSlip, myMemberId }: PregameProps) {
+export default function Pregame({ room, members, slips, myUserId, onStartSession, onCancel, onAddSlip, starting, chatProps, chatUnreadCount, onOpenChat, hostHasSlip, myMemberId }: PregameProps) {
   const isHost = room.host_user_id === myUserId
   const canStart = members.length >= 2
   const [leaveOpen, setLeaveOpen] = useState(false)
@@ -114,7 +35,10 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
       setTimeout(() => setCopied(false), 2000)
     })
   }
-  const games = roomGames(room)
+  const realSlips = slips.filter(s => !s.is_prediction)
+  const potTotal = realSlips.reduce((sum, s) => sum + (s.wager ?? 0), 0)
+  const potLabel = `$${Number.isInteger(potTotal) ? potTotal : potTotal.toFixed(2)}`
+  const slipsIn = realSlips.length
 
   const handleShare = () => {
     const url = `${window.location.origin}/?code=${room.code}`
@@ -215,13 +139,21 @@ export default function Pregame({ room, members, myUserId, onStartSession, onCan
           </div>
         </div>
 
-        {/* Fixture card(s) — one per tracked game */}
-        {games.length > 1 && (
-          <Label style={{ color: C.mutedAlt }}>{games.length} GAMES IN PLAY</Label>
-        )}
-        {games.map((g, i) => (
-          <FixtureCard key={g.fixtureId ?? i} match={g} />
-        ))}
+        {/* Room pot — the stake builds as slips land */}
+        <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 4, padding: '14px 16px', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+          <div>
+            <Label style={{ display: 'block', marginBottom: 6 }}>POT</Label>
+            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 32, lineHeight: 1, letterSpacing: '-0.96px', color: potTotal > 0 ? C.white : C.mutedAlt, fontVariantNumeric: 'tabular-nums' }}>
+              {potLabel}
+            </span>
+          </div>
+          <div style={{ textAlign: 'right' }}>
+            <Label style={{ display: 'block', marginBottom: 6 }}>SLIPS IN</Label>
+            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, lineHeight: 1, color: C.white, fontVariantNumeric: 'tabular-nums' }}>
+              {slipsIn} <span style={{ color: C.mutedAlt, fontWeight: 400 }}>/ {members.length}</span>
+            </span>
+          </div>
+        </div>
 
         {/* Members */}
         <div style={{ paddingBottom: 8 }}>
