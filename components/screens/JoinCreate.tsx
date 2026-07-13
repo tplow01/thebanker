@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { C, SF, E } from '@/lib/tokens'
 import Label from '@/components/ui/Label'
 
@@ -8,10 +8,12 @@ interface JoinCreateProps {
   defaultName: string
   initialCode?: string
   onJoin: (code: string, name: string) => Promise<void>
-  onCreate: (name: string) => void
+  onStartFromSlip: (name: string, file: File) => void
+  onPickGames: (name: string) => void
 }
 
-export default function JoinCreate({ defaultName, initialCode, onJoin, onCreate }: JoinCreateProps) {
+export default function JoinCreate({ defaultName, initialCode, onJoin, onStartFromSlip, onPickGames }: JoinCreateProps) {
+  const fileRef = useRef<HTMLInputElement>(null)
   const [name, setName] = useState(defaultName)
   const [code, setCode] = useState(initialCode?.replace(/\D/g, '').slice(0, 6) ?? '')
   const [nameError, setNameError] = useState('')
@@ -177,33 +179,68 @@ export default function JoinCreate({ defaultName, initialCode, onJoin, onCreate 
           <div style={{ flex: 1, height: 1, background: C.border }} />
         </div>
 
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          style={{ display: 'none' }}
+          onChange={e => {
+            const f = e.target.files?.[0]
+            if (f) onStartFromSlip(name.trim(), f)
+            e.target.value = ''
+          }}
+        />
         <button
           type="button"
           onClick={() => {
             if (!name.trim()) { setNameError('Enter your name first'); return }
-            onCreate(name.trim())
+            fileRef.current?.click()
           }}
           style={{
+            display: 'block',
             width: '100%',
-            padding: '16px 24px',
             background: C.lime,
             border: `1px solid ${C.lime}`,
             borderRadius: 4,
+            textAlign: 'left',
             cursor: 'pointer',
-            fontFamily: SF,
-            fontWeight: 700,
-            fontSize: 12,
-            letterSpacing: '0.96px',
-            color: C.limeDark,
-            textTransform: 'uppercase',
-            transition: `background 150ms ${E.pop}, color 150ms ${E.pop}`,
+            padding: '20px 18px',
+            position: 'relative',
+            overflow: 'hidden',
+            transition: `background 150ms ${E.pop}`,
           }}
         >
-          BEGIN NEW SESSION →
+          <div style={{ paddingRight: 56, display: 'flex', alignItems: 'center' }}>
+            <span style={{ fontFamily: SF, fontSize: 14, fontWeight: 700, letterSpacing: '0.8px', color: C.limeDark, textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
+              START FROM YOUR SLIP
+            </span>
+            <span style={{ fontSize: 16, color: C.limeDark, marginLeft: 'auto' }}>→</span>
+          </div>
+          <div style={{ position: 'absolute', top: 0, right: 0, bottom: 0, width: 52, borderLeft: '1px dashed rgba(19,19,19,0.28)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, color: C.limeDark }}>
+            ⌞⌝
+          </div>
         </button>
-        <p style={{ fontFamily: SF, fontSize: 12, color: C.muted, textAlign: 'center', margin: 0 }}>
-          Start a room and invite your mates with a code.
-        </p>
+        <button
+          type="button"
+          onClick={() => {
+            if (!name.trim()) { setNameError('Enter your name first'); return }
+            onPickGames(name.trim())
+          }}
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            width: '100%',
+            background: 'transparent',
+            border: `1px solid ${C.limeOutline}`,
+            borderRadius: 4,
+            padding: '16px 18px',
+            cursor: 'pointer',
+          }}
+        >
+          <span style={{ fontFamily: SF, fontSize: 12, fontWeight: 700, letterSpacing: '0.96px', color: C.white, textTransform: 'uppercase' }}>PICK GAMES MANUALLY</span>
+          <span style={{ color: C.mutedAlt, fontSize: 16 }}>→</span>
+        </button>
       </div>
     </div>
   )

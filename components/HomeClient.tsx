@@ -4,14 +4,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import GamePicker from '@/components/screens/GamePicker'
 import JoinCreate from '@/components/screens/JoinCreate'
-import NewSessionFork from '@/components/screens/NewSessionFork'
 import SlipDetect, { type SlipCreatePayload } from '@/components/screens/SlipDetect'
 import { createClient } from '@/lib/supabase/client'
 import { getStoredName, storeName } from '@/lib/helpers'
 import { C, SF } from '@/lib/tokens'
 import type { Game } from '@/types'
 
-type Screen = 'join' | 'new-session' | 'pick-game' | 'slip-detect'
+type Screen = 'join' | 'pick-game' | 'slip-detect'
 
 export default function HomeClient({ initialCode }: { initialCode?: string }) {
   const router = useRouter()
@@ -79,11 +78,19 @@ export default function HomeClient({ initialCode }: { initialCode?: string }) {
     [token]
   )
 
-  const handleCreate = useCallback((name: string) => {
+  const handlePickGames = useCallback((name: string) => {
     const cleanedName = name.trim() || 'You'
     storeName(cleanedName)
     setCreatingName(cleanedName)
-    setScreen('new-session')
+    setScreen('pick-game')
+  }, [])
+
+  const handleStartFromSlip = useCallback((name: string, file: File) => {
+    const cleanedName = name.trim() || 'You'
+    storeName(cleanedName)
+    setCreatingName(cleanedName)
+    setSlipFile(file)
+    setScreen('slip-detect')
   }, [])
 
   const handleJoin = useCallback(async (code: string, name: string) => {
@@ -187,21 +194,11 @@ export default function HomeClient({ initialCode }: { initialCode?: string }) {
     )
   }
 
-  if (screen === 'new-session') {
-    return (
-      <NewSessionFork
-        onSlipFile={file => { setSlipFile(file); setScreen('slip-detect') }}
-        onManual={() => setScreen('pick-game')}
-        onBack={() => setScreen('join')}
-      />
-    )
-  }
-
   if (screen === 'slip-detect' && slipFile) {
     return (
       <SlipDetect
         file={slipFile}
-        onBack={() => setScreen('new-session')}
+        onBack={() => setScreen('join')}
         onManual={() => setScreen('pick-game')}
         onCreate={handleSlipCreate}
       />
@@ -209,14 +206,15 @@ export default function HomeClient({ initialCode }: { initialCode?: string }) {
   }
 
   if (screen === 'pick-game') {
-    return <GamePicker onSelect={handleGamesSelect} onBack={() => setScreen('new-session')} />
+    return <GamePicker onSelect={handleGamesSelect} onBack={() => setScreen('join')} />
   }
 
   return (
     <JoinCreate
       defaultName={defaultName}
       initialCode={initialCode}
-      onCreate={handleCreate}
+      onStartFromSlip={handleStartFromSlip}
+      onPickGames={handlePickGames}
       onJoin={handleJoin}
     />
   )
