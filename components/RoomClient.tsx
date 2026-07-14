@@ -608,13 +608,24 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
       const { data: roomRow } = await supabase.from('rooms').select('games, match').eq('id', room.id).single()
       const current = roomGames((roomRow as Pick<Room, 'games' | 'match'>) ?? room)
       const byFx = new Map(current.map(g => [String(g.fixtureId ?? ''), g]))
-      let grew = false
-      for (const g of slip.games) {
+      const fresh = slip.games.filter(g => {
         const fx = String(g.fixtureId ?? '')
-        if (fx && !byFx.has(fx)) { byFx.set(fx, g); grew = true }
-      }
-      if (grew) {
-        await supabase.from('rooms').update({ games: Array.from(byFx.values()) }).eq('id', room.id)
+        return fx !== '' && !byFx.has(fx)
+      })
+      if (fresh.length > 0) {
+        // Members can only grow the room through this RPC — a direct rooms
+        // UPDATE is host-only under RLS and silently no-ops for everyone else.
+        const { data: merged, error: rpcError } = await supabase.rpc('add_room_games', {
+          target_room_id: room.id,
+          new_games: fresh,
+        })
+        if (rpcError) {
+          // RPC missing (migration not applied) — hosts can still grow the room directly.
+          fresh.forEach(g => byFx.set(String(g.fixtureId ?? ''), g))
+          await supabase.from('rooms').update({ games: Array.from(byFx.values()) }).eq('id', room.id)
+        } else if (Array.isArray(merged)) {
+          setRoom(prev => ({ ...prev, games: merged as Match[], match: (merged as Match[])[0] ?? prev.match }))
+        }
       }
     }
 

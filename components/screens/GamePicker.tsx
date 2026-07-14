@@ -10,6 +10,10 @@ import { fetchAllGames, autoRoomName } from '@/lib/slipStart'
 interface GamePickerProps {
   onSelect: (games: Game[], roomName: string) => void
   onBack: () => void
+  /** CTA label override — the picker also adds games to an existing room. */
+  ctaLabel?: string
+  /** Fixtures to hide (already tracked by the room). */
+  excludeFixtureIds?: string[]
 }
 
 type DayFilter = 'All' | 'Today'
@@ -83,7 +87,7 @@ function GameCardSkeleton() {
   )
 }
 
-export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
+export default function GamePicker({ onSelect, onBack, ctaLabel = 'CREATE ROOM →', excludeFixtureIds }: GamePickerProps) {
   const [search, setSearch] = useState('')
   const [games, setGames] = useState<Game[]>([])
   const [loading, setLoading] = useState(true)
@@ -104,9 +108,13 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
 
   useEffect(() => { loadGames() }, [loadGames])
 
-  const sportCount = (key: string) => games.filter(g => g.sport === key).length
+  // Hide games the room already tracks when the picker adds to an existing room.
+  const excluded = new Set(excludeFixtureIds ?? [])
+  const pickable = excluded.size === 0 ? games : games.filter(g => !excluded.has(String(g.fixtureId ?? '')))
 
-  const sportGames = activeSport === 'All' ? games : games.filter(g => g.sport === activeSport)
+  const sportCount = (key: string) => pickable.filter(g => g.sport === key).length
+
+  const sportGames = activeSport === 'All' ? pickable : pickable.filter(g => g.sport === activeSport)
   const competitions = Array.from(new Set(sportGames.map(g => g.competition))).sort()
 
   const toggleCompetition = (comp: string) => {
@@ -456,7 +464,7 @@ export default function GamePicker({ onSelect, onBack }: GamePickerProps) {
               textTransform: 'uppercase',
             }}
           >
-            CREATE ROOM →
+            {ctaLabel}
           </button>
         </div>
       )}

@@ -6,7 +6,9 @@ import { Button } from '@/components/ds'
 import { roomGames } from '@/lib/helpers'
 import { buildMarketCatalog } from '@/lib/predictionMarkets'
 import { buildPredictionLeg, buildTailableLegs, exclusivityKey, LEGACY_LEG_POINTS, type PredictionGame } from '@/lib/predictions'
-import type { Leg, Match, Member, PricedOutcome, Room, Slip } from '@/types'
+import { gameToMatch } from '@/lib/slipStart'
+import GamePicker from './GamePicker'
+import type { Game, Leg, Match, Member, PricedOutcome, Room, Slip } from '@/types'
 
 interface Props {
   room: Room
@@ -35,7 +37,15 @@ function toPredictionGame(m: Match): PredictionGame {
 }
 
 export default function PredictBuilder({ room, onSubmit, onBack, slips = [], members = [], myMemberId = '', embedded = false }: Props) {
-  const matches = useMemo(() => roomGames(room), [room])
+  // Games a predictor pulled in beyond the room's own — they join the room's
+  // tracked games when the prediction is locked in (via onSubmit's `games`).
+  const [extraMatches, setExtraMatches] = useState<Match[]>([])
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const matches = useMemo(() => {
+    const base = roomGames(room)
+    const seen = new Set(base.map(m => String(m.fixtureId ?? `${m.homeCode}-${m.awayCode}`)))
+    return [...base, ...extraMatches.filter(m => !seen.has(String(m.fixtureId ?? `${m.homeCode}-${m.awayCode}`)))]
+  }, [room, extraMatches])
   const outcomesByFixture = useMemo(() => {
     const map: Record<string, PricedOutcome[]> = {}
     for (const m of matches) {
@@ -81,6 +91,11 @@ export default function PredictBuilder({ room, onSubmit, onBack, slips = [], mem
 
   function toggle(outcome: PricedOutcome, m: Match) {
     selectLeg(outcome.id, buildPredictionLeg(outcome, toPredictionGame(m)))
+  }
+
+  function addGames(games: Game[]) {
+    setExtraMatches(prev => [...prev, ...games.map(gameToMatch)])
+    setPickerOpen(false)
   }
 
   async function submit() {
@@ -212,7 +227,34 @@ export default function PredictBuilder({ room, onSubmit, onBack, slips = [], mem
             </div>
           )
         })}
+
+        {/* Predictors can pull in games the room isn't tracking yet — the
+            bettor path grows the room via slip upload; this is its free twin. */}
+        <button
+          type="button"
+          onClick={() => setPickerOpen(true)}
+          style={{
+            width: '100%', padding: '13px 0', background: 'transparent',
+            border: `1px dashed ${C.borderAccent}`, borderRadius: 4, cursor: 'pointer',
+            fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.8px',
+            color: C.mutedAlt, textTransform: 'uppercase',
+          }}
+        >
+          + ADD GAME
+        </button>
       </div>
+
+      {/* Game picker overlay — adds fixtures to predict on */}
+      {pickerOpen && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 400, background: C.bg }}>
+          <GamePicker
+            ctaLabel="ADD TO PREDICTION →"
+            excludeFixtureIds={matches.map(m => String(m.fixtureId ?? ''))}
+            onSelect={addGames}
+            onBack={() => setPickerOpen(false)}
+          />
+        </div>
+      )}
 
       {/* Sticky footer */}
       {legs.length > 0 && (
