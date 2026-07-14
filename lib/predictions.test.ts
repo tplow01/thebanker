@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { Leg, Match, Member, PricedOutcome, Slip } from '@/types'
 import { resolveTrackedLegs, type GameLive } from './legTracking'
-import { buildPredictionLeg, buildTailableLegs, exclusivityKey, predictionROI, shadowMultiplier, type PredictionGame } from './predictions'
+import { buildPredictionLeg, buildTailableLegs, exclusivityKey, predictionROI, shadowMultiplier, predictionScore, comparePredictionScores, type PredictionGame } from './predictions'
 
 const GAME: PredictionGame = {
   fixtureId: 'fx1',
@@ -207,4 +207,58 @@ test('a total_goals prediction busts when the line is not cleared', () => {
   }
   const { legs } = resolveTrackedLegs([leg], new Map([['fx1', finished]]))
   assert.equal(legs[0].status, 'miss')
+})
+
+// ── Points scoring (unpriced predictions) ───────────────────────────────────
+
+test('predictionScore sums points per hit leg; misses earn 0 but do not void', () => {
+  const legs = [
+    { text: 'a', odds: '', status: 'hit', points: 10 },
+    { text: 'b', odds: '', status: 'miss', points: 20 },
+    { text: 'c', odds: '', status: 'hit', points: 15 },
+  ] as Leg[]
+  const s = predictionScore({ legs })
+  assert.deepEqual(s, { potential: 45, earned: 25, settled: true })
+})
+
+test('predictionScore: pending legs leave settled false and earn nothing yet', () => {
+  const legs = [
+    { text: 'a', odds: '', status: 'hit', points: 10 },
+    { text: 'b', odds: '', status: 'pending', points: 20 },
+  ] as Leg[]
+  const s = predictionScore({ legs })
+  assert.deepEqual(s, { potential: 30, earned: 10, settled: false })
+})
+
+test('predictionScore: legacy legs without points count a flat 10', () => {
+  const legs = [
+    { text: 'a', odds: '+120', status: 'hit' },
+    { text: 'b', odds: '-110', status: 'miss' },
+  ] as Leg[]
+  const s = predictionScore({ legs })
+  assert.deepEqual(s, { potential: 20, earned: 10, settled: true })
+})
+
+test('comparePredictionScores: earned desc, then legs hit desc, then potential asc (bolder slate wins)', () => {
+  const mk = (earned: number, legsHit: number, potential: number) => ({
+    score: { earned, potential, settled: true }, legsHit,
+  })
+  assert.ok(comparePredictionScores(mk(30, 2, 60), mk(20, 3, 40)) < 0) // more points first
+  assert.ok(comparePredictionScores(mk(30, 3, 60), mk(30, 2, 40)) < 0) // tie → more legs hit
+  assert.ok(comparePredictionScores(mk(30, 2, 40), mk(30, 2, 60)) < 0) // tie → smaller potential (bolder) first
+})
+
+test('exclusivityKey groups the new market families per fixture', () => {
+  const base = { text: '', odds: '', status: 'pending' as const, fixtureId: 'fx1' }
+  const cornersOver = { ...base, action: 'total_corners', overUnder: 'over' as const, target: 8.5 }
+  const cornersUnder = { ...base, action: 'total_corners', overUnder: 'under' as const, target: 10.5 }
+  const cardsOver = { ...base, action: 'total_cards', overUnder: 'over' as const, target: 3.5 }
+  const booking = { ...base, action: 'booking_points', overUnder: 'over' as const, target: 30.5 }
+  const csHome = { ...base, action: 'team_clean_sheet', teamSide: 'home' as const }
+  const csAway = { ...base, action: 'team_clean_sheet', teamSide: 'away' as const }
+  assert.equal(exclusivityKey(cornersOver), exclusivityKey(cornersUnder)) // one corners pick per game
+  assert.notEqual(exclusivityKey(cornersOver), exclusivityKey(cardsOver))
+  assert.notEqual(exclusivityKey(cardsOver), exclusivityKey(booking))
+  assert.ok(exclusivityKey(csHome))
+  assert.notEqual(exclusivityKey(csHome), exclusivityKey(csAway)) // per side
 })

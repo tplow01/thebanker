@@ -74,6 +74,41 @@ export function predictionROI(slip: Pick<Slip, 'wager' | 'legs'>): { staked: num
   return { staked, pnl: null }
 }
 
+// ── Points scoring (unpriced predictions) ───────────────────────────────────
+
+/** Point value for legacy prediction legs saved before difficulty points existed. */
+export const LEGACY_LEG_POINTS = 10
+
+/**
+ * Per-leg points score of a prediction: earned = points on hit legs, a missed
+ * leg earns 0 but never voids the slip (boldness is priced into the values).
+ */
+export function predictionScore(slip: Pick<Slip, 'legs'>): { potential: number; earned: number; settled: boolean } {
+  let potential = 0
+  let earned = 0
+  let settled = true
+  for (const leg of slip.legs) {
+    const pts = typeof leg.points === 'number' ? leg.points : LEGACY_LEG_POINTS
+    potential += pts
+    if (leg.status === 'hit') earned += pts
+    else if (leg.status === 'pending') settled = false
+  }
+  return { potential, earned, settled }
+}
+
+/**
+ * Room ranking for prediction slips: earned points desc, legs hit desc, then
+ * the bolder (smaller-potential) slate wins the final tie.
+ */
+export function comparePredictionScores(
+  a: { score: { earned: number; potential: number }; legsHit: number },
+  b: { score: { earned: number; potential: number }; legsHit: number },
+): number {
+  return (b.score.earned - a.score.earned)
+    || (b.legsHit - a.legsHit)
+    || (a.score.potential - b.score.potential)
+}
+
 // ── Logical exclusivity ─────────────────────────────────────────────────────
 
 /** Market families whose picks are mutually exclusive within one fixture. */
@@ -86,6 +121,9 @@ const ACTION_FAMILY: Record<string, string> = {
   total_goals: 'total',
   total_points: 'total',
   both_teams_to_score: 'btts',
+  total_corners: 'corners',
+  total_cards: 'cards',
+  booking_points: 'booking',
 }
 
 function legFixture(leg: Pick<Leg, 'fixtureId' | 'game'>): string | null {
@@ -110,6 +148,9 @@ export function exclusivityKey(leg: Leg): string | null {
   if (leg.action === 'team_total_goals' || leg.action === 'team_total_points') {
     // A team's own total conflicts with itself, not with the game total.
     return leg.teamSide ? `${fixture}:total:${leg.teamSide}` : null
+  }
+  if (leg.action === 'team_clean_sheet') {
+    return leg.teamSide ? `${fixture}:cleansheet:${leg.teamSide}` : null
   }
   const family = ACTION_FAMILY[leg.action]
   return family ? `${fixture}:${family}` : null
