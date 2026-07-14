@@ -115,8 +115,12 @@ Wherever prediction slips render (RoomHome live view, settle screens):
 
 - No odds/network failure modes remain in the builder — the catalog is pure.
 - A catalog leg the resolver cannot settle (missing live stat, e.g. no corner
-  data for a competition) stays `pending` and earns nothing; it must never
-  count as a miss. This mirrors existing untracked-leg behavior.
+  data for a competition) stays `pending` and earns nothing while the game is
+  live. Once the game is FINAL, legTracking's settlement guarantee forces any
+  unresolved leg to `miss` (deliberate: parlays must bust, not hang) — with
+  per-leg scoring this costs 0 points rather than voiding the slip. The real
+  protection is the capability gating below: markets without data should not
+  be offered at all.
 - Corners/cards markets are only emitted for competitions where the live-stats
   provider supplies that data; the catalog takes a capability flag per
   competition so unsupported markets simply don't appear.
