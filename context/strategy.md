@@ -38,7 +38,7 @@ Do not copy values between these files. Point, don't repeat.
 
 ## Later decisions
 
-- **Predictions are unpriced (2026-07)** — free predictions pick from a points-weighted static market catalog (`lib/predictionMarkets.ts`, no odds provider), scored per leg and ranked by earned points. PredictBuilder is the live builder, in unpriced mode.
+- **Predictions are unpriced (2026-07)** — free predictions pick from a points-weighted static market catalog (`lib/predictionMarkets.ts`, no odds provider), scored per leg and ranked by earned points. PredictBuilder is the live builder, in unpriced mode. Corners/cards/booking markets assume the live-stats provider supplies corner and card stats for every offered soccer competition; if a competition without that data is added, gate those markets off via `MarketCaps` in `buildMarketCatalog` (mechanism exists, currently defaults to on).
 - **Moments feed cut (2026-07-02)** — trialled on 2026-07-01, dropped the next day (`20260702_drop_moments.sql`). The live room and slip cards already carry the moment; a separate feed diluted it. Do not rebuild without a new decision here.
 - **Scorecard** — score-only top box, stats in STATS tab (2026-06-20).
 - **Type-scale deviation (recorded 2026-07-12)** — DESIGN.md's One Label Rule bans caps below 12px, but shipped dense label tags use 9–10px (`T.xs = 10`, briefing component vocab fontSize 9). Treated as a sanctioned deviation for micro-tags only until a deliberate pass unifies them; do not "fix" one side to match the other without a decision here.
