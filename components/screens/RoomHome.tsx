@@ -7,7 +7,7 @@ import LiveGameCard, { SCORE_CARD_MIN_H } from '@/components/ui/LiveGameCard'
 import MatchStatsSheet from '@/components/ui/MatchStatsSheet'
 import GroupChat from '@/components/chat/GroupChat'
 import { calcMultiplier, calcStatus, formatMult, roomGames, hasPendingLegs, getGameStatus, legGradeTier } from '@/lib/helpers'
-import { predictionROI } from '@/lib/predictions'
+import { comparePredictionScores, predictionScore } from '@/lib/predictions'
 import { findPlayerMatchStats } from '@/lib/thestatsapi'
 import type { PlayerMatchStats } from '@/lib/thestatsapi'
 import type { Room, Member, Slip, Leg, SlipReaction, MatchPlayer, Match } from '@/types'
@@ -133,6 +133,11 @@ function LegRow({ leg, showGameBadge }: { leg: Leg; showGameBadge?: boolean }) {
         {leg.tracking && <TrackingProgress leg={leg} />}
       </div>
       <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: leg.status === 'miss' ? C.mutedAlt : C.text, flexShrink: 0, paddingTop: 1, letterSpacing: '-0.2px' }}>{multLabel}</span>
+      {typeof leg.points === 'number' && (
+        <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 11, flexShrink: 0, marginLeft: 6, color: leg.status === 'hit' ? C.lime : leg.status === 'miss' ? C.red : C.muted, textDecoration: leg.status === 'miss' ? 'line-through' : 'none' }}>
+          {leg.points} PTS
+        </span>
+      )}
     </div>
   )
 }
@@ -256,19 +261,28 @@ function LeaderboardCard({ entry, slipReactions, myMemberId, onLegToggle, onTogg
         )}
       </div>
 
-      {/* Prediction footer — the virtual return the pretend stake would have paid.
-          Legacy predictions saved with no stake just show the multiplier line. */}
-      {entry.isPrediction && (
-        <div style={{ fontFamily: SF, fontSize: 12, color: entry.status === 'won' ? C.lime : entry.status === 'busted' ? C.red : C.muted, marginTop: 8 }}>
-          {entry.slip.wager > 0
-            ? entry.status === 'won'
-              ? `virtual P/L: +$${(entry.slip.wager * (entry.mult - 1)).toFixed(2)} · staked $${entry.slip.wager.toFixed(2)} at x${entry.mult.toFixed(1)} · not real money`
-              : entry.status === 'busted'
-                ? `virtual P/L: −$${entry.slip.wager.toFixed(2)} · not real money`
-                : `would return $${entry.potential.toFixed(2)} on a $${entry.slip.wager.toFixed(2)} stake · not real money`
-            : `${entry.status === 'won' ? 'would’ve hit' : entry.status === 'busted' ? 'would’ve missed' : 'could’ve hit'} · x${entry.mult.toFixed(1)}`}
-        </div>
-      )}
+      {/* Prediction footer — legacy staked predictions keep the virtual P/L copy;
+          unpriced predictions show earned points instead. */}
+      {entry.isPrediction && (() => {
+        const score = predictionScore(entry.slip)
+        if (entry.slip.wager > 0) {
+          // Legacy priced/staked prediction — keep the virtual-money copy.
+          return (
+            <div style={{ fontFamily: SF, fontSize: 12, color: entry.status === 'won' ? C.lime : entry.status === 'busted' ? C.red : C.muted, marginTop: 8 }}>
+              {entry.status === 'won'
+                ? `virtual P/L: +$${(entry.slip.wager * (entry.mult - 1)).toFixed(2)} · staked $${entry.slip.wager.toFixed(2)} at x${entry.mult.toFixed(1)} · not real money`
+                : entry.status === 'busted'
+                  ? `virtual P/L: −$${entry.slip.wager.toFixed(2)} · not real money`
+                  : `would return $${entry.potential.toFixed(2)} on a $${entry.slip.wager.toFixed(2)} stake · not real money`}
+            </div>
+          )
+        }
+        return (
+          <div style={{ fontFamily: SF, fontSize: 12, color: score.earned > 0 ? C.lime : C.muted, marginTop: 8 }}>
+            {`EARNED ${score.earned} / ${score.potential} PTS`}{score.settled ? '' : ' · live'}
+          </div>
+        )
+      })()}
 
       {entry.slip.sportsbook && entry.slip.sportsbook !== 'Unknown' && (
         <div style={{ marginTop: 8, display: 'flex', justifyContent: 'flex-end' }}>
@@ -624,15 +638,15 @@ export default function RoomHome({
   const feed = [...leaderboard, ...predictionEntries]
     .sort((a, b) => a.status === 'busted' && b.status !== 'busted' ? 1 : b.status === 'busted' && a.status !== 'busted' ? -1 : b.mult - a.mult)
 
-  // Predictors micro-ladder — Sofascore-style virtual P/L (settled slips first
-  // by realized profit, live ones ranked by current mult). Renders only when
-  // predictions are actually a contest (≥2 predictors).
+  // Predictors micro-ladder — points-scored: earned pts desc, legs hit, then
+  // the bolder slate. Renders only when predictions are a contest (≥2 predictors).
   const predictorLadder = predictionEntries
     .map(e => {
-      const { pnl } = predictionROI(e.slip)
-      return { entry: e, pnl, settled: pnl !== null }
+      const score = predictionScore(e.slip)
+      const legsHit = e.slip.legs.filter(l => l.status === 'hit').length
+      return { entry: e, score, legsHit, settled: score.settled }
     })
-    .sort((a, b) => (b.pnl ?? -Infinity) - (a.pnl ?? -Infinity) || b.entry.mult - a.entry.mult)
+    .sort((a, b) => comparePredictionScores(a, b))
 
   const mySlipEntry = leaderboard.find(e => e.isMe) ?? null
   const livePending = hasPendingLegs(realSlips)
@@ -903,19 +917,17 @@ export default function RoomHome({
             {predictorLadder.length >= 2 && (
               <div style={{ background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '10px 12px', marginBottom: 4 }}>
                 <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 10, letterSpacing: '0.96px', textTransform: 'uppercase', color: C.limeOutline, marginBottom: 8 }}>
-                  PREDICTORS · VIRTUAL P/L
+                  PREDICTORS · POINTS
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  {predictorLadder.map(({ entry, pnl, settled }, i) => (
+                  {predictorLadder.map(({ entry, score, settled }, i) => (
                     <div key={entry.slip.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 11, color: C.muted, width: 14 }}>{i + 1}</span>
                       <span style={{ fontFamily: SF, fontWeight: entry.isMe ? 700 : 500, fontSize: 13, color: entry.isMe ? C.lime : C.text, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {entry.member.name}
                       </span>
-                      <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: settled ? ((pnl ?? 0) >= 0 ? C.lime : C.red) : C.mutedAlt }}>
-                        {settled
-                          ? `${(pnl ?? 0) >= 0 ? '+' : '−'}$${Math.abs(pnl ?? 0).toFixed(2)}`
-                          : `live · x${entry.mult.toFixed(1)}`}
+                      <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: score.earned > 0 ? C.lime : C.mutedAlt }}>
+                        {`${score.earned} PTS`}{settled ? '' : ' · live'}
                       </span>
                     </div>
                   ))}
