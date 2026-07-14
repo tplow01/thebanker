@@ -34,6 +34,7 @@ export function buildPredictionLeg(outcome: PricedOutcome, game: PredictionGame)
     ...(outcome.overUnder ? { overUnder: outcome.overUnder } : {}),
     ...(typeof outcome.target === 'number' ? { target: outcome.target } : {}),
     ...(outcome.outcome ? { outcome: outcome.outcome } : {}),
+    ...(typeof outcome.points === 'number' ? { points: outcome.points } : {}),
   }
 
   if (isPlayer && outcome.player && outcome.market) {

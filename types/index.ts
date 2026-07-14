@@ -129,6 +129,8 @@ export interface Leg {
   customMarket?: string
   parseConfidence?: ParseConfidence
   tracking?: LegTracking | null
+  /** Difficulty points this pick is worth on an unpriced prediction. */
+  points?: number
 }
 
 export interface ParseLegDiagnostic {
@@ -237,6 +239,8 @@ export interface PricedOutcome {
   /** Player prop only. */
   player?: string
   market?: TrackableMarket
+  /** Difficulty points for unpriced prediction outcomes (odds === ''). */
+  points?: number
 }
 
 export interface Game {

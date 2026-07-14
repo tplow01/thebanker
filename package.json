@@ -12,6 +12,7 @@
     "lint": "eslint",
     "test:slip-parser": "tsx --test lib/slips/parser.test.ts",
     "test:leg-tracking": "tsx --test lib/legTracking.test.ts",
+    "test:prediction-markets": "tsx --test lib/predictionMarkets.test.ts",
     "test:predictions": "tsx --test lib/predictions.test.ts",
     "test:helpers": "tsx --test lib/helpers.test.ts",
     "test:registry": "tsx --test lib/sports/registry.test.ts",
