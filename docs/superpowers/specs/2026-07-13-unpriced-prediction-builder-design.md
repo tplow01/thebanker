@@ -1,7 +1,7 @@
 # Unpriced Points-Based Prediction Builder
 
 **Date:** 2026-07-13
-**Status:** Approved design, pending implementation plan
+**Status:** Implemented 2026-07-13
 
 ## Problem
 
