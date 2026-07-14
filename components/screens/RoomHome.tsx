@@ -132,7 +132,9 @@ function LegRow({ leg, showGameBadge }: { leg: Leg; showGameBadge?: boolean }) {
         )}
         {leg.tracking && <TrackingProgress leg={leg} />}
       </div>
-      <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: leg.status === 'miss' ? C.mutedAlt : C.text, flexShrink: 0, paddingTop: 1, letterSpacing: '-0.2px' }}>{multLabel}</span>
+      {typeof leg.points !== 'number' && (
+        <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: leg.status === 'miss' ? C.mutedAlt : C.text, flexShrink: 0, paddingTop: 1, letterSpacing: '-0.2px' }}>{multLabel}</span>
+      )}
       {typeof leg.points === 'number' && (
         <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 11, flexShrink: 0, marginLeft: 6, color: leg.status === 'hit' ? C.lime : leg.status === 'miss' ? C.red : C.muted, textDecoration: leg.status === 'miss' ? 'line-through' : 'none' }}>
           {leg.points} PTS
@@ -630,7 +632,16 @@ export default function RoomHome({
       const slip = predictionSlips.find(s => s.member_id === m.id)
       if (!slip) return acc
       const mult = slip.mult ?? calcMultiplier(slip.legs)
-      acc.push({ member: m, slip, mult, status: calcStatus(slip.legs), potential: slip.wager * mult, rank: null, isMe: m.user_id === myUserId, isPrediction: true })
+      // Unpriced (points-based) predictions score per-leg, not all-or-nothing —
+      // calcStatus's parlay logic would bust the whole card on one missed leg.
+      let status: ReturnType<typeof calcStatus>
+      if (slip.wager === 0) {
+        const { earned, settled } = predictionScore(slip)
+        status = !settled ? 'active' : earned > 0 ? 'won' : 'busted'
+      } else {
+        status = calcStatus(slip.legs)
+      }
+      acc.push({ member: m, slip, mult, status, potential: slip.wager * mult, rank: null, isMe: m.user_id === myUserId, isPrediction: true })
       return acc
     }, [])
 

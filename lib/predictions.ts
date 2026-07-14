@@ -182,6 +182,10 @@ export function fixtureKey(m: Match): string {
 
 function findPricedMatch(leg: Leg, outcomes: PricedOutcome[]): PricedOutcome | null {
   if (!leg.action || leg.tracking?.playerName) return null
+  if (leg.action === 'team_clean_sheet') {
+    // No ACTION_FAMILY entry — match directly on the same side.
+    return outcomes.find(o => o.action === 'team_clean_sheet' && o.teamSide === leg.teamSide) ?? null
+  }
   const family = ACTION_FAMILY[leg.action]
   if (!family) return null
   return outcomes.find(o => {
@@ -189,7 +193,9 @@ function findPricedMatch(leg: Leg, outcomes: PricedOutcome[]): PricedOutcome | n
     if (family === 'winner') return leg.outcome === 'draw' ? o.outcome === 'draw' : Boolean(leg.teamSide) && o.teamSide === leg.teamSide
     // Tailing a different line than the friend took would be misleading — require the same target.
     if (family === 'spread') return o.teamSide === leg.teamSide && o.target === leg.target
-    if (family === 'total') return o.overUnder === leg.overUnder && o.target === leg.target
+    if (family === 'total' || family === 'corners' || family === 'cards' || family === 'booking') {
+      return o.overUnder === leg.overUnder && o.target === leg.target
+    }
     if (family === 'btts') return (o.outcome ?? '') === (leg.outcome ?? '')
     return false
   }) ?? null

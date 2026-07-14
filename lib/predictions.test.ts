@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import type { Leg, Match, Member, PricedOutcome, Slip } from '@/types'
 import { resolveTrackedLegs, type GameLive } from './legTracking'
 import { buildPredictionLeg, buildTailableLegs, exclusivityKey, predictionROI, shadowMultiplier, predictionScore, comparePredictionScores, type PredictionGame } from './predictions'
+import { buildMarketCatalog } from './predictionMarkets'
 
 const GAME: PredictionGame = {
   fixtureId: 'fx1',
@@ -261,4 +262,36 @@ test('exclusivityKey groups the new market families per fixture', () => {
   assert.notEqual(exclusivityKey(cardsOver), exclusivityKey(booking))
   assert.ok(exclusivityKey(csHome))
   assert.notEqual(exclusivityKey(csHome), exclusivityKey(csAway)) // per side
+})
+
+test('buildTailableLegs surfaces a friend corners leg and a clean-sheet leg, priced from the catalog', () => {
+  const catalog = buildMarketCatalog(MATCH)
+  const cornersOutcome = catalog.find(o => o.action === 'total_corners' && o.overUnder === 'over' && o.target === 8.5)!
+  const csOutcome = catalog.find(o => o.action === 'team_clean_sheet' && o.teamSide === 'home')!
+
+  const friendCornersLeg: Leg = {
+    text: 'Over 8.5 corners', odds: '', status: 'pending', fixtureId: 'fx1',
+    action: 'total_corners', overUnder: 'over', target: 8.5, points: cornersOutcome.points,
+    game: { sport: 'soccer', competition: 'Premier League', homeCode: 'ARS', awayCode: 'CHE' },
+  } as Leg
+  const friendCleanSheetLeg: Leg = {
+    text: 'Arsenal clean sheet', odds: '', status: 'pending', fixtureId: 'fx1',
+    action: 'team_clean_sheet', teamSide: 'home', teamName: 'Arsenal', teamCode: 'ARS', points: csOutcome.points,
+    game: { sport: 'soccer', competition: 'Premier League', homeCode: 'ARS', awayCode: 'CHE' },
+  } as Leg
+
+  const tails = buildTailableLegs({
+    slips: [slipOf('cal', [friendCornersLeg, friendCleanSheetLeg])],
+    members: MEMBERS, myMemberId: 'me', matches: [MATCH],
+    outcomesByFixture: { fx1: catalog },
+  })
+
+  assert.equal(tails.length, 2)
+  const corners = tails.find(t => t.leg.action === 'total_corners')
+  const cs = tails.find(t => t.leg.action === 'team_clean_sheet')
+  assert.ok(corners, 'corners leg not tailable')
+  assert.ok(cs, 'clean sheet leg not tailable')
+  assert.equal(corners!.leg.points, cornersOutcome.points)
+  assert.equal(cs!.leg.points, csOutcome.points)
+  assert.equal(cs!.leg.teamSide, 'home')
 })

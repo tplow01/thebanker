@@ -16,7 +16,7 @@ export const MARKET_POINTS = {
   corners: 15,
   cards: 15,
   booking_points: 20,
-  bk_winner: 10,
+  winner: 10,
   bk_total: 10,
   bk_team_total: 15,
 } as const
@@ -47,6 +47,7 @@ function fixtureKey(m: Match): string {
 export function buildMarketCatalog(match: Match, caps: MarketCaps = {}): PricedOutcome[] {
   const fx = fixtureKey(match)
   const isBasketball = match.sport === 'basketball'
+  const isSoccer = match.sport === 'soccer' || match.sport == null
   const out: PricedOutcome[] = []
 
   const side = (s: MatchTeamSide) => ({
@@ -56,9 +57,18 @@ export function buildMarketCatalog(match: Match, caps: MarketCaps = {}): PricedO
   })
   const code = (s: MatchTeamSide) => (s === 'home' ? match.homeCode : match.awayCode)
 
+  if (!isBasketball && !isSoccer) {
+    // Other sports (nfl, mlb, …): winner-only board — match_winner resolves
+    // correctly for any sport in legTracking, unlike the soccer/basketball boards.
+    for (const s of ['home', 'away'] as const) {
+      out.push({ id: `pm:${fx}:winner:${s}`, action: 'match_winner', label: `${code(s)} win`, odds: '', points: MARKET_POINTS.winner, ...side(s) })
+    }
+    return out
+  }
+
   if (isBasketball) {
     for (const s of ['home', 'away'] as const) {
-      out.push({ id: `pm:${fx}:winner:${s}`, action: 'match_winner', label: `${code(s)} win`, odds: '', points: MARKET_POINTS.bk_winner, ...side(s) })
+      out.push({ id: `pm:${fx}:winner:${s}`, action: 'match_winner', label: `${code(s)} win`, odds: '', points: MARKET_POINTS.winner, ...side(s) })
     }
     for (const ou of ['over', 'under'] as const) {
       out.push({ id: `pm:${fx}:total:${ou}:${BK_TOTAL_LINE}`, action: 'total_points', label: `${ou === 'over' ? 'Over' : 'Under'} ${BK_TOTAL_LINE} pts`, odds: '', points: MARKET_POINTS.bk_total, overUnder: ou, target: BK_TOTAL_LINE })

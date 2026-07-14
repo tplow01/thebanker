@@ -65,6 +65,42 @@ test('caps gate corners and cards markets off', () => {
   assert.ok(out.some(o => o.action === 'match_result')) // rest untouched
 })
 
+const nflMatch: Match = {
+  sport: 'nfl',
+  competition: 'NFL',
+  fixtureId: 'fx3',
+  homeCode: 'KC', awayCode: 'BUF',
+  homeName: 'Chiefs', awayName: 'Bills',
+} as Match
+
+const legacyMatch: Match = {
+  competition: 'Premier League',
+  fixtureId: 'fx4',
+  homeCode: 'MCI', awayCode: 'LIV',
+  homeName: 'Man City', awayName: 'Liverpool',
+} as Match
+
+test('non-soccer/basketball sports (nfl) get winner-only board, no soccer/basketball markets', () => {
+  const out = buildMarketCatalog(nflMatch)
+  assert.equal(out.length, 2)
+  const actions = new Set(out.map(o => o.action))
+  assert.deepEqual([...actions], ['match_winner'])
+  const sides = out.map(o => o.teamSide).sort()
+  assert.deepEqual(sides, ['away', 'home'])
+  for (const o of out) {
+    assert.equal(o.odds, '')
+    assert.ok(typeof o.points === 'number' && o.points > 0)
+  }
+})
+
+test('a match with sport undefined defaults to the soccer board', () => {
+  const out = buildMarketCatalog(legacyMatch)
+  const actions = new Set(out.map(o => o.action))
+  assert.ok(actions.has('both_teams_to_score'))
+  assert.ok(actions.has('total_goals'))
+  assert.ok(actions.has('team_clean_sheet'))
+})
+
 test('basketball catalog: winner (no draw), total points, team totals; no soccer markets', () => {
   const out = buildMarketCatalog(nbaMatch)
   const actions = new Set(out.map(o => o.action))

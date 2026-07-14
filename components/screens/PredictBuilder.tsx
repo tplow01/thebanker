@@ -5,7 +5,7 @@ import { C, SF, E } from '@/lib/tokens'
 import { Button } from '@/components/ds'
 import { roomGames } from '@/lib/helpers'
 import { buildMarketCatalog } from '@/lib/predictionMarkets'
-import { buildPredictionLeg, buildTailableLegs, exclusivityKey, type PredictionGame } from '@/lib/predictions'
+import { buildPredictionLeg, buildTailableLegs, exclusivityKey, LEGACY_LEG_POINTS, type PredictionGame } from '@/lib/predictions'
 import type { Leg, Match, Member, PricedOutcome, Room, Slip } from '@/types'
 
 interface Props {
@@ -50,7 +50,7 @@ export default function PredictBuilder({ room, onSubmit, onBack, slips = [], mem
 
   const legs = useMemo(() => Object.values(selected), [selected])
   const potential = useMemo(
-    () => legs.reduce((sum, l) => sum + (l.points ?? 0), 0),
+    () => legs.reduce((sum, l) => sum + (typeof l.points === 'number' ? l.points : LEGACY_LEG_POINTS), 0),
     [legs]
   )
   const anyOdds = Object.values(outcomesByFixture).some(o => o.length > 0)
