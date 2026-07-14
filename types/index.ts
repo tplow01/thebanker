@@ -131,6 +131,9 @@ export interface Leg {
   tracking?: LegTracking | null
   /** Difficulty points this pick is worth on an unpriced prediction. */
   points?: number
+  /** Live running total for a match-level over/under leg (goals, corners, cards…),
+   *  so every numeric leg can show the same 0→target progress bar as player props. */
+  liveCurrent?: number | null
 }
 
 export interface ParseLegDiagnostic {

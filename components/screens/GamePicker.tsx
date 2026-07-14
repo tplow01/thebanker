@@ -64,7 +64,7 @@ function formatLocalTime(game: Game): string {
 /** Shimmer placeholder matching the real game-card shape. */
 function GameCardSkeleton() {
   const bar = (w: string | number, h: number, extra?: CSSProperties): CSSProperties => ({
-    width: w, height: h, borderRadius: 3, background: C.surface, ...extra,
+    width: w, height: h, borderRadius: 4, background: C.surface, ...extra,
   })
   return (
     <div className="gp-skeleton" style={{ width: '100%', background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '12px 14px' }}>
@@ -275,7 +275,7 @@ export default function GamePicker({ onSelect, onBack, ctaLabel = 'CREATE ROOM â
                 fontFamily: SF,
                 fontWeight: 700,
                 fontSize: 10,
-                letterSpacing: '0.6px',
+                letterSpacing: '0.8px',
                 color: activeDay === 'Today' ? C.lime : C.mutedAlt,
                 display: 'flex',
                 alignItems: 'center',
@@ -297,12 +297,12 @@ export default function GamePicker({ onSelect, onBack, ctaLabel = 'CREATE ROOM â
                 fontFamily: SF,
                 fontWeight: 700,
                 fontSize: 10,
-                letterSpacing: '0.6px',
+                letterSpacing: '0.8px',
                 color: activeCompetitions.size > 0 ? C.lime : C.mutedAlt,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                gap: 5,
+                gap: 6,
               }}
             >
               FILTERS
@@ -311,9 +311,9 @@ export default function GamePicker({ onSelect, onBack, ctaLabel = 'CREATE ROOM â
                   background: C.lime,
                   color: C.limeDark,
                   borderRadius: 999,
-                  fontSize: 9,
+                  fontSize: 10,
                   fontWeight: 700,
-                  padding: '1px 5px',
+                  padding: '1px 6px',
                   lineHeight: 1.4,
                 }}>
                   {activeCompetitions.size}
@@ -335,10 +335,10 @@ export default function GamePicker({ onSelect, onBack, ctaLabel = 'CREATE ROOM â
         {fetchError && (
           <div style={{ textAlign: 'center', padding: '48px 24px' }}>
             <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 16, color: C.white, marginBottom: 4 }}>Couldn&apos;t load games</div>
-            <div style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt, marginBottom: 16 }}>Check your connection and try again.</div>
+            <div style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt, marginBottom: 16 }}>Check your connection and try again.</div>
             <button
               onClick={loadGames}
-              style={{ background: C.lime, border: 'none', borderRadius: 4, cursor: 'pointer', padding: '12px 24px', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.96px', color: C.limeDark, textTransform: 'uppercase', transition: `background 150ms ${E.pop}` }}
+              style={{ background: C.lime, border: 'none', borderRadius: 4, cursor: 'pointer', padding: '12px 24px', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.8px', color: C.limeDark, textTransform: 'uppercase', transition: `background 150ms ${E.pop}` }}
             >
               RETRY
             </button>
@@ -355,7 +355,7 @@ export default function GamePicker({ onSelect, onBack, ctaLabel = 'CREATE ROOM â
             {filterCount > 0 && (
               <button
                 onClick={clearFilters}
-                style={{ display: 'block', margin: '14px auto 0', background: 'transparent', border: `1px solid ${C.limeOutline}`, borderRadius: 4, cursor: 'pointer', padding: '10px 20px', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.6px', color: C.lime, textTransform: 'uppercase' }}
+                style={{ display: 'block', margin: '14px auto 0', background: 'transparent', border: `1px solid ${C.limeOutline}`, borderRadius: 4, cursor: 'pointer', padding: '10px 20px', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.8px', color: C.lime, textTransform: 'uppercase' }}
               >
                 Clear filters
               </button>
@@ -395,12 +395,12 @@ export default function GamePicker({ onSelect, onBack, ctaLabel = 'CREATE ROOM â
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                     <Label style={{ fontSize: 10 }}>{game.competition}</Label>
                     {game.live ? (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                         <div style={{ width: 5, height: 5, borderRadius: '50%', background: C.red }} />
-                        <span style={{ fontFamily: SF, fontSize: 11, fontWeight: 700, color: C.lime }}>{game.time}</span>
+                        <span style={{ fontFamily: SF, fontSize: 12, fontWeight: 700, color: C.lime }}>{game.time}</span>
                       </div>
                     ) : (
-                      <span style={{ fontFamily: SF, fontSize: 11, color: C.mutedAlt }}>{formatLocalTime(game)}</span>
+                      <span style={{ fontFamily: SF, fontSize: 12, color: C.mutedAlt }}>{formatLocalTime(game)}</span>
                     )}
                   </div>
 
@@ -451,7 +451,7 @@ export default function GamePicker({ onSelect, onBack, ctaLabel = 'CREATE ROOM â
             onClick={handleCreate}
             style={{
               flexShrink: 0,
-              padding: '13px 20px',
+              padding: '12px 20px',
               background: C.lime,
               border: 'none',
               borderRadius: 4,
@@ -503,7 +503,7 @@ export default function GamePicker({ onSelect, onBack, ctaLabel = 'CREATE ROOM â
           >
             {/* Handle */}
             <div style={{ padding: '12px 0 0', display: 'flex', justifyContent: 'center' }}>
-              <div style={{ width: 42, height: 4, borderRadius: 8, background: C.borderAccent }} />
+              <div style={{ width: 42, height: 4, borderRadius: 4, background: C.borderAccent }} />
             </div>
 
             {/* Header */}
@@ -549,15 +549,15 @@ export default function GamePicker({ onSelect, onBack, ctaLabel = 'CREATE ROOM â
                       key={day}
                       onClick={() => setActiveDay(day)}
                       style={{
-                        padding: '9px 16px',
+                        padding: '8px 16px',
                         borderRadius: 4,
                         border: `1px solid ${active ? C.lime : C.border}`,
                         background: active ? C.limeDarker : C.surface2,
                         cursor: 'pointer',
                         fontFamily: SF,
                         fontWeight: 700,
-                        fontSize: 11,
-                        letterSpacing: '0.5px',
+                        fontSize: 12,
+                        letterSpacing: '0.8px',
                         color: active ? C.lime : C.mutedAlt,
                       }}
                     >
@@ -591,7 +591,7 @@ export default function GamePicker({ onSelect, onBack, ctaLabel = 'CREATE ROOM â
                         textAlign: 'left',
                       }}
                     >
-                      <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 13, color: active ? C.lime : C.white }}>
+                      <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: active ? C.lime : C.white }}>
                         {comp}
                       </span>
                       <span style={{
@@ -624,7 +624,7 @@ export default function GamePicker({ onSelect, onBack, ctaLabel = 'CREATE ROOM â
                   cursor: 'pointer',
                   fontFamily: SF,
                   fontWeight: 700,
-                  fontSize: 13,
+                  fontSize: 14,
                   letterSpacing: '0.8px',
                   color: C.limeDark,
                 }}

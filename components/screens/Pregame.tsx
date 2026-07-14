@@ -65,7 +65,7 @@ export default function Pregame({ room, members, slips, myUserId, onStartSession
         <button
           type="button"
           onClick={() => setLeaveOpen(true)}
-          style={{ background: 'transparent', border: `1px solid ${C.border}`, borderRadius: 4, padding: '8px 12px', cursor: 'pointer', fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.red, letterSpacing: '0.6px', textTransform: 'uppercase', flexShrink: 0 }}
+          style={{ background: 'transparent', border: `1px solid ${C.border}`, borderRadius: 4, padding: '8px 12px', cursor: 'pointer', fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.red, letterSpacing: '0.8px', textTransform: 'uppercase', flexShrink: 0 }}
         >
           LEAVE
         </button>
@@ -89,7 +89,7 @@ export default function Pregame({ room, members, slips, myUserId, onStartSession
             background: C.card,
             border: `1px solid ${C.border}`,
             borderRadius: 4,
-            padding: '10px 13px',
+            padding: '10px 12px',
             textAlign: 'center',
             marginBottom: 12,
           }}>
@@ -102,7 +102,7 @@ export default function Pregame({ room, members, slips, myUserId, onStartSession
               onClick={handleShare}
               style={{
                 flex: 3,
-                padding: '13px 0',
+                padding: '12px 0',
                 background: 'transparent',
                 border: `1px solid ${C.limeOutline}`,
                 borderRadius: 4,
@@ -110,7 +110,7 @@ export default function Pregame({ room, members, slips, myUserId, onStartSession
                 fontFamily: SF,
                 fontWeight: 700,
                 fontSize: 12,
-                letterSpacing: '0.96px',
+                letterSpacing: '0.8px',
                 color: C.white,
                 textTransform: 'uppercase',
               }}
@@ -121,7 +121,7 @@ export default function Pregame({ room, members, slips, myUserId, onStartSession
               onClick={handleCopy}
               style={{
                 flex: 1,
-                padding: '13px 0',
+                padding: '12px 0',
                 background: copied ? C.surface2 : 'transparent',
                 border: `1px solid ${copied ? C.lime : C.border}`,
                 borderRadius: 4,
@@ -130,7 +130,7 @@ export default function Pregame({ room, members, slips, myUserId, onStartSession
                 fontWeight: 700,
                 fontSize: 12,
                 color: copied ? C.lime : C.mutedAlt,
-                letterSpacing: '0.6px',
+                letterSpacing: '0.8px',
                 transition: `background 150ms ${E.pop}, border-color 150ms ${E.pop}, color 150ms ${E.pop}`,
               }}
             >
@@ -193,7 +193,7 @@ export default function Pregame({ room, members, slips, myUserId, onStartSession
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}>
-                  <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 15, color: C.mutedAlt }}>
+                  <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 16, color: C.mutedAlt }}>
                     {m.name[0].toUpperCase()}
                   </span>
                 </div>
@@ -203,7 +203,7 @@ export default function Pregame({ room, members, slips, myUserId, onStartSession
                 <div style={{
                   background: m.is_host ? C.lime : C.surface2,
                   border: m.is_host ? 'none' : `1px solid ${C.borderAccent}`,
-                  borderRadius: 3,
+                  borderRadius: 4,
                   padding: '4px 8px',
                 }}>
                   <span style={{
@@ -248,7 +248,7 @@ export default function Pregame({ room, members, slips, myUserId, onStartSession
                 }}>
                   <span style={{ fontFamily: SF, fontSize: 18, color: C.mutedAlt, opacity: 0.55, lineHeight: 1 }}>+</span>
                 </div>
-                <span style={{ fontFamily: SF, fontSize: 13, fontWeight: 600, color: C.mutedAlt, opacity: 0.8 }}>
+                <span style={{ fontFamily: SF, fontSize: 14, fontWeight: 400, color: C.mutedAlt, opacity: 0.8 }}>
                   Open seat — waiting to join
                 </span>
               </div>
@@ -274,7 +274,7 @@ export default function Pregame({ room, members, slips, myUserId, onStartSession
             onClick={onOpenChat}
             style={{
               flex: 1,
-              padding: '13px 0',
+              padding: '12px 0',
               background: 'transparent',
               border: `1px solid ${C.border}`,
               borderRadius: 4,
@@ -308,7 +308,7 @@ export default function Pregame({ room, members, slips, myUserId, onStartSession
             onClick={onAddSlip}
             style={{
               flex: 1,
-              padding: '13px 0',
+              padding: '12px 0',
               background: hostHasSlip ? 'transparent' : C.lime,
               border: hostHasSlip ? `1px solid ${C.border}` : 'none',
               borderRadius: 4,
@@ -331,7 +331,7 @@ export default function Pregame({ room, members, slips, myUserId, onStartSession
             disabled={!canStart || starting}
             style={{
               width: '100%',
-              padding: '15px 24px',
+              padding: '16px 24px',
               background: canStart ? C.lime : 'transparent',
               border: `1px solid ${canStart ? C.lime : C.border}`,
               borderRadius: 4,
@@ -339,7 +339,7 @@ export default function Pregame({ room, members, slips, myUserId, onStartSession
               fontFamily: SF,
               fontWeight: 700,
               fontSize: 12,
-              letterSpacing: '0.96px',
+              letterSpacing: '0.8px',
               color: canStart ? C.limeDark : C.mutedAlt,
               textTransform: 'uppercase',
               opacity: starting ? 0.6 : 1,
@@ -349,7 +349,7 @@ export default function Pregame({ room, members, slips, myUserId, onStartSession
           </button>
         ) : (
           <div style={{ textAlign: 'center', padding: '8px 0' }}>
-            <span style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>
+            <span style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt }}>
               Waiting for the host to start...
             </span>
           </div>

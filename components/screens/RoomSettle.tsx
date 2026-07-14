@@ -141,7 +141,7 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
             background: C.surface2,
             border: `1px solid ${C.lime}`,
             borderRadius: 4,
-            padding: '14px 17px',
+            padding: '14px 16px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -150,7 +150,7 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
           }}
         >
           <div>
-            <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.lime, letterSpacing: '0.96px', marginBottom: 4 }}>
+            <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.lime, letterSpacing: '0.8px', marginBottom: 4 }}>
               {myEntry.payout >= 0 ? 'YOUR RETURN' : 'YOUR P/L'}
             </div>
             <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 32, color: myEntry.payout >= 0 ? C.lime : C.red, fontVariantNumeric: 'tabular-nums' }}>
@@ -172,7 +172,7 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
             background: C.limeDarker,
             border: `1px solid ${C.limeDark}`,
             borderRadius: 4,
-            padding: 17,
+            padding: 16,
             display: 'flex',
             gap: 16,
             alignItems: 'center',
@@ -181,11 +181,15 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
             ...anim('rsPop', mvpDelay, 300),
           }}
         >
-          <div style={{ background: C.card, border: `1px solid ${C.lime}`, borderRadius: 4, padding: 9, flexShrink: 0, position: 'relative', fontSize: 24 }}>
+          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to right, rgba(195,244,0,0.1), transparent)' }} />
+          {!reduce && (
+            <div style={{ position: 'absolute', left: 28, top: '50%', width: 60, height: 60, marginTop: -30, borderRadius: '50%', background: 'radial-gradient(circle, rgba(195,244,0,0.55), transparent 70%)', animation: `rsBurst 550ms ${E.pop} both`, animationDelay: `${mvpDelay + 60}ms`, pointerEvents: 'none' }} />
+          )}
+          <div style={{ background: C.card, border: `1px solid ${C.lime}`, borderRadius: 4, padding: 8, flexShrink: 0, position: 'relative', fontSize: 24 }}>
             🏆
           </div>
           <div style={{ flex: 1, position: 'relative' }}>
-            <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.lime, letterSpacing: '0.96px', marginBottom: 4 }}>
+            <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.lime, letterSpacing: '0.8px', marginBottom: 4 }}>
               Session MVP
             </div>
             <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 20, color: C.text }}>{mvp.member.name}</div>
@@ -248,7 +252,7 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
               fontFamily: SF,
               fontWeight: 700,
               fontSize: 12,
-              letterSpacing: '0.96px',
+              letterSpacing: '0.8px',
               color: C.text,
               textTransform: 'uppercase',
               transition: `background 150ms ${E.pop}, color 150ms ${E.pop}`,
@@ -268,7 +272,7 @@ export default function RoomSettle({ room, members, slips, myUserId, onGoHome }:
               fontFamily: SF,
               fontWeight: 700,
               fontSize: 12,
-              letterSpacing: '0.96px',
+              letterSpacing: '0.8px',
               color: C.limeDark,
               textTransform: 'uppercase',
               transition: `background 150ms ${E.pop}, color 150ms ${E.pop}`,

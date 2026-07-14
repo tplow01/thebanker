@@ -10,6 +10,8 @@ import SettleLoader from '@/components/screens/SettleLoader'
 import AddSlipShell from '@/components/screens/AddSlipShell'
 import { C, SF } from '@/lib/tokens'
 import ChatToast from '@/components/chat/ChatToast'
+import ReactionToast from '@/components/chat/ReactionToast'
+import LegResolvedPrompt from '@/components/ui/LegResolvedPrompt'
 import type { Room, Member, Slip, Leg, Match, Message, MessageReaction, SlipReaction } from '@/types'
 import type { PlayerMatchStats } from '@/lib/sportmonks'
 import { resolveTrackedLegs, type GameLive } from '@/lib/legTracking'
@@ -72,7 +74,7 @@ function MissingMatchScreen({ onGoHome }: { onGoHome: () => void }) {
           fontWeight: 700,
           color: C.limeDark,
           textTransform: 'uppercase',
-          letterSpacing: '0.96px',
+          letterSpacing: '0.8px',
         }}
       >
         Create new room
@@ -89,6 +91,9 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
   const [members, setMembers] = useState<Member[]>(initialMembers)
   const [slips, setSlips] = useState<Slip[]>(initialSlips)
   const [view, setView] = useState<'room' | 'upload' | 'predict'>('room')
+  // When set, the Upload builder opens seeded with these legs (editing an
+  // existing slip); cleared for a fresh add so the builder starts empty.
+  const [editSlip, setEditSlip] = useState<{ legs: Leg[]; wager: number } | null>(null)
   const [myUserId, setMyUserId] = useState('')
   const [starting, setStarting] = useState(false)
   const [settling, setSettling] = useState(false)
@@ -104,6 +109,14 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
   const [chatOpen, setChatOpen] = useState(false)
   const [lastReadAt, setLastReadAt] = useState<Date>(new Date(0))
   const [toastMessage, setToastMessage] = useState<{ id: string; senderName: string; content: string } | null>(null)
+  const [reactionToast, setReactionToast] = useState<{ reactorName: string; emoji: string; ts: number } | null>(null)
+  const [legPrompt, setLegPrompt] = useState<{
+    slipId: string
+    legText: string
+    status: 'hit' | 'miss'
+    ownerName: string
+    isMe: boolean
+  } | null>(null)
   const chatOpenRef = useRef(chatOpen)
   useEffect(() => { chatOpenRef.current = chatOpen }, [chatOpen])
 
@@ -114,6 +127,37 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
   useEffect(() => { membersRef.current = members }, [members])
   const myUserIdRef = useRef(myUserId)
   useEffect(() => { myUserIdRef.current = myUserId }, [myUserId])
+
+  const prevSlipsForPromptRef = useRef<Slip[]>([])
+
+  useEffect(() => {
+    const prev = prevSlipsForPromptRef.current
+    prevSlipsForPromptRef.current = slips
+    if (!prev.length) return // skip initial load
+
+    for (const slip of slips) {
+      if (slip.is_prediction) continue
+      const prevSlip = prev.find(s => s.id === slip.id)
+      if (!prevSlip) continue
+      for (let i = 0; i < slip.legs.length; i++) {
+        const prevLeg = prevSlip.legs[i]
+        const curLeg = slip.legs[i]
+        if (!prevLeg || prevLeg.status === curLeg.status) continue
+        if (curLeg.status === 'pending') continue
+        // Leg just transitioned to hit or miss
+        const myMember = membersRef.current.find(m => m.user_id === myUserIdRef.current)
+        const owner = membersRef.current.find(m => m.id === slip.member_id)
+        setLegPrompt({
+          slipId: slip.id,
+          legText: curLeg.text ?? '',
+          status: curLeg.status as 'hit' | 'miss',
+          ownerName: owner?.name ?? '',
+          isMe: slip.member_id === myMember?.id,
+        })
+        return // one prompt at a time
+      }
+    }
+  }, [slips])
 
   useEffect(() => {
     const supabase = createClient()
@@ -209,6 +253,23 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
   // any events missed while the channel was disconnected.
   const refetchLiveState = useCallback(() => {
     const supabase = createClient()
+    // Re-read the room row too — critically its status. Realtime can miss the
+    // pregame->live event during a reconnect/token-refresh window; without this
+    // a member is stranded on "waiting for host" forever even though the host
+    // has started. Refetching on reconnect + tab-focus self-heals that.
+    supabase.from('rooms').select('*').eq('id', room.id).single()
+      .then(({ data }) => {
+        if (!data) return
+        const next = data as Room
+        setRoom(prev => ({
+          ...prev,
+          ...next,
+          code: urlCode,
+          name: next.name ?? prev.name,
+          match: next.match ?? prev.match,
+          games: next.games ?? prev.games,
+        }))
+      })
     supabase.from('members').select('*').eq('room_id', room.id).order('created_at', { ascending: true })
       .then(({ data }) => { if (data) setMembers(data as Member[]) })
     supabase.from('slips').select('*').eq('room_id', room.id)
@@ -217,7 +278,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
       .then(({ data }) => { if (data) setSlipReactions(data as SlipReaction[]) })
     supabase.from('messages').select('*').eq('room_id', room.id).order('created_at', { ascending: true })
       .then(({ data }) => { if (data) setMessages(data as Message[]) })
-  }, [room.id])
+  }, [room.id, urlCode])
 
   // Re-fetch when the user returns to the tab/app after being away
   useEffect(() => {
@@ -328,6 +389,16 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
             if (prev.find(r => r.id === (payload.new as SlipReaction).id)) return prev
             return [...prev, payload.new as SlipReaction]
           })
+          // Notify slip owner when someone else reacts to their slip
+          const reaction = payload.new as SlipReaction
+          const myMember = membersRef.current.find(m => m.user_id === myUserIdRef.current)
+          if (myMember) {
+            const targetSlip = slipsRef.current.find(s => s.id === reaction.slip_id)
+            if (targetSlip && targetSlip.member_id === myMember.id && reaction.member_id !== myMember.id) {
+              const reactor = membersRef.current.find(m => m.id === reaction.member_id)
+              if (reactor) setReactionToast({ reactorName: reactor.name, emoji: reaction.emoji, ts: Date.now() })
+            }
+          }
         }
       )
       .on(
@@ -678,6 +749,16 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [members, myUserId, room.code])
 
+  // Fresh add: empty builder. Edit: seed the builder with your real slip's legs
+  // so you tweak rather than re-enter (submitting replaces the slip).
+  const handleAddSlip = useCallback(() => { setEditSlip(null); setView('upload') }, [])
+  const handleEditSlip = useCallback(() => {
+    const myMember = membersRef.current.find(m => m.user_id === myUserIdRef.current)
+    const mine = myMember ? slipsRef.current.find(s => s.member_id === myMember.id && !s.is_prediction) : null
+    setEditSlip(mine ? { legs: mine.legs, wager: mine.wager ?? 0 } : null)
+    setView('upload')
+  }, [])
+
   const handleLegToggle = useCallback(async (slipId: string, legIndex: number) => {
     const slip = slips.find(s => s.id === slipId)
     if (!slip) return
@@ -776,6 +857,35 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
     }
   }
 
+  // Announce your own leg hits to the room chat (as a normal, reactable message)
+  // so the squad can pile on. Seeded on mount so pre-existing hits aren't
+  // re-announced, and each leg fires at most once per session. Only the slip's
+  // owner posts, so there are never duplicate announcements across clients.
+  const announcedHitsRef = useRef<Set<string>>(new Set())
+  const hitsSeededRef = useRef(false)
+  useEffect(() => {
+    if (!myMemberId) return
+    const myHits: { key: string; text: string }[] = []
+    for (const slip of slips) {
+      if (slip.member_id !== myMemberId) continue
+      slip.legs.forEach((leg, i) => {
+        if (leg.status === 'hit') myHits.push({ key: `${slip.id}:${i}`, text: leg.text })
+      })
+    }
+    // First pass after load: remember existing hits, announce nothing historical.
+    if (!hitsSeededRef.current) {
+      for (const { key } of myHits) announcedHitsRef.current.add(key)
+      hitsSeededRef.current = true
+      return
+    }
+    for (const { key, text } of myHits) {
+      if (announcedHitsRef.current.has(key)) continue
+      announcedHitsRef.current.add(key)
+      void handleSendMessage(`🎯 Leg hit — ${text}`)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slips, myMemberId])
+
   const chatProps = {
     members,
     myMemberId,
@@ -807,6 +917,8 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
         onSubmitSlip={handleSlipSubmit}
         onSubmitPrediction={(p) => handleSlipSubmit({ ...p, notes: '', sportsbook: undefined, isPrediction: true })}
         onBack={() => setView('room')}
+        initialLegs={editSlip?.legs}
+        initialWager={editSlip?.wager}
       />
     )
   }
@@ -823,7 +935,7 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
           myUserId={myUserId}
           onStartSession={handleStartSession}
           onCancel={handleLeave}
-          onAddSlip={() => setView('upload')}
+          onAddSlip={handleAddSlip}
           starting={starting}
           chatProps={chatProps}
           chatUnreadCount={chatUnreadCount}
@@ -839,6 +951,15 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
             onDismiss={() => setToastMessage(null)}
           />
         )}
+        {reactionToast && (
+          <ReactionToast
+            key={`${reactionToast.reactorName}-${reactionToast.emoji}-${reactionToast.ts}`}
+            reactorName={reactionToast.reactorName}
+            emoji={reactionToast.emoji}
+            onTap={() => { /* tab state is in RoomHome — no cross-component tab switching without prop threading */ }}
+            onDismiss={() => setReactionToast(null)}
+          />
+        )}
       </>
     )
   }
@@ -851,7 +972,8 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
           members={members}
           slips={slips}
           myUserId={myUserId}
-          onAddSlip={() => setView('upload')}
+          onAddSlip={handleAddSlip}
+          onEditSlip={handleEditSlip}
           onPredict={() => setView('predict')}
           onSettle={handleSettle}
           onLegToggle={handleLegToggle}
@@ -871,6 +993,28 @@ export default function RoomClient({ initialRoom, initialMembers, initialSlips }
             {...toastMessage}
             onTap={() => setChatOpen(true)}
             onDismiss={() => setToastMessage(null)}
+          />
+        )}
+        {reactionToast && (
+          <ReactionToast
+            key={`${reactionToast.reactorName}-${reactionToast.emoji}-${reactionToast.ts}`}
+            reactorName={reactionToast.reactorName}
+            emoji={reactionToast.emoji}
+            onTap={() => { /* tab state is in RoomHome — no cross-component tab switching without prop threading */ }}
+            onDismiss={() => setReactionToast(null)}
+          />
+        )}
+        {legPrompt && (
+          <LegResolvedPrompt
+            legText={legPrompt.legText}
+            status={legPrompt.status}
+            ownerName={legPrompt.ownerName}
+            isMe={legPrompt.isMe}
+            onReact={(emoji) => {
+              void handleToggleSlipReaction(legPrompt.slipId, emoji)
+              setLegPrompt(null)
+            }}
+            onDismiss={() => setLegPrompt(null)}
           />
         )}
       </>

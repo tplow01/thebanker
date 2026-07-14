@@ -122,7 +122,7 @@ function StatsBody({ match, statRows, hideScoreHeader, customize }: StatsBodyPro
             background: C.surface2,
             border: `1px solid ${C.borderAccent}`,
             borderRadius: 4,
-            padding: 17,
+            padding: 16,
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
@@ -139,7 +139,7 @@ function StatsBody({ match, statRows, hideScoreHeader, customize }: StatsBodyPro
               <div style={{ fontFamily: SF, fontWeight: 700, fontSize: 28, color: C.lime }}>{match.homeCode}</div>
               <div style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>{match.homeName}</div>
             </div>
-            <div style={{ background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '8px 18px', fontFamily: SF, fontWeight: 700, fontSize: 28, color: C.white }}>
+            <div style={{ background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '8px 16px', fontFamily: SF, fontWeight: 700, fontSize: 28, color: C.white }}>
               {match.homeScore} - {match.awayScore}
             </div>
             <div style={{ textAlign: 'right' }}>
@@ -156,7 +156,7 @@ function StatsBody({ match, statRows, hideScoreHeader, customize }: StatsBodyPro
             <button
               type="button"
               onClick={customize.onToggleEdit}
-              style={{ background: customize.editing ? C.lime : 'transparent', border: `1px solid ${customize.editing ? C.lime : C.border}`, borderRadius: 4, padding: '5px 10px', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 10, letterSpacing: '0.6px', textTransform: 'uppercase', color: customize.editing ? C.limeDark : C.mutedAlt }}
+              style={{ background: customize.editing ? C.lime : 'transparent', border: `1px solid ${customize.editing ? C.lime : C.border}`, borderRadius: 4, padding: '6px 10px', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 10, letterSpacing: '0.8px', textTransform: 'uppercase', color: customize.editing ? C.limeDark : C.mutedAlt }}
             >
               {customize.editing ? 'Done' : 'Customise'}
             </button>
@@ -172,7 +172,7 @@ function StatsBody({ match, statRows, hideScoreHeader, customize }: StatsBodyPro
                   type="button"
                   onClick={() => customize.onToggle(stat.id)}
                   aria-pressed={on}
-                  style={{ background: on ? C.lime : 'transparent', border: `1px solid ${on ? C.lime : C.border}`, borderRadius: 4, padding: '6px 11px', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 11, letterSpacing: '0.3px', color: on ? C.limeDark : C.mutedAlt, transition: 'background 150ms cubic-bezier(0,0,0.3,1), color 150ms cubic-bezier(0,0,0.3,1)' }}
+                  style={{ background: on ? C.lime : 'transparent', border: `1px solid ${on ? C.lime : C.border}`, borderRadius: 4, padding: '6px 12px', cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.4px', color: on ? C.limeDark : C.mutedAlt, transition: 'background 150ms cubic-bezier(0,0,0.3,1), color 150ms cubic-bezier(0,0,0.3,1)' }}
                 >
                   {stat.label}
                 </button>
@@ -182,7 +182,7 @@ function StatsBody({ match, statRows, hideScoreHeader, customize }: StatsBodyPro
         )}
         {statRows.length === 0 ? (
           <div style={{ padding: '24px 12px', textAlign: 'center', background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4 }}>
-            <span style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>No stats selected — tap Customise to add some.</span>
+            <span style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt }}>No stats selected — tap Customise to add some.</span>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -192,11 +192,11 @@ function StatsBody({ match, statRows, hideScoreHeader, customize }: StatsBodyPro
               const leftWidth = getBarWidth(parsed.homeValue, total)
               const rightWidth = getBarWidth(parsed.awayValue, total)
               return (
-                <div key={`${row.label}-${index}`} style={{ background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '11px 12px' }}>
+                <div key={`${row.label}-${index}`} style={{ background: C.surface2, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: '12px 12px' }}>
                   <div style={{ display: 'grid', gridTemplateColumns: '56px 1fr 56px', gap: 8, alignItems: 'center' }}>
-                    <span style={{ fontFamily: SF, fontWeight: 500, fontSize: 17, color: C.white, lineHeight: '20px' }}>{parsed.homeLabel}</span>
-                    <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 17, color: C.text, textAlign: 'center', lineHeight: '20px' }}>{row.label}</span>
-                    <span style={{ fontFamily: SF, fontWeight: 500, fontSize: 17, color: C.white, lineHeight: '20px', textAlign: 'right' }}>{parsed.awayLabel}</span>
+                    <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white, lineHeight: '20px' }}>{parsed.homeLabel}</span>
+                    <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.text, textAlign: 'center', lineHeight: '20px' }}>{row.label}</span>
+                    <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.white, lineHeight: '20px', textAlign: 'right' }}>{parsed.awayLabel}</span>
                   </div>
                   <div style={{ marginTop: 8, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, alignItems: 'center' }}>
                     <div style={{ height: 10, borderRadius: 999, background: C.surface2, overflow: 'hidden' }}>
@@ -260,7 +260,16 @@ export default function MatchStatsSheet({ match, open, onClose, inline, inlineSc
     .filter(row => isUpcoming || row.value != null)
     .map(row => ({ label: row.label, value: row.value ?? '—' }))
 
-  const customize: CustomizeControls = { catalog, activeIds, editing, onToggleEdit: () => setEditing(e => !e), onToggle: toggleStat }
+  // The customise picker only offers stats the feed actually carries, so users
+  // can't select a stat that will only ever render '—'. Before kickoff we can't
+  // know what the provider will send, so offer the full catalog; once live,
+  // restrict to tracked stats (never an empty picker).
+  const statAvailable = (stat: StatDef) =>
+    stat.keys.some((key) => { const v = statsMap.get(key); return v != null && v !== '' && v !== '—' })
+  const trackableCatalog = catalog.filter(statAvailable)
+  const pickerCatalog = (isUpcoming || trackableCatalog.length === 0) ? catalog : trackableCatalog
+
+  const customize: CustomizeControls = { catalog: pickerCatalog, activeIds, editing, onToggleEdit: () => setEditing(e => !e), onToggle: toggleStat }
 
   if (inline) {
     return (

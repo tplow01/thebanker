@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>theBanker — Slip-First Room Creation v2</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#131313; --surface:#1e1e1e; --surface2:#2a2a2a; --card:#0e0e0e;
+    --border:#2a2a2a; --border-accent:#444933;
+    --lime:#c3f400; --lime-dark:#556d00; --lime-darker:#263500; --lime-outline:#8e9379;
+    --white:#fff; --text:#e5e2e1; --muted:#c8c6c5; --muted-alt:#d4c9ac;
+    --red:#ffb4ab; --red-dark:#2a1515; --warning:#f4d17a;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;font-family:'Space Grotesk',sans-serif}
+  body{background:#0a0a0a;color:var(--text);padding:44px 24px 64px;display:flex;flex-direction:column;align-items:center;gap:8px}
+  h1{font-size:22px;font-weight:700;color:var(--white);letter-spacing:-.4px}
+  .note{font-size:13px;color:#8a8886;max-width:680px;text-align:center;line-height:1.55;margin-bottom:28px}
+  .frames{display:flex;gap:36px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+  .frame-wrap{display:flex;flex-direction:column;gap:12px;align-items:center}
+  .frame-label{font-size:11px;font-weight:700;letter-spacing:1px;color:#6f6d6b;text-transform:uppercase}
+  .phone{width:375px;height:780px;background:var(--bg);border:1px solid #333;border-radius:22px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+  .num{font-variant-numeric:tabular-nums}
+  .label{font-size:12px;font-weight:700;letter-spacing:.8px;color:var(--muted-alt);text-transform:uppercase}
+
+  /* nav */
+  .nav{height:56px;display:flex;align-items:center;padding:0 16px;border-bottom:1px solid var(--border);flex-shrink:0}
+  .nav .back{color:var(--white);font-size:20px;margin-right:12px;line-height:1}
+  .nav .title{font-weight:700;font-size:18px;color:var(--white);letter-spacing:-.2px}
+  .nav .right{margin-left:auto;font-size:11px;font-weight:700;letter-spacing:.8px;color:var(--muted-alt)}
+  .nav .right .live-dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--red);margin-right:5px;vertical-align:2px;animation:blink 1.6s cubic-bezier(0,0,.3,1) infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+
+  /* ════ FRAME 1 · FORK ════ */
+  .fork{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 20px 56px}
+  .ticker{display:flex;align-items:baseline;gap:8px;padding:0 0 26px;color:var(--muted-alt);font-size:12px;letter-spacing:.4px}
+  .ticker b{color:var(--white);font-weight:700}
+  .fork-hero{padding:34px 0 8px}
+  .fork-hero .kick{font-size:34px;font-weight:700;color:var(--white);line-height:1.04;letter-spacing:-1px}
+  .fork-hero .kick em{font-style:normal;color:var(--lime)}
+  .fork-hero .sub{font-size:15px;color:var(--muted);line-height:1.45;margin-top:14px;max-width:30ch}
+  .cta-slip{display:block;width:100%;background:var(--lime);border:none;border-radius:4px;text-align:left;cursor:pointer;padding:26px 20px;position:relative;overflow:hidden}
+  .cta-slip .big{font-size:17px;font-weight:700;letter-spacing:.6px;color:#1a2400;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
+  .cta-slip .big .arr{font-size:20px;transition:transform .2s cubic-bezier(0,0,.3,1)}
+  .cta-slip:hover .arr{transform:translateX(4px)}
+  .cta-slip .hint{font-size:13px;font-weight:500;color:#3d5200;margin-top:7px}
+  .cta-slip .scan{position:absolute;top:0;right:0;bottom:0;width:64px;border-left:1px dashed rgba(19,19,19,.28);display:flex;align-items:center;justify-content:center;font-size:24px;color:#1a2400}
+  .cta-slip .txt{padding-right:72px}
+  .or-row{display:flex;align-items:center;gap:12px;margin:20px 0}
+  .or-row .line{flex:1;height:1px;background:var(--border)}
+  .or-row .or{font-size:10px;font-weight:700;letter-spacing:1.2px;color:#6f6d6b}
+  .cta-manual{display:flex;justify-content:space-between;align-items:center;width:100%;background:transparent;border:1px solid var(--lime-outline);border-radius:4px;padding:17px 20px;cursor:pointer}
+  .cta-manual .l .big{font-size:13px;font-weight:700;letter-spacing:.8px;color:var(--white);text-transform:uppercase}
+  .cta-manual .l .hint{font-size:12px;color:var(--muted);margin-top:4px}
+  .cta-manual .arr{color:var(--muted-alt);font-size:16px}
+  .fork-strip{margin-top:auto;background:var(--card);border:1px solid var(--border);border-radius:4px;padding:13px 16px;display:flex;justify-content:space-between;align-items:center}
+  .fork-strip .k{font-size:10px;font-weight:700;letter-spacing:.8px;color:var(--muted-alt);text-transform:uppercase}
+  .fork-strip .v{font-size:12px;color:var(--muted)}
+
+  /* ════ FRAME 2 · DETECTED ════ */
+  .detect{flex:1;display:flex;flex-direction:column;padding:0 20px 24px;overflow-y:auto}
+  .detect-hero{padding:22px 0 16px}
+  .detect-hero .found{font-size:28px;font-weight:700;color:var(--white);letter-spacing:-.7px;line-height:1.1}
+  .detect-hero .found .n{color:var(--lime)}
+  .detect-hero .sub{font-size:13px;color:var(--muted);margin-top:8px}
+  .slip{background:var(--surface);border:1px solid var(--border);border-radius:4px;overflow:hidden;margin-bottom:22px}
+  .slip .head{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--border)}
+  .slip .book{font-weight:700;font-size:13px;color:var(--white)}
+  .slip .book .src{font-size:9px;font-weight:700;letter-spacing:.5px;color:var(--muted-alt);background:var(--surface2);border:1px solid var(--border-accent);border-radius:3px;padding:2px 5px;margin-left:8px;vertical-align:2px;text-transform:uppercase}
+  .slip .mult{font-weight:700;font-size:18px;color:var(--white);letter-spacing:-.3px}
+  .slip .legs{background:var(--card);padding:10px 14px}
+  .slip .leg{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:12.5px;color:var(--text)}
+  .slip .leg + .leg{border-top:1px solid #1a1a17}
+  .slip .leg .o{color:var(--muted-alt);flex-shrink:0}
+  .slip .leg .pend{color:var(--muted-alt);margin-right:7px}
+  .gamehead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .gamehead .line{flex:1;height:1px;background:var(--border)}
+  .board{background:var(--surface2);border:1px solid var(--border-accent);border-radius:4px;padding:13px 16px;display:grid;grid-template-columns:1fr auto 1fr auto;align-items:center;gap:0 14px;margin-bottom:8px;animation:pop .3s cubic-bezier(0,0,.3,1) both}
+  .board:nth-of-type(2){animation-delay:.09s}.board:nth-of-type(3){animation-delay:.18s}
+  @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .board .t{font-weight:700;font-size:22px;color:var(--white);letter-spacing:-.3px}
+  .board .t.r{text-align:right}
+  .board .at{font-size:11px;font-weight:700;color:var(--muted-alt)}
+  .board .meta{grid-column:1/4;font-size:11px;color:var(--muted-alt);margin-top:5px}
+  .board .ok{grid-row:1/3;font-size:9px;font-weight:700;letter-spacing:.6px;color:var(--lime);background:var(--lime-darker);border:1px solid var(--lime-dark);border-radius:3px;padding:3px 7px;text-transform:uppercase}
+  .board.ambig{border-color:#7a3b34;background:var(--red-dark)}
+  .board.ambig .q{grid-column:1/4;font-weight:700;font-size:15px;color:var(--red)}
+  .board.ambig .meta{grid-column:1/4;color:#c99a94}
+  .board.ambig .fix{grid-row:1/3;background:transparent;border:1px solid var(--red);border-radius:4px;color:var(--red);font-size:10px;font-weight:700;letter-spacing:.6px;padding:9px 13px;text-transform:uppercase;cursor:pointer;font-family:inherit}
+  .autoname{margin:16px 0 20px}
+  .autoname .val{background:var(--card);border:1px solid var(--border);border-radius:4px;padding:13px 16px;display:flex;justify-content:space-between;align-items:baseline;margin-top:8px}
+  .autoname .nm{font-weight:700;font-size:19px;color:var(--white);letter-spacing:-.3px}
+  .autoname .edit{font-size:10px;font-weight:700;letter-spacing:.8px;color:var(--lime-outline);text-transform:uppercase;cursor:pointer}
+  .cta-primary{width:100%;background:var(--lime);border:none;border-radius:4px;padding:17px;font-weight:700;font-size:14px;letter-spacing:1px;color:#1a2400;text-transform:uppercase;cursor:pointer;font-family:inherit;margin-top:auto}
+
+  /* ════ FRAME 3 · PICKER ════ */
+  .picker{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  .picker-top{padding:14px 16px 0;flex-shrink:0;border-bottom:1px solid var(--border)}
+  .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex-shrink:0;padding:9px 15px;border-radius:4px;border:1px solid var(--border-accent);background:var(--surface2);font-size:10px;font-weight:700;letter-spacing:.7px;color:var(--muted-alt);text-transform:uppercase;cursor:pointer;white-space:nowrap;display:flex;gap:6px;align-items:center}
+  .chip .cnt{color:#8a8877;font-weight:500}
+  .chip.active{border-color:var(--lime);background:var(--lime-darker);color:var(--lime)}
+  .chip.active .cnt{color:var(--lime-dark)}
+  .searchrow{display:flex;gap:6px;margin-bottom:14px}
+  .search{flex:1;background:var(--card);border:1px solid var(--border);border-radius:4px;padding:11px 14px;font-size:14px;color:#8a8886;display:flex;gap:9px;align-items:center}
+  .todaybtn{padding:0 15px;border-radius:4px;border:1px solid var(--lime);background:var(--lime-darker);color:var(--lime);font-size:10px;font-weight:700;letter-spacing:.7px;display:flex;align-items:center}
+  .games{flex:1;overflow-y:auto;padding:14px 16px 104px;display:flex;flex-direction:column;gap:8px}
+  .gsec{font-size:10px;font-weight:700;letter-spacing:1px;color:var(--muted-alt);text-transform:uppercase;margin:8px 0 2px;display:flex;align-items:center;gap:10px}
+  .gsec:first-child{margin-top:0}
+  .gsec .line{flex:1;height:1px;background:var(--border)}
+  .gsec .livecount{color:var(--red);letter-spacing:.5px}
+  .gcard{background:var(--surface2);border:1px solid var(--border-accent);border-radius:4px;padding:13px 15px;cursor:pointer;display:grid;grid-template-columns:1fr auto 1fr 26px;align-items:center;gap:0 12px;transition:border-color .15s cubic-bezier(0,0,.3,1)}
+  .gcard.sel{background:var(--lime-darker);border-color:var(--lime)}
+  .gcard .hdr{grid-column:1/4;display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
+  .gcard .comp{font-size:9px;font-weight:700;letter-spacing:.6px;color:var(--muted-alt);text-transform:uppercase;background:var(--card);border:1px solid var(--border-accent);border-radius:3px;padding:2px 6px}
+  .gcard .when{font-size:11px;color:var(--muted-alt)}
+  .gcard .live{font-size:11px;font-weight:700;color:var(--lime);display:flex;align-items:center;gap:5px}
+  .gcard .dot{width:5px;height:5px;border-radius:50%;background:var(--red);animation:blink 1.6s cubic-bezier(0,0,.3,1) infinite}
+  .gcard .code{font-weight:700;font-size:23px;color:var(--white);line-height:1.05;letter-spacing:-.3px}
+  .gcard .team{font-size:10.5px;color:var(--muted-alt);margin-top:3px}
+  .gcard .r{text-align:right}
+  .gcard .score{background:var(--card);border:1px solid var(--border-accent);border-radius:4px;padding:6px 12px;font-weight:700;font-size:17px;color:var(--white);white-space:nowrap}
+  .gcard .vs{background:var(--card);border:1px solid var(--border-accent);border-radius:4px;padding:5px 12px;font-size:10px;font-weight:700;color:var(--muted-alt);letter-spacing:.6px}
+  .gcard.sel .score,.gcard.sel .vs{border-color:var(--lime-dark)}
+  .gcard .check{grid-row:2;width:19px;height:19px;border-radius:4px;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+  .gcard.sel .check{border-color:var(--lime);background:var(--lime)}
+  .pfoot{position:absolute;bottom:0;left:0;right:0;background:rgba(19,19,19,.96);backdrop-filter:blur(8px);border-top:1px solid var(--border);padding:13px 16px;display:flex;align-items:center;gap:12px}
+  .pfoot .k{font-size:9px;font-weight:700;letter-spacing:.8px;color:var(--muted-alt);text-transform:uppercase;margin-bottom:4px}
+  .pfoot .v{font-weight:700;font-size:13px;color:var(--white)}
+  .pfoot .v .plus{color:var(--muted-alt);font-weight:400}
+  .pfoot .cta{margin-left:auto;background:var(--lime);border:none;border-radius:4px;padding:14px 18px;font-weight:700;font-size:12px;letter-spacing:.8px;color:#1a2400;text-transform:uppercase;cursor:pointer;font-family:inherit;white-space:nowrap}
+  @media (prefers-reduced-motion: reduce){.board{animation:none}.dot,.live-dot{animation:none}}
+</style>
+</head>
+<body>
+  <h1>Slip-First Room Creation</h1>
+  <p class="note">Fork → slip read → room. Picker = fallback, multi-select.</p>
+
+  <div class="frames">
+
+    <!-- ════ FRAME 1 · FORK ════ -->
+    <div class="frame-wrap">
+      <div class="frame-label">1 · New session</div>
+      <div class="phone">
+        <div class="nav"><span class="back">←</span><span class="title">NEW SESSION</span><span class="right num"><span class="live-dot"></span>3 LIVE</span></div>
+        <div class="fork">
+          <div class="ticker num">Saturday · <b>14 games</b> on the board</div>
+          
+          <button class="cta-slip">
+            <div class="txt">
+              <div class="big">START FROM YOUR SLIP <span class="arr">→</span></div>
+            </div>
+            <div class="scan">⌞⌝</div>
+          </button>
+          <div class="or-row"><div class="line"></div><span class="or">OR</span><div class="line"></div></div>
+          <button class="cta-manual">
+            <div class="l">
+              <div class="big">Pick games manually</div>
+            </div>
+            <span class="arr">→</span>
+          </button>
+          
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ FRAME 2 · DETECTED ════ -->
+    <div class="frame-wrap">
+      <div class="frame-label">2 · Slip read — confirm</div>
+      <div class="phone">
+        <div class="nav"><span class="back">←</span><span class="title">YOUR GAMES</span></div>
+        <div class="detect">
+          <div class="detect-hero">
+            <div class="found"><span class="n num">3 games</span> found</div>
+            
+          </div>
+          <div class="slip">
+            <div class="head">
+              <span class="book">5-leg parlay<span class="src">FANDUEL</span></span>
+              <span class="mult num">×12.4</span>
+            </div>
+            <div class="legs">
+              <div class="leg"><span><span class="pend">○</span>Mahomes o250.5 pass yds</span><span class="o num">−115</span></div>
+              <div class="leg"><span><span class="pend">○</span>Kelce anytime TD</span><span class="o num">+130</span></div>
+              <div class="leg"><span><span class="pend">○</span>Hurts o1.5 pass TDs</span><span class="o num">+105</span></div>
+              <div class="leg"><span><span class="pend">○</span>Barkley o74.5 rush yds</span><span class="o num">−110</span></div>
+              <div class="leg"><span><span class="pend">○</span>Judge o1.5 total bases</span><span class="o num">−125</span></div>
+            </div>
+          </div>
+          <div class="gamehead"><span class="label">Games</span><div class="line"></div></div>
+          <div class="board">
+            <span class="t">KC</span><span class="at">@</span><span class="t r">BUF</span><span class="ok">MATCHED</span>
+            <span class="meta num">NFL · Sun 6:25 PM · 2 legs</span>
+          </div>
+          <div class="board">
+            <span class="t">PHI</span><span class="at">@</span><span class="t r">DAL</span><span class="ok">MATCHED</span>
+            <span class="meta num">NFL · Sun 3:05 PM · 2 legs</span>
+          </div>
+          <div class="board ambig">
+            <span class="q">Which game is Judge in?</span>
+            <button class="fix">CHOOSE</button>
+            <span class="meta num">MLB · "o1.5 total bases" · 2 possible matches</span>
+          </div>
+          <div class="autoname">
+            <span class="label">Session name</span>
+            <div class="val"><span class="nm num">NFL Sunday · 3 games</span><span class="edit">EDIT</span></div>
+          </div>
+          <button class="cta-primary">CREATE ROOM →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ FRAME 3 · PICKER ════ -->
+    <div class="frame-wrap">
+      <div class="frame-label">3 · Manual picker — multi-select</div>
+      <div class="phone">
+        <div class="nav"><span class="back">←</span><span class="title">PICK GAMES</span><span class="right num"><span class="live-dot"></span>3 LIVE</span></div>
+        <div class="picker">
+          <div class="picker-top">
+            <div class="chips">
+              <span class="chip active">ALL <span class="cnt num">14</span></span>
+              <span class="chip">SOCCER <span class="cnt num">6</span></span>
+              <span class="chip">NBA <span class="cnt num">2</span></span>
+              <span class="chip">NFL <span class="cnt num">3</span></span>
+              <span class="chip">MLB <span class="cnt num">3</span></span>
+            </div>
+            <div class="searchrow">
+              <div class="search"><span>⌕</span> Search teams…</div>
+              <div class="todaybtn">TODAY</div>
+            </div>
+          </div>
+          <div class="games">
+            <div class="gsec"><span class="livecount">● LIVE NOW</span><div class="line"></div></div>
+            <div class="gcard sel">
+              <div class="hdr"><span class="comp">MLB</span><span class="live"><span class="dot"></span>TOP 7TH</span></div>
+              <div><div class="code">NYY</div><div class="team">Yankees</div></div>
+              <div class="score num">4 – 2</div>
+              <div class="r"><div class="code">BOS</div><div class="team">Red Sox</div></div>
+              <div class="check"></div>
+            </div>
+            <div class="gsec">TODAY<div class="line"></div></div>
+            <div class="gcard sel">
+              <div class="hdr"><span class="comp">Premier League</span><span class="when num">5:30 PM</span></div>
+              <div><div class="code">ARS</div><div class="team">Arsenal</div></div>
+              <div class="vs">VS</div>
+              <div class="r"><div class="code">CHE</div><div class="team">Chelsea</div></div>
+              <div class="check"></div>
+            </div>
+            <div class="gcard">
+              <div class="hdr"><span class="comp">MLB</span><span class="when num">7:10 PM</span></div>
+              <div><div class="code">LAD</div><div class="team">Dodgers</div></div>
+              <div class="vs">VS</div>
+              <div class="r"><div class="code">SF</div><div class="team">Giants</div></div>
+              <div class="check"></div>
+            </div>
+            <div class="gcard">
+              <div class="hdr"><span class="comp">MLS</span><span class="when num">8:30 PM</span></div>
+              <div><div class="code">MIA</div><div class="team">Inter Miami</div></div>
+              <div class="vs">VS</div>
+              <div class="r"><div class="code">LAG</div><div class="team">LA Galaxy</div></div>
+              <div class="check"></div>
+            </div>
+            <div class="gsec">TOMORROW<div class="line"></div></div>
+            <div class="gcard">
+              <div class="hdr"><span class="comp">NFL</span><span class="when num">Sun 6:25 PM</span></div>
+              <div><div class="code">KC</div><div class="team">Chiefs</div></div>
+              <div class="vs">VS</div>
+              <div class="r"><div class="code">BUF</div><div class="team">Bills</div></div>
+              <div class="check"></div>
+            </div>
+          </div>
+          <div class="pfoot">
+            <div>
+              <div class="k num">2 games selected</div>
+              <div class="v num">NYY–BOS <span class="plus">+</span> ARS–CHE</div>
+            </div>
+            <button class="cta">CREATE ROOM →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>

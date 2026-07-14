@@ -29,7 +29,7 @@ export default function ChatToast({ senderName, content, onTap, onDismiss }: Cha
         right: 12,
         background: C.card,
         border: `1px solid ${C.border}`,
-        borderRadius: 12,
+        borderRadius: 4,
         padding: '10px 12px',
         display: 'flex',
         alignItems: 'center',
@@ -51,8 +51,8 @@ export default function ChatToast({ senderName, content, onTap, onDismiss }: Cha
           alignItems: 'center',
           justifyContent: 'center',
           fontFamily: SF,
-          fontSize: 11,
-          fontWeight: 800,
+          fontSize: 12,
+          fontWeight: 700,
           color: C.limeDark,
           flexShrink: 0,
         }}
@@ -66,7 +66,7 @@ export default function ChatToast({ senderName, content, onTap, onDismiss }: Cha
         <div
           style={{
             fontFamily: SF,
-            fontSize: 11,
+            fontSize: 12,
             color: C.mutedAlt,
             whiteSpace: 'nowrap',
             overflow: 'hidden',

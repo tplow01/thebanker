@@ -43,7 +43,7 @@ export default function JoinCreate({ defaultName, initialCode, onJoin, onStartFr
         padding: 'max(40px, env(safe-area-inset-top)) 24px calc(32px + env(safe-area-inset-bottom))',
       }}
     >
-      <div style={{ width: '100%', maxWidth: 448, display: 'flex', flexDirection: 'column', gap: 22 }}>
+      <div style={{ width: '100%', maxWidth: 448, display: 'flex', flexDirection: 'column', gap: 24 }}>
         {/* Brand zone — top-anchored so the screen reads as a front door, not a floating form.
             Logo drops in above the tagline later; reserved slot keeps spacing stable. */}
         {/* BRAND_MARK_SLOT — logo goes here */}
@@ -151,7 +151,7 @@ export default function JoinCreate({ defaultName, initialCode, onJoin, onStartFr
               fontFamily: SF,
               fontWeight: 700,
               fontSize: 12,
-              letterSpacing: '0.96px',
+              letterSpacing: '0.8px',
               color: code.length === 6 && name.trim() ? C.limeDark : C.mutedAlt,
               textTransform: 'uppercase',
               opacity: joining ? 0.6 : 1,

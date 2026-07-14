@@ -63,15 +63,15 @@ export default function DMThread({ partner, messages, reactions, myMemberId, onS
         <div style={{ width: 28, height: 28, borderRadius: '50%', background: C.surface2, border: `1px solid ${C.borderAccent}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.mutedAlt }}>
           {partner.name[0].toUpperCase()}
         </div>
-        <span style={{ fontFamily: SF, fontSize: 13, fontWeight: 600, color: C.text }}>{partner.name}</span>
-        <span style={{ marginLeft: 'auto', fontFamily: SF, fontSize: 10, color: C.mutedAlt, letterSpacing: '0.6px', textTransform: 'uppercase' }}>private</span>
+        <span style={{ fontFamily: SF, fontSize: 14, fontWeight: 700, color: C.text }}>{partner.name}</span>
+        <span style={{ marginLeft: 'auto', fontFamily: SF, fontSize: 10, color: C.mutedAlt, letterSpacing: '0.8px', textTransform: 'uppercase' }}>private</span>
       </div>
 
       {/* Messages */}
       <div style={{ flex: 1, overflowY: 'auto', padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
         {thread.length === 0 && (
           <div style={{ textAlign: 'center', padding: '32px 0' }}>
-            <span style={{ fontFamily: SF, fontSize: 13, color: C.mutedAlt }}>Start a private conversation with {partner.name}.</span>
+            <span style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt }}>Start a private conversation with {partner.name}.</span>
           </div>
         )}
         {thread.map(msg => (
@@ -89,7 +89,7 @@ export default function DMThread({ partner, messages, reactions, myMemberId, onS
       </div>
 
       {sendError && (
-        <div style={{ padding: '6px 16px', background: C.redDark, borderTop: `1px solid ${C.red}` }}>
+        <div style={{ padding: '6px 16px', background: C.redDark, borderTop: `1px solid ${C.redBorder}` }}>
           <span style={{ fontFamily: SF, fontSize: 12, color: C.red }}>{sendError}</span>
         </div>
       )}
@@ -103,7 +103,7 @@ export default function DMThread({ partner, messages, reactions, myMemberId, onS
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend() } }}
           placeholder={`Reply to ${partner.name}…`}
           maxLength={500}
-          style={{ flex: 1, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 4, padding: '9px 12px', fontFamily: SF, fontSize: 16, color: C.text, outline: 'none' }}
+          style={{ flex: 1, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 4, padding: '8px 12px', fontFamily: SF, fontSize: 16, color: C.text, outline: 'none' }}
         />
         <button
           type="button"

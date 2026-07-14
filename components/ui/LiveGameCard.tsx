@@ -61,8 +61,8 @@ function getKickoffLabel(match: Match): string {
 function StatCell({ label, value }: { label: string; value: string }) {
   return (
     <div style={{ minWidth: 0, textAlign: 'center' }}>
-      <Label style={{ display: 'block', marginBottom: 4, fontSize: 12, letterSpacing: '0.96px' }}>{label}</Label>
-      <span style={{ display: 'block', fontFamily: SF, fontWeight: 500, fontSize: 12, color: C.white, letterSpacing: '0.4px', lineHeight: '15px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+      <Label style={{ display: 'block', marginBottom: 4, fontSize: 12, letterSpacing: '0.8px' }}>{label}</Label>
+      <span style={{ display: 'block', fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.white, letterSpacing: '0.4px', lineHeight: '15px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
         {value}
       </span>
     </div>
@@ -201,16 +201,16 @@ export default function LiveGameCard({ match, onOpenStats, showStats = true, act
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 4, background: C.card, border: `1px solid ${C.borderAccent}`, padding: '5px 9px', fontVariantNumeric: 'tabular-nums' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4, background: C.card, border: `1px solid ${C.borderAccent}`, padding: '6px 8px', fontVariantNumeric: 'tabular-nums' }}>
             <div
               className={isLive ? 'live-dot-animate' : undefined}
               style={{ width: 7, height: 7, borderRadius: '50%', background: isLive ? C.red : C.mutedAlt, flexShrink: 0 }}
             />
-            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.96px', color: C.text, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', lineHeight: '12px' }}>
+            <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.8px', color: C.text, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', lineHeight: '12px' }}>
               {isUpcoming ? getKickoffLabel(match) : liveText}
             </span>
           </div>
-          <Label style={{ color: C.mutedAlt, textAlign: 'right', fontSize: 12, letterSpacing: '0.96px' }}>
+          <Label style={{ color: C.mutedAlt, textAlign: 'right', fontSize: 12, letterSpacing: '0.8px' }}>
             {match.competition}
           </Label>
         </div>
@@ -227,7 +227,7 @@ export default function LiveGameCard({ match, onOpenStats, showStats = true, act
 
           <div style={{ background: C.card, border: `1px solid ${C.borderAccent}`, borderRadius: 4, padding: isUpcoming ? '5px 14px' : '5px 16px', display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, justifyContent: 'center', minWidth: 56 }}>
             {isUpcoming ? (
-              <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.mutedAlt, letterSpacing: '0.5px', lineHeight: '28px' }}>VS</span>
+              <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 18, color: C.mutedAlt, letterSpacing: '0.8px', lineHeight: '28px' }}>VS</span>
             ) : (
               <>
                 <AnimatedScore value={match.homeScore} />
@@ -250,7 +250,7 @@ export default function LiveGameCard({ match, onOpenStats, showStats = true, act
         {/* Bottom band — fixed height so the carousel never jumps. Shows squad
             context (how many of the room's legs ride on this game) when provided. */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: 17 }}>
-          <span style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt, letterSpacing: '0.4px', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          <span style={{ fontFamily: SF, fontSize: 14, color: C.mutedAlt, letterSpacing: '0.4px', fontWeight: 400, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {pot ? (
               pot.bettors === 0 ? (
                 'No slips in the pot yet'
@@ -271,7 +271,7 @@ export default function LiveGameCard({ match, onOpenStats, showStats = true, act
               </>
             )}
           </span>
-          <span style={{ fontFamily: SF, fontSize: 14, color: C.lime, letterSpacing: '0.4px', fontWeight: 500, flexShrink: 0, paddingLeft: 10 }}>STATS →</span>
+          <span style={{ fontFamily: SF, fontSize: 14, color: C.lime, letterSpacing: '0.4px', fontWeight: 700, flexShrink: 0, paddingLeft: 10 }}>STATS →</span>
         </div>
         {showStats && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12, alignItems: 'center', width: '100%' }}>

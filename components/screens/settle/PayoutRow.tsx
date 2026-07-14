@@ -18,7 +18,7 @@ export interface SettleEntry {
 /** Leg outcome dashes — lime = hit, red = miss, outline = pending. */
 function LegDashes({ legs }: { legs: Leg[] }) {
   return (
-    <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap', marginTop: 8 }}>
+    <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 8 }}>
       {legs.map((l, i) => (
         <div key={i} style={{ width: 20, height: 7, borderRadius: 2, background: l.status === 'hit' ? C.lime : l.status === 'miss' ? C.red : C.card, border: l.status === 'pending' ? `1px solid ${C.borderAccent}` : 'none' }} />
       ))}
@@ -49,7 +49,7 @@ export default function PayoutRow({ entry: r, rank, isTop, revealDelay, reduce }
         background: C.surface2,
         border: `1px solid ${r.isMe ? C.lime : C.borderAccent}`,
         borderRadius: 4,
-        padding: 17,
+        padding: 16,
         overflow: 'hidden',
         animation: reduce ? undefined : `rsRow 220ms ${E.spring} both`,
         animationDelay: reduce ? undefined : `${revealDelay}ms`,
@@ -71,7 +71,7 @@ export default function PayoutRow({ entry: r, rank, isTop, revealDelay, reduce }
               <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.white }}>{r.member.name}</span>
               {isTop && (
                 <div style={{ background: C.lime, borderRadius: 2, padding: '2px 8px' }}>
-                  <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.limeDarker, letterSpacing: '0.96px' }}>MVP</span>
+                  <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 12, color: C.limeDarker, letterSpacing: '0.8px' }}>MVP</span>
                 </div>
               )}
             </div>

@@ -120,7 +120,7 @@ export default function PredictBuilder({ room, onSubmit, onBack, slips = [], mem
           </div>
         )}
         <div style={{ padding: embedded ? '12px 16px 12px' : '0 16px 14px' }}>
-          <p style={{ fontFamily: SF, fontSize: 13, color: C.muted, margin: 0, lineHeight: 1.4 }}>
+          <p style={{ fontFamily: SF, fontSize: 14, color: C.muted, margin: 0, lineHeight: 1.4 }}>
             Free picks, no money. Every pick is worth points — bolder picks pay more. Most points wins bragging rights.
           </p>
         </div>
@@ -135,12 +135,12 @@ export default function PredictBuilder({ room, onSubmit, onBack, slips = [], mem
         )}
 
         {tailable.length > 0 && (
-          <div style={{ marginBottom: 28 }}>
+          <div style={{ marginBottom: 24 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-              <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 15, color: C.white }}>TAIL THE ROOM</span>
-              <span style={{ fontFamily: SF, fontSize: 11, color: C.limeOutline, letterSpacing: '0.8px' }}>RIDE WITH YOUR FRIENDS</span>
+              <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 16, color: C.white }}>TAIL THE ROOM</span>
+              <span style={{ fontFamily: SF, fontSize: 12, color: C.limeOutline, letterSpacing: '0.8px' }}>RIDE WITH YOUR FRIENDS</span>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {tailable.map(t => {
                 const on = Boolean(selected[t.id])
                 return (
@@ -156,12 +156,12 @@ export default function PredictBuilder({ room, onSubmit, onBack, slips = [], mem
                     }}
                   >
                     <span style={{ flex: 1, minWidth: 0 }}>
-                      <span style={{ display: 'block', fontFamily: SF, fontWeight: 500, fontSize: 13, color: on ? C.lime : C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.label}</span>
+                      <span style={{ display: 'block', fontFamily: SF, fontWeight: 700, fontSize: 14, color: on ? C.lime : C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.label}</span>
                       {t.via.length > 0 && (
-                        <span style={{ display: 'block', fontFamily: SF, fontSize: 11, color: C.muted, marginTop: 2 }}>via {t.via.join(', ')}</span>
+                        <span style={{ display: 'block', fontFamily: SF, fontSize: 12, color: C.muted, marginTop: 2 }}>via {t.via.join(', ')}</span>
                       )}
                     </span>
-                    <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 13, color: on ? C.lime : C.mutedAlt, flexShrink: 0 }}>{t.leg.points != null ? `${t.leg.points} PTS` : t.odds}</span>
+                    <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: on ? C.lime : C.mutedAlt, flexShrink: 0 }}>{t.leg.points != null ? `${t.leg.points} PTS` : t.odds}</span>
                   </button>
                 )
               })}
@@ -189,19 +189,19 @@ export default function PredictBuilder({ room, onSubmit, onBack, slips = [], mem
           })).filter(g => g.outcomes.length > 0)
 
           return (
-            <div key={key} style={{ marginBottom: 28 }}>
+            <div key={key} style={{ marginBottom: 24 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-                <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 15, color: C.white }}>
+                <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 16, color: C.white }}>
                   {m.homeCode} <span style={{ color: C.muted }}>vs</span> {m.awayCode}
                 </span>
-                <span style={{ fontFamily: SF, fontSize: 11, color: C.limeOutline, letterSpacing: '0.8px' }}>{m.competition.toUpperCase()}</span>
+                <span style={{ fontFamily: SF, fontSize: 12, color: C.limeOutline, letterSpacing: '0.8px' }}>{m.competition.toUpperCase()}</span>
               </div>
               {grouped.map(group => (
                 <div key={group.label} style={{ marginBottom: 14 }}>
-                  <div style={{ fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.muted, letterSpacing: '1px', marginBottom: 7 }}>
+                  <div style={{ fontFamily: SF, fontSize: 10, fontWeight: 700, color: C.muted, letterSpacing: '0.8px', marginBottom: 8 }}>
                     {group.label}
                   </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                     {group.outcomes.map(o => {
                       const on = Boolean(selected[o.id])
                       return (
@@ -216,8 +216,8 @@ export default function PredictBuilder({ room, onSubmit, onBack, slips = [], mem
                             transition: `background 0.15s ${E.pop}, border-color 0.15s ${E.pop}`,
                           }}
                         >
-                          <span style={{ fontFamily: SF, fontWeight: 500, fontSize: 13, color: on ? C.lime : C.text }}>{o.label}</span>
-                          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 13, color: on ? C.lime : C.mutedAlt }}>{o.points} PTS</span>
+                          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: on ? C.lime : C.text }}>{o.label}</span>
+                          <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 14, color: on ? C.lime : C.mutedAlt }}>{o.points} PTS</span>
                         </button>
                       )
                     })}
@@ -263,10 +263,10 @@ export default function PredictBuilder({ room, onSubmit, onBack, slips = [], mem
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div style={{ flex: 1 }} />
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-              <span style={{ fontFamily: SF, fontSize: 11, color: C.muted, letterSpacing: '0.4px' }}>
+              <span style={{ fontFamily: SF, fontSize: 12, color: C.muted, letterSpacing: '0.4px' }}>
                 {legs.length} pick{legs.length > 1 ? 's' : ''}
               </span>
-              <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 22, color: C.lime, letterSpacing: '-0.4px' }}>
+              <span style={{ fontFamily: SF, fontWeight: 700, fontSize: 24, color: C.lime, letterSpacing: '-0.4px' }}>
                 {potential} pts potential
               </span>
             </div>

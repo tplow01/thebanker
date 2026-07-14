@@ -108,7 +108,7 @@ export default function ComboBox({ value, onChange, options, placeholder, hint, 
                     onClick={() => { try { onChange(opt.value) } finally { setOpen(false); setQuery('') } }}
                     style={{
                       width: '100%',
-                      padding: '13px 14px',
+                      padding: '12px 14px',
                       background: isSelected ? C.limeDarker : 'transparent',
                       border: 'none',
                       borderBottom: isLast ? 'none' : `1px solid ${C.border}`,

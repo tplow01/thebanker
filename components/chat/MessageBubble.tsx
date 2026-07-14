@@ -45,7 +45,7 @@ export default function MessageBubble({ message, sender, isMe, reactions, myMemb
             background: isMe ? C.lime : C.surface2,
             color: isMe ? C.limeDark : C.text,
             fontFamily: SF,
-            fontSize: 13,
+            fontSize: 14,
             lineHeight: 1.4,
             padding: '8px 12px',
             borderRadius: isMe ? '12px 12px 2px 12px' : '12px 12px 12px 2px',
@@ -80,11 +80,11 @@ export default function MessageBubble({ message, sender, isMe, reactions, myMemb
                   padding: '2px 6px',
                   cursor: 'pointer',
                   fontFamily: SF,
-                  fontSize: 11,
+                  fontSize: 12,
                   color: C.text,
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 3,
+                  gap: 4,
                   transition: 'border-color 120ms',
                 }}
               >

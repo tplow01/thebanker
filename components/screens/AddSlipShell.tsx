@@ -19,6 +19,9 @@ interface Props {
   onSubmitSlip: (slip: { legs: Leg[]; wager: number; notes: string; mult: number; sportsbook?: string; games?: Match[] }) => Promise<void>
   onSubmitPrediction: (p: { legs: Leg[]; mult: number; wager: number; games?: Match[] }) => Promise<void> | void
   onBack: () => void
+  /** When editing an existing slip, seed the Upload tab's builder with its legs. */
+  initialLegs?: Leg[]
+  initialWager?: number
 }
 
 /**
@@ -28,7 +31,7 @@ interface Props {
  */
 export default function AddSlipShell({
   initialTab, room, match, roomGames, slips, members, myMemberId,
-  onSubmitSlip, onSubmitPrediction, onBack,
+  onSubmitSlip, onSubmitPrediction, onBack, initialLegs, initialWager,
 }: Props) {
   const [tab, setTab] = useState<AddSlipTab>(initialTab)
 
@@ -54,8 +57,8 @@ export default function AddSlipShell({
                 type="button"
                 onClick={() => setTab(key)}
                 style={{
-                  flex: 1, height: 36, background: on ? C.lime : 'transparent', border: 'none', borderRadius: 3,
-                  cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 11, letterSpacing: '0.8px',
+                  flex: 1, height: 36, background: on ? C.lime : 'transparent', border: 'none', borderRadius: 4,
+                  cursor: 'pointer', fontFamily: SF, fontWeight: 700, fontSize: 12, letterSpacing: '0.8px',
                   color: on ? C.limeDark : C.mutedAlt, textTransform: 'uppercase', transition: 'background 120ms',
                 }}
               >
@@ -66,10 +69,11 @@ export default function AddSlipShell({
         </div>
       </div>
 
-      {/* Active tab */}
+      {/* Active tab. Free predictions use the points-based catalog builder
+          (no odds, no money — picks scored by difficulty points). */}
       <div style={{ flex: 1, minHeight: 0, overflowY: tab === 'upload' ? 'auto' : 'hidden' }}>
         {tab === 'upload' ? (
-          <UploadBet embedded match={match} roomGames={roomGames} onSubmit={onSubmitSlip} onBack={onBack} />
+          <UploadBet embedded match={match} roomGames={roomGames} onSubmit={onSubmitSlip} onBack={onBack} initialLegs={initialLegs} initialWager={initialWager} />
         ) : (
           <PredictBuilder
             embedded

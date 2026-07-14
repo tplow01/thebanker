@@ -54,7 +54,7 @@ export default function SelectDropdown({ value, onChange, options, disabled, sty
           background: C.card,
           border: `1px solid ${C.border}`,
           borderRadius: open ? '4px 4px 0 0' : 4,
-          padding: '10px 34px 10px 12px',
+          padding: '10px 32px 10px 12px',
           fontFamily: SF,
           fontSize: 14,
           color: isPlaceholder ? C.muted : C.white,
@@ -104,7 +104,7 @@ export default function SelectDropdown({ value, onChange, options, disabled, sty
                 onClick={() => { try { onChange(opt.value) } finally { setOpen(false) } }}
                 style={{
                   width: '100%',
-                  padding: '13px 14px',
+                  padding: '12px 14px',
                   background: isSelected ? C.limeDarker : 'transparent',
                   border: 'none',
                   borderBottom: `1px solid ${C.border}`,
